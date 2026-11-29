@@ -155,6 +155,8 @@ interface CointmuAPI {
     check: () => Promise<void>;
     download: () => Promise<void>;
     install: () => Promise<void>;
+    /** Whether updates are installed by hand (macOS builds not notarized). */
+    isManualInstall: () => Promise<boolean>;
     /** Opens the newer release's GitHub page (macOS notify-only updates). */
     openReleasePage: () => Promise<void>;
     onStateChange: (callback: (state: UpdaterEvent) => void) => () => void;

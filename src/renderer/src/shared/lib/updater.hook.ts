@@ -3,6 +3,7 @@ import {
   checkForUpdates,
   downloadUpdate,
   installUpdate,
+  isManualInstallBuild,
   openReleasePage,
 } from "@/shared/api";
 
@@ -145,4 +146,29 @@ export function useUpdater(): Updater {
     install,
     openReleasePage: openPage,
   };
+}
+
+/**
+ * Whether this build installs updates by hand (macOS builds that are not
+ * notarized), as the main process decides it. False until it has answered.
+ * @returns Whether updates are installed by hand.
+ */
+export function useIsManualInstallBuild(): boolean {
+  const [isManualInstall, setIsManualInstall] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    isManualInstallBuild()
+      .then((value) => {
+        if (isMounted) setIsManualInstall(value);
+      })
+      .catch((err: unknown) => {
+        console.error("[updater] Could not read the install mode:", err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  return isManualInstall;
 }

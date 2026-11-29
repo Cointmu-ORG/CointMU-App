@@ -31,4 +31,19 @@ async function openReleasePage(): Promise<void> {
   await window.api?.updater?.openReleasePage();
 }
 
-export { checkForUpdates, downloadUpdate, installUpdate, openReleasePage };
+/**
+ * Asks the main process whether this build installs updates by hand (macOS
+ * builds that are not notarized).
+ * @returns Whether it does; false when the bridge is missing.
+ */
+async function isManualInstallBuild(): Promise<boolean> {
+  return (await window.api?.updater?.isManualInstall()) === true;
+}
+
+export {
+  checkForUpdates,
+  downloadUpdate,
+  installUpdate,
+  isManualInstallBuild,
+  openReleasePage,
+};

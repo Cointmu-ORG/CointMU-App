@@ -7,21 +7,27 @@ import {
   parseReleaseVersion,
 } from "./macReleaseCheck";
 
-const LATEST_API =
-  "https://api.github.com/repos/Cointmu-ORG/CointMU-App/releases/latest";
+const LATEST_MAC_UPDATE_INFO =
+  "https://github.com/Cointmu-ORG/CointMU-App/releases/latest/download/latest-mac.yml";
 
-function answering(body: unknown, status = 200): typeof fetch {
+function answering(body: string, status = 200): typeof fetch {
   return vi.fn(() =>
-    Promise.resolve(new Response(JSON.stringify(body), { status })),
+    Promise.resolve(new Response(body, { status })),
   ) as unknown as typeof fetch;
 }
 
-const release = (tag: string, extra: Record<string, unknown> = {}) => ({
-  tag_name: tag,
-  draft: false,
-  prerelease: false,
-  ...extra,
-});
+/** latest-mac.yml as electron-builder writes it, for this version. */
+const updateInfo = (version: string): string =>
+  [
+    `version: ${version}`,
+    "files:",
+    `  - url: macos-cointmu-desktop-${version}-installer.zip`,
+    "    sha512: TswrBNRPIBlkfCPXI5DVLSf/2VTn==",
+    "    size: 195999577",
+    `path: macos-cointmu-desktop-${version}-installer.zip`,
+    "releaseDate: '2026-11-21T11:49:15.829Z'",
+    "",
+  ].join("\n");
 
 describe("parseReleaseVersion", () => {
   it.each([
@@ -90,8 +96,8 @@ describe("isAllowedReleasePageUrl", () => {
 });
 
 describe("fetchNewerMacRelease", () => {
-  it("returns a newer release with its page, from the latest-release API", async () => {
-    const fetchRelease = answering(release("v1.10.0"));
+  it("returns a newer release with its page, from latest-mac.yml", async () => {
+    const fetchRelease = answering(updateInfo("1.10.0"));
 
     const result = await fetchNewerMacRelease("1.9.3", fetchRelease);
 
@@ -102,27 +108,30 @@ describe("fetchNewerMacRelease", () => {
     });
     expect(isAllowedReleasePageUrl(result?.pageUrl ?? "")).toBe(true);
     expect(fetchRelease).toHaveBeenCalledWith(
-      LATEST_API,
+      LATEST_MAC_UPDATE_INFO,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
-  it.each(["v1.9.3", "v1.9.2"])(
+  it.each(["1.9.3", "1.9.2"])(
     "returns null when the latest is %s and 1.9.3 runs",
-    async (tag) => {
-      expect(await fetchNewerMacRelease("1.9.3", answering(release(tag)))).toBe(
-        null,
-      );
+    async (version) => {
+      expect(
+        await fetchNewerMacRelease("1.9.3", answering(updateInfo(version))),
+      ).toBe(null);
     },
   );
 
   it.each([
-    ["an HTTP error", answering({ message: "rate limited" }, 403)],
-    ["a draft", answering(release("v9.9.9", { draft: true }))],
-    ["a prerelease", answering(release("v9.9.9", { prerelease: true }))],
-    ["a tag that is not vX.Y.Z", answering(release("v9.9.9/../../evil"))],
-    ["no tag", answering({ draft: false, prerelease: false })],
-    ["not an object", answering(["v9.9.9"])],
+    ["an HTTP error", answering("Not Found", 404)],
+    ["a version that is not X.Y.Z", answering(updateInfo("9.9.9/../../evil"))],
+    ["a prerelease version", answering(updateInfo("9.9.9-beta.1"))],
+    ["a quoted version", answering("version: '9.9.9'\n")],
+    ["an empty version", answering("version:\n")],
+    ["no version line", answering("path: x.zip\n")],
+    ["only an indented version", answering("files:\n  version: 9.9.9\n")],
+    ["two version lines", answering("version: 1.0.0\nversion: 9.9.9\n")],
+    ["a JSON body", answering(JSON.stringify({ version: "9.9.9" }))],
   ])("throws on %s", async (_label, fetchRelease) => {
     await expect(fetchNewerMacRelease("1.9.3", fetchRelease)).rejects.toThrow(
       /GitHub latest release/,

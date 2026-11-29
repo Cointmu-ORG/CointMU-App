@@ -1,9 +1,10 @@
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow } from "electron";
 import { join } from "path";
 import { is } from "@electron-toolkit/utils";
 import { wasOpenedInBackground } from "./loginItem";
 import { isTrayShown } from "./tray";
 import { isQuitInProgress, quitForSessionEnd } from "./appQuit";
+import { openExternalLink } from "./externalLinks";
 
 const WINDOW_DEFAULT_WIDTH = 1280;
 const WINDOW_DEFAULT_HEIGHT = 800;
@@ -62,10 +63,7 @@ export function createWindow(): BrowserWindow {
   // Windows: shutdown, restart or log off.
   mainWindow.on("session-end", quitForSessionEnd);
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
-    return { action: "deny" };
-  });
+  mainWindow.webContents.setWindowOpenHandler(openExternalLink);
 
   if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
     mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);

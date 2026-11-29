@@ -46,7 +46,10 @@ jobs:
       contents: write
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # macOS stays on a fixed image: the geth sha256 pinned in
+        # scripts/mac-geth/build.sh holds only for the Xcode that DEVELOPER_DIR
+        # picks below. Change the image, DEVELOPER_DIR and that hash together.
+        os: [windows-latest, ubuntu-latest, macos-26]
 
     steps:
       - name: Checkout Code
@@ -118,8 +121,9 @@ jobs:
         if: runner.os == 'macOS'
         run: npm run build:geth-mac
         env:
-          # The pinned hash holds for this Xcode only; when the runner image
-          # drops it, pick another one here and update the hash.
+          # The pinned hash holds for this Xcode only. Update it together with
+          # the macOS image in the matrix above and EXPECTED_SHA256 in
+          # scripts/mac-geth/build.sh.
           DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
       # A dry run (workflow_dispatch) builds the same installers but never
