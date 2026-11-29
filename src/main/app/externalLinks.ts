@@ -29,6 +29,20 @@ export function isAllowedExternalUrl(url: string): boolean {
 }
 
 /**
+ * Hands an allowed link to the browser; logs and drops anything else.
+ * @param url - A URL the renderer asked to open or navigate to.
+ */
+export function openAllowedExternalUrl(url: string): void {
+  if (!isAllowedExternalUrl(url)) {
+    console.warn(`[window] Refusing to open ${url}: not an allowed https link`);
+    return;
+  }
+  shell.openExternal(url).catch((err: unknown) => {
+    console.error(`[window] Could not open ${url}:`, err);
+  });
+}
+
+/**
  * The main window's window-open handler: never opens an Electron window, and
  * hands only allowed links to the browser.
  * @param details - The window.open request.
@@ -37,12 +51,6 @@ export function isAllowedExternalUrl(url: string): boolean {
 export function openExternalLink({
   url,
 }: HandlerDetails): WindowOpenHandlerResponse {
-  if (!isAllowedExternalUrl(url)) {
-    console.warn(`[window] Refusing to open ${url}: not an allowed https link`);
-    return { action: "deny" };
-  }
-  shell.openExternal(url).catch((err: unknown) => {
-    console.error(`[window] Could not open ${url}:`, err);
-  });
+  openAllowedExternalUrl(url);
   return { action: "deny" };
 }
