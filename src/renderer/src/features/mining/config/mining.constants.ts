@@ -31,7 +31,6 @@ export const SECONDS_PER_MINUTE = 60;
 export const SECONDS_PER_HOUR = 3600;
 
 export const MAX_LOG_ENTRIES = 50;
-export const LOG_TIME_FORMAT = "HH:mm:ss";
 export const BLOCK_REWARD_LABEL = "2.00 CMU";
 
 // Components

@@ -45,7 +45,7 @@ export default defineConfig({
               },
               {
                 name: "vendor-utils",
-                test: /[\\/]node_modules[\\/](zustand|date-fns)[\\/]/,
+                test: /[\\/]node_modules[\\/]zustand[\\/]/,
               },
             ],
           },
