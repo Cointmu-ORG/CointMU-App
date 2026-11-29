@@ -1,8 +1,13 @@
 import { createSocket } from "node:dgram";
-import detectPort from "detect-port";
+import { createServer } from "node:net";
 
 const MAX_PORT_SCAN_ATTEMPTS = 50;
 const ANY_IPV4_ADDR = "0.0.0.0";
+const LOOPBACK_IPV4_ADDR = "127.0.0.1";
+// No host listens on "::", dual-stack. Windows lets a wildcard and a specific
+// address share a port, so each address geth binds is probed on its own:
+// the wildcard for P2P, loopback for the HTTP and auth RPC.
+const TCP_PROBE_HOSTS = [undefined, ANY_IPV4_ADDR, LOOPBACK_IPV4_ADDR];
 
 const DEFAULT_RPC_PORT = parseInt(process.env.GETH_HTTP_PORT || "8585", 10);
 // Geth always opens the engine (auth) RPC; its fixed default 8551 collides
@@ -36,16 +41,33 @@ export async function resolveGethPorts(): Promise<void> {
 }
 
 /**
- * Probes a TCP port with detect-port.
+ * Binds a throwaway TCP server and closes it again. Any bind error counts as
+ * taken, including EACCES from a Windows reserved range.
  * @param port - The port to probe.
- * @returns True when the port can be bound on TCP.
+ * @param host - The address to bind; undefined binds every address.
+ * @returns True when the port can be bound on that address.
+ */
+function canListenTcp(
+  port: number,
+  host: string | undefined,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.once("error", () => resolve(false));
+    server.listen(port, host, () => server.close(() => resolve(true)));
+  });
+}
+
+/**
+ * Probes a TCP port on every address geth may bind.
+ * @param port - The port to probe.
+ * @returns True when the port can be bound on all of them.
  */
 async function isTcpPortFree(port: number): Promise<boolean> {
-  try {
-    return (await detectPort(port)) === port;
-  } catch {
-    return false;
+  for (const host of TCP_PROBE_HOSTS) {
+    if (!(await canListenTcp(port, host))) return false;
   }
+  return true;
 }
 
 /**
@@ -85,9 +107,9 @@ async function scanPorts(
 
 /**
  * Scans for the first available TCP port starting from a default.
- * Uses detect-port to avoid binding conflicts with other local services.
+ * Binds each candidate to avoid conflicts with other local services.
  * @param startPort - The preferred port and start of the scan range.
- * @param reservedPort - A port already assigned to geth but not yet bound, so detect-port cannot see it.
+ * @param reservedPort - A port already assigned to geth but not yet bound, so a bind probe cannot see it.
  * @returns A promise resolving to the first available port number, or startPort when none is free.
  */
 export function findAvailablePort(

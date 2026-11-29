@@ -78,6 +78,11 @@ jobs:
           New-NetFirewallRule -DisplayName "test geth outbound" -Direction Outbound
           -Action Block -Program "$env:GITHUB_WORKSPACE\resources\bin\win\geth.exe"
 
+      # Gives ports.test.ts a reserved range to probe, as Hyper-V and WSL
+      # leave on users' machines; binding inside it fails with EACCES.
+      - name: Reserve a TCP port range
+        run: netsh interface ipv4 add excludedportrange protocol=tcp startport=45999 numberofports=1 store=active
+
       - name: Shutdown check
         env:
           GETH_SHUTDOWN_E2E: "1"
@@ -85,6 +90,7 @@ jobs:
         run: >
           npx vitest run src/main/geth/process/windowsShutdown.e2e.test.ts
           src/main/geth/process/gethSupervisor.test.ts src/main/geth/process/orphanedGeth.test.ts
+          src/main/geth/process/ports.test.ts
 
       - name: Upload geth logs
         if: always()
