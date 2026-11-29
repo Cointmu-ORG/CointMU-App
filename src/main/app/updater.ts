@@ -4,7 +4,6 @@ import {
   type UpdateInfo,
   type ProgressInfo,
 } from "electron-updater";
-import { is } from "@electron-toolkit/utils";
 import { killGethProcess } from "../geth/process/gethProcess";
 import { UpdateInstallMode } from "../../bridge/setting-values";
 import type { AppStore } from "../store/appStore";
@@ -172,13 +171,8 @@ function initUpdater(mainWindow: BrowserWindow, store: AppStore): void {
   });
 
   ipcMain.handle("updater:check", async () => {
-    if (!app.isPackaged && !is.dev) {
-      console.warn("[updater] Skipping update check in development mode.");
-      send({ status: "not-available" });
-      return;
-    }
     try {
-      if (is.dev) {
+      if (!app.isPackaged) {
         autoUpdater.forceDevUpdateConfig = true;
       }
       await autoUpdater.checkForUpdates();
@@ -203,7 +197,7 @@ function initUpdater(mainWindow: BrowserWindow, store: AppStore): void {
     autoUpdater.checkForUpdatesAndNotify().catch((err: Error) => {
       console.error("[updater] Initial update check failed:", err.message);
     });
-  } else if (is.dev) {
+  } else {
     autoUpdater.forceDevUpdateConfig = true;
     autoUpdater.checkForUpdatesAndNotify().catch((err: Error) => {
       console.error(
@@ -211,8 +205,6 @@ function initUpdater(mainWindow: BrowserWindow, store: AppStore): void {
         err.message,
       );
     });
-  } else {
-    console.warn("[updater] Development mode: automatic update check skipped.");
   }
 }
 

@@ -1,5 +1,4 @@
 import { app, ipcMain, shell, type BrowserWindow } from "electron";
-import { is } from "@electron-toolkit/utils";
 import type { AppStore } from "../store/appStore";
 import { setQuitFinisher } from "./appQuit";
 import {
@@ -77,16 +76,7 @@ export function initMacUpdateNotice(
     }
   };
 
-  const canCheck = app.isPackaged || is.dev;
-
-  ipcMain.handle("updater:check", async () => {
-    if (!canCheck) {
-      console.warn("[updater] Skipping update check in development mode.");
-      send({ status: "not-available" });
-      return;
-    }
-    await check();
-  });
+  ipcMain.handle("updater:check", check);
   ipcMain.handle("updater:download", () => {
     console.warn("[updater] macOS updates are installed by hand; no download");
   });
@@ -97,9 +87,7 @@ export function initMacUpdateNotice(
 
   if (store.get("updates.autoCheck") === false) {
     console.log("[updater] Automatic update check is off.");
-  } else if (canCheck) {
-    void check();
   } else {
-    console.warn("[updater] Development mode: automatic update check skipped.");
+    void check();
   }
 }

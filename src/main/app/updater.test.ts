@@ -25,7 +25,6 @@ vi.mock("electron-updater", () => ({
     downloadUpdate: vi.fn(() => Promise.resolve()),
   },
 }));
-vi.mock("@electron-toolkit/utils", () => ({ is: { dev: false } }));
 vi.mock("../geth/process/gethProcess", () => ({ killGethProcess: vi.fn() }));
 vi.mock("./appQuit", () => ({
   QuitReason: { UPDATER: "updater" },

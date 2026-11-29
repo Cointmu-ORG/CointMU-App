@@ -1,11 +1,10 @@
 import {
   MAX_LOG_ENTRIES,
-  LOG_TIME_FORMAT,
   BLOCK_REWARD_LABEL,
 } from "../config/mining.constants";
 import { useState, useEffect, useRef } from "react";
 import i18next from "i18next";
-import { format } from "date-fns";
+import { localClockTime } from "@/shared/lib";
 import { useMiningStore } from "../model/mining.store";
 import { type BlockData } from "@/entities/block";
 
@@ -30,7 +29,7 @@ interface MiningActivity {
  */
 function buildLogEntries(blocks: BlockData[], owned: Set<string>): LogEntry[] {
   return blocks.map((block, index) => {
-    const timestamp = format(new Date(), LOG_TIME_FORMAT);
+    const timestamp = localClockTime(new Date());
     const isMine = owned.has(block.miner.toLowerCase());
     return {
       id: `${block.hash}-${Date.now()}-${index}`,

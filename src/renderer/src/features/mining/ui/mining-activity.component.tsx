@@ -12,13 +12,14 @@ import {
 } from "../config/mining.constants";
 import { useMemo, type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { subDays, format, differenceInMinutes } from "date-fns";
 import { Card, Pagination } from "@/shared/ui";
 import { Check, Box } from "lucide-react";
-import { formatAge } from "@/shared/lib";
+import { daysBefore, formatAge, localDayKey } from "@/shared/lib";
 import { type FoundBlock } from "../model/mining.store";
 import { type HistoryFilter } from "@/shared/model";
 import { MiningActivityLogs } from "./mining-activity-logs.component";
+
+const MILLISECONDS_PER_MINUTE = 60 * SECONDS_TO_MS;
 
 export interface DayContribution {
   date: string;
@@ -65,13 +66,13 @@ interface ActivityGraphPanelProps {
 function buildMonthContributions(blocks: FoundBlock[]): DayContribution[] {
   const countsByDate = new Map<string, number>();
   for (const block of blocks) {
-    const key = format(new Date(block.timestamp * SECONDS_TO_MS), "yyyy-MM-dd");
+    const key = localDayKey(new Date(block.timestamp * SECONDS_TO_MS));
     countsByDate.set(key, (countsByDate.get(key) ?? 0) + 1);
   }
   const today = new Date();
   const contributions: DayContribution[] = [];
   for (let offset = ACTIVITY_WINDOW_DAYS - 1; offset >= 0; offset--) {
-    const date = format(subDays(today, offset), "yyyy-MM-dd");
+    const date = localDayKey(daysBefore(today, offset));
     contributions.push({ date, count: countsByDate.get(date) ?? 0 });
   }
   return contributions;
@@ -290,9 +291,9 @@ function MiningActivity({
     const latestBlock = recentBlocks.reduce((a, b) =>
       a.timestamp > b.timestamp ? a : b,
     );
-    return differenceInMinutes(
-      Date.now(),
-      latestBlock.timestamp * SECONDS_TO_MS,
+    return Math.trunc(
+      (Date.now() - latestBlock.timestamp * SECONDS_TO_MS) /
+        MILLISECONDS_PER_MINUTE,
     );
   }, [recentBlocks]);
 

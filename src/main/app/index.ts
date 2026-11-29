@@ -1,7 +1,6 @@
 // Must stay the first import: see bootstrap.ts for why the evaluation order matters.
 import "./bootstrap";
 import { app, BrowserWindow, session } from "electron";
-import { electronApp, optimizer } from "@electron-toolkit/utils";
 import { registerCryptoHandlers } from "../wallet/crypto";
 import { registerSystemHandlers } from "./system";
 import { initUpdater } from "./updater";
@@ -65,11 +64,14 @@ import { createQuitConfirmation } from "./quitConfirmation";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
+import { guardWindowShortcuts } from "./windowShortcuts";
 import {
   queryIndexStatus,
   queryMinerDistribution,
   requestIndexRebuild,
 } from "../explorerIndex/explorerIndexService";
+
+const APP_USER_MODEL_ID = "com.cointmu.desktop";
 
 // A second instance would spawn a second geth on the same datadir and fail on
 // the database lock, so it quits and hands focus to the running instance.
@@ -88,10 +90,15 @@ app.on("second-instance", () => {
 
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
-  electronApp.setAppUserModelId("com.cointmu.desktop");
+  if (process.platform === "win32") {
+    // Unpackaged, Windows groups the taskbar entry under electron.exe.
+    app.setAppUserModelId(
+      app.isPackaged ? APP_USER_MODEL_ID : process.execPath,
+    );
+  }
 
   app.on("browser-window-created", (_, window) => {
-    optimizer.watchWindowShortcuts(window);
+    guardWindowShortcuts(window);
   });
 
   startSession();

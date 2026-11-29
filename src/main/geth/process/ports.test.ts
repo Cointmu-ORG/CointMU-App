@@ -1,11 +1,21 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import detectPort from "detect-port";
-import { findAvailableP2pPort, findAvailablePort } from "./ports";
+import { createServer, type AddressInfo, type Server } from "node:net";
+import { networkInterfaces } from "node:os";
+import {
+  findAvailableP2pPort,
+  findAvailablePort,
+  isIpv6Unavailable,
+} from "./ports";
 
 const udp = vi.hoisted(() => ({ takenPorts: new Set<number>() }));
-
-vi.mock("detect-port", () => ({ default: vi.fn() }));
+// null runs the real TCP stack; a set fakes it, with only those ports free.
+// ipv6ErrorCode makes every IPv6-only bind fail with that code.
+const tcp = vi.hoisted(() => ({
+  freePorts: null as Set<number> | null,
+  ipv6ErrorCode: null as string | null,
+}));
 
 // A dgram socket whose bind fails for ports in udp.takenPorts.
 vi.mock("node:dgram", () => ({
@@ -26,23 +36,115 @@ vi.mock("node:dgram", () => ({
   }),
 }));
 
-// detect-port is overloaded (promise and callback); the code under test only
-// uses the promise form, so the mock is typed as that overload.
-const probe = detectPort as unknown as Mock<(port: number) => Promise<number>>;
+// A net server whose listen fails with EACCES, as a Windows reserved range
+// does, for ports outside tcp.freePorts, and with tcp.ipv6ErrorCode on an
+// IPv6-only bind.
+vi.mock("node:net", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:net")>();
+  const fakeServer = (freePorts: Set<number>): EventEmitter => {
+    const server = new EventEmitter() as EventEmitter & {
+      listen: (
+        options: { port: number; ipv6Only?: boolean },
+        onListening: () => void,
+      ) => void;
+      close: (onClosed?: () => void) => void;
+    };
+    const fail = (code: string): boolean =>
+      server.emit("error", Object.assign(new Error(code), { code }));
+    server.listen = ({ port, ipv6Only }, onListening) => {
+      queueMicrotask(() => {
+        if (ipv6Only && tcp.ipv6ErrorCode) fail(tcp.ipv6ErrorCode);
+        else if (freePorts.has(port)) onListening();
+        else fail("EACCES");
+      });
+    };
+    server.close = (onClosed) => onClosed?.();
+    return server;
+  };
+  return {
+    ...actual,
+    createServer: vi.fn(() =>
+      tcp.freePorts ? fakeServer(tcp.freePorts) : actual.createServer(),
+    ),
+  };
+});
 
 const START_PORT = 8585;
 const MAX_PORT_SCAN_ATTEMPTS = 50;
+const ANY_IPV6_ADDR = "::";
+const LOOPBACK_IPV4_ADDR = "127.0.0.1";
+const ANY_IPV4_ADDR = "0.0.0.0";
+const IS_WINDOWS = process.platform === "win32";
+const HAS_IPV6 = Object.values(networkInterfaces())
+  .flat()
+  .some((iface) => iface?.family === "IPv6");
 
-/** detect-port resolves to the probed port when it is free, else another one. */
 function freePorts(...free: number[]): void {
-  probe.mockImplementation(async (port: number) =>
-    free.includes(port) ? port : 0,
-  );
+  tcp.freePorts = new Set(free);
+  tcp.ipv6ErrorCode = null;
 }
+
+/** Listens like another local service would, so the port is really taken. */
+async function occupy(
+  host: string,
+  port = 0,
+  ipv6Only = false,
+): Promise<Server> {
+  const server = createServer();
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen({ port, host, ipv6Only }, resolve);
+  });
+  return server;
+}
+
+function portOf(server: Server): number {
+  return (server.address() as AddressInfo).port;
+}
+
+function release(server: Server): Promise<void> {
+  return new Promise((resolve) => server.close(() => resolve()));
+}
+
+/** @returns The last port of the first excluded TCP range Windows reports, if any. */
+function excludedTcpPort(): number | undefined {
+  const table = execFileSync(
+    "netsh",
+    ["interface", "ipv4", "show", "excludedportrange", "protocol=tcp"],
+    { encoding: "utf8" },
+  );
+  const range = /^\s*\d+\s+(\d+)/m.exec(table);
+  return range ? Number(range[1]) : undefined;
+}
+
+// CI reserves a range first (windows-geth-check.yml); on other Windows
+// machines the test runs only when Hyper-V or WSL already holds one.
+const RESERVED_TCP_PORT = IS_WINDOWS ? excludedTcpPort() : undefined;
+
+describe("isIpv6Unavailable", () => {
+  const bindError = (code: string): Error =>
+    Object.assign(new Error(code), { code });
+
+  it.each(["EAFNOSUPPORT", "EADDRNOTAVAIL"])(
+    "is true for %s, IPv6 missing on this machine",
+    (code) => {
+      expect(isIpv6Unavailable(bindError(code))).toBe(true);
+    },
+  );
+
+  it.each(["EADDRINUSE", "EACCES"])("is false for %s, a taken port", (code) => {
+    expect(isIpv6Unavailable(bindError(code))).toBe(false);
+  });
+
+  it("is false for an error without a code or a non-error", () => {
+    expect(isIpv6Unavailable(new Error("EAFNOSUPPORT"))).toBe(false);
+    expect(isIpv6Unavailable("EAFNOSUPPORT")).toBe(false);
+  });
+});
 
 describe("findAvailablePort", () => {
   beforeEach(() => {
-    probe.mockReset();
+    freePorts();
   });
 
   it("returns the start port when it is free", async () => {
@@ -65,27 +167,98 @@ describe("findAvailablePort", () => {
     );
   });
 
-  it("keeps scanning when a probe throws", async () => {
-    probe
-      .mockRejectedValueOnce(new Error("EACCES"))
-      .mockImplementation(async (port: number) => port);
+  it.each(["EAFNOSUPPORT", "EADDRNOTAVAIL"])(
+    "keeps a free port when the IPv6 probe fails with %s (no IPv6)",
+    async (code) => {
+      // Not the start port, which is also what an exhausted scan returns.
+      freePorts(START_PORT + 1);
+      tcp.ipv6ErrorCode = code;
 
-    await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT + 1);
+      await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT + 1);
+    },
+  );
+
+  it("counts a port in use on IPv6 (EADDRINUSE) as taken", async () => {
+    freePorts(
+      ...Array.from(
+        { length: MAX_PORT_SCAN_ATTEMPTS },
+        (_, i) => START_PORT + i,
+      ),
+    );
+    tcp.ipv6ErrorCode = "EADDRINUSE";
+
+    // Every port passes the dual-stack probe and fails the IPv6-only one.
+    await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT);
+    expect(createServer).toHaveBeenCalledTimes(MAX_PORT_SCAN_ATTEMPTS * 2);
   });
 
   it("falls back to the start port after the scan range is exhausted", async () => {
     freePorts();
 
     await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT);
-    expect(probe).toHaveBeenCalledTimes(MAX_PORT_SCAN_ATTEMPTS);
+    expect(createServer).toHaveBeenCalledTimes(MAX_PORT_SCAN_ATTEMPTS);
   });
+
+  afterEach(() => {
+    vi.mocked(createServer).mockClear();
+  });
+});
+
+describe("findAvailablePort on real sockets", () => {
+  const held: Server[] = [];
+
+  beforeEach(() => {
+    tcp.freePorts = null;
+  });
+
+  afterEach(async () => {
+    await Promise.all(held.splice(0).map(release));
+  });
+
+  it("returns a port that is free", async () => {
+    const probe = await occupy(ANY_IPV4_ADDR);
+    const port = portOf(probe);
+    await release(probe);
+
+    await expect(findAvailablePort(port)).resolves.toBe(port);
+  });
+
+  it.each([
+    ["the IPv4 wildcard", ANY_IPV4_ADDR],
+    ["IPv4 loopback", LOOPBACK_IPV4_ADDR],
+  ])("skips a port in use on %s", async (_label, host) => {
+    const taken = await occupy(host);
+    held.push(taken);
+
+    await expect(findAvailablePort(portOf(taken))).resolves.not.toBe(
+      portOf(taken),
+    );
+  });
+
+  it.skipIf(!HAS_IPV6)("skips a port in use on IPv6 only", async () => {
+    const taken = await occupy(ANY_IPV6_ADDR, 0, true);
+    held.push(taken);
+
+    await expect(findAvailablePort(portOf(taken))).resolves.not.toBe(
+      portOf(taken),
+    );
+  });
+
+  it.runIf(RESERVED_TCP_PORT !== undefined)(
+    "skips a port in a Windows reserved range",
+    async () => {
+      const reserved = RESERVED_TCP_PORT ?? 0;
+
+      await expect(findAvailablePort(reserved)).resolves.not.toBe(reserved);
+    },
+  );
 });
 
 describe("findAvailableP2pPort", () => {
   const P2P_PORT = 30303;
 
   beforeEach(() => {
-    probe.mockReset();
+    freePorts();
     udp.takenPorts.clear();
   });
 

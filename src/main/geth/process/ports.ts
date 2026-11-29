@@ -1,8 +1,29 @@
 import { createSocket } from "node:dgram";
-import detectPort from "detect-port";
+import { createServer } from "node:net";
 
 const MAX_PORT_SCAN_ATTEMPTS = 50;
 const ANY_IPV4_ADDR = "0.0.0.0";
+const LOOPBACK_IPV4_ADDR = "127.0.0.1";
+const ANY_IPV6_ADDR = "::";
+// Codes saying IPv6 does not exist on this machine, not that the port is taken.
+const IPV6_UNAVAILABLE_CODES = new Set(["EAFNOSUPPORT", "EADDRNOTAVAIL"]);
+
+interface TcpProbe {
+  readonly host?: string;
+  readonly ipv6Only?: boolean;
+}
+
+// Windows lets a wildcard and a specific address share a port, and its
+// dual-stack bind does not see a v6-only socket, so each address geth binds
+// is probed on its own: the wildcards for P2P, IPv4 loopback for the HTTP and
+// auth RPC. ::1 is not probed: gethArgs.ts and gethProcess.ts pass 127.0.0.1
+// for --http.addr and --authrpc.addr over geth 1.10.26's "localhost" default.
+const TCP_PROBES: readonly TcpProbe[] = [
+  {},
+  { host: ANY_IPV6_ADDR, ipv6Only: true },
+  { host: ANY_IPV4_ADDR },
+  { host: LOOPBACK_IPV4_ADDR },
+];
 
 const DEFAULT_RPC_PORT = parseInt(process.env.GETH_HTTP_PORT || "8585", 10);
 // Geth always opens the engine (auth) RPC; its fixed default 8551 collides
@@ -36,16 +57,43 @@ export async function resolveGethPorts(): Promise<void> {
 }
 
 /**
- * Probes a TCP port with detect-port.
+ * @param error - A bind error.
+ * @returns True when the error says IPv6 is missing on this machine rather
+ *   than that the port is taken (EADDRINUSE) or reserved (EACCES).
+ */
+export function isIpv6Unavailable(error: unknown): boolean {
+  if (!(error instanceof Error) || !("code" in error)) return false;
+  return IPV6_UNAVAILABLE_CODES.has(String(error.code));
+}
+
+/**
+ * Binds a throwaway TCP server and closes it again. A bind error counts as
+ * taken, including EACCES from a Windows reserved range, except on the
+ * IPv6-only probe of a machine without IPv6, where nothing can hold the port.
  * @param port - The port to probe.
- * @returns True when the port can be bound on TCP.
+ * @param probe - The address to bind; no host binds every address.
+ * @returns True when the port can be bound on that address.
+ */
+function canListenTcp(port: number, probe: TcpProbe): Promise<boolean> {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.once("error", (error) =>
+      resolve(probe.ipv6Only === true && isIpv6Unavailable(error)),
+    );
+    server.listen({ port, ...probe }, () => server.close(() => resolve(true)));
+  });
+}
+
+/**
+ * Probes a TCP port on every address geth may bind.
+ * @param port - The port to probe.
+ * @returns True when the port can be bound on all of them.
  */
 async function isTcpPortFree(port: number): Promise<boolean> {
-  try {
-    return (await detectPort(port)) === port;
-  } catch {
-    return false;
+  for (const probe of TCP_PROBES) {
+    if (!(await canListenTcp(port, probe))) return false;
   }
+  return true;
 }
 
 /**
@@ -85,9 +133,9 @@ async function scanPorts(
 
 /**
  * Scans for the first available TCP port starting from a default.
- * Uses detect-port to avoid binding conflicts with other local services.
+ * Binds each candidate to avoid conflicts with other local services.
  * @param startPort - The preferred port and start of the scan range.
- * @param reservedPort - A port already assigned to geth but not yet bound, so detect-port cannot see it.
+ * @param reservedPort - A port already assigned to geth but not yet bound, so a bind probe cannot see it.
  * @returns A promise resolving to the first available port number, or startPort when none is free.
  */
 export function findAvailablePort(

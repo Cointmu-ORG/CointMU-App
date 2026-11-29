@@ -1,8 +1,9 @@
-import { intervalToDuration, isAfter, subDays } from "date-fns";
 import { TimeFormat, useDisplayPrefs } from "@/shared/model";
 
 const IDLE_DURATION_PLACEHOLDER = "--";
 const MILLISECONDS_PER_SECOND = 1000;
+const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE;
 
 /** Largest unit first: an age uses the first unit it reaches. */
 const RELATIVE_TIME_UNITS: ReadonlyArray<{
@@ -26,9 +27,9 @@ function padTwo(value: number): string {
 }
 
 /**
- * Formats an elapsed duration in milliseconds into a compact clock string using
- * date-fns intervalToDuration. Hours are only shown once the elapsed time
- * reaches one hour, otherwise a minutes and seconds layout is used.
+ * Formats an elapsed duration in milliseconds into a compact clock string.
+ * Hours are only shown once the elapsed time reaches one hour, otherwise a
+ * minutes and seconds layout is used.
  * @param {any} elapsedMs - The elapsed duration in milliseconds.
  * @returns {any} A formatted duration string such as '1h 02m 03s' or '02m 03s'.
  */
@@ -37,11 +38,11 @@ function formatElapsed(elapsedMs: number): string {
     return IDLE_DURATION_PLACEHOLDER;
   }
 
-  const duration = intervalToDuration({ start: 0, end: elapsedMs });
-  const hours = duration.hours ?? 0;
-  const minutes = duration.minutes ?? 0;
-  const seconds = duration.seconds ?? 0;
-  const totalHours = (duration.days ?? 0) * 24 + hours;
+  const totalSeconds = Math.floor(elapsedMs / MILLISECONDS_PER_SECOND);
+  const totalHours = Math.floor(totalSeconds / SECONDS_PER_HOUR);
+  const minutes =
+    Math.floor(totalSeconds / SECONDS_PER_MINUTE) % SECONDS_PER_MINUTE;
+  const seconds = totalSeconds % SECONDS_PER_MINUTE;
 
   if (totalHours > 0) {
     return `${totalHours}h ${padTwo(minutes)}m ${padTwo(seconds)}s`;
@@ -125,8 +126,41 @@ function isWithinLastDay(timestampSeconds: number): boolean {
     return false;
   }
 
-  const date = new Date(timestampSeconds * MILLISECONDS_PER_SECOND);
-  return isAfter(date, subDays(new Date(), 1));
+  const dayAgo = daysBefore(new Date(), 1);
+  return timestampSeconds * MILLISECONDS_PER_SECOND > dayAgo.getTime();
+}
+
+/**
+ * Steps back whole calendar days in local time, so a DST change keeps the
+ * time of day.
+ * @param date - The date to start from; it is not changed.
+ * @param days - How many days to go back.
+ * @returns A new date that many days earlier.
+ */
+function daysBefore(date: Date, days: number): Date {
+  const earlier = new Date(date);
+  earlier.setDate(earlier.getDate() - days);
+  return earlier;
+}
+
+/**
+ * Keys a date by its local calendar day. UTC (toISOString) would move blocks
+ * found near midnight to the neighbouring day.
+ * @param date - The date to key.
+ * @returns The local day as 'yyyy-MM-dd'.
+ */
+function localDayKey(date: Date): string {
+  const month = padTwo(date.getMonth() + 1);
+  return `${date.getFullYear()}-${month}-${padTwo(date.getDate())}`;
+}
+
+/**
+ * @param date - The date to format.
+ * @returns The local time of day as 'HH:mm:ss', 24-hour.
+ */
+function localClockTime(date: Date): string {
+  const hours = padTwo(date.getHours());
+  return `${hours}:${padTwo(date.getMinutes())}:${padTwo(date.getSeconds())}`;
 }
 
 export {
@@ -135,4 +169,7 @@ export {
   formatDateTime,
   formatTime,
   isWithinLastDay,
+  daysBefore,
+  localDayKey,
+  localClockTime,
 };
