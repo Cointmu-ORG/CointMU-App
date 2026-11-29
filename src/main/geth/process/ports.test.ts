@@ -3,11 +3,19 @@ import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { networkInterfaces } from "node:os";
-import { findAvailableP2pPort, findAvailablePort } from "./ports";
+import {
+  findAvailableP2pPort,
+  findAvailablePort,
+  isIpv6Unavailable,
+} from "./ports";
 
 const udp = vi.hoisted(() => ({ takenPorts: new Set<number>() }));
 // null runs the real TCP stack; a set fakes it, with only those ports free.
-const tcp = vi.hoisted(() => ({ freePorts: null as Set<number> | null }));
+// ipv6ErrorCode makes every IPv6-only bind fail with that code.
+const tcp = vi.hoisted(() => ({
+  freePorts: null as Set<number> | null,
+  ipv6ErrorCode: null as string | null,
+}));
 
 // A dgram socket whose bind fails for ports in udp.takenPorts.
 vi.mock("node:dgram", () => ({
@@ -29,23 +37,26 @@ vi.mock("node:dgram", () => ({
 }));
 
 // A net server whose listen fails with EACCES, as a Windows reserved range
-// does, for ports outside tcp.freePorts.
+// does, for ports outside tcp.freePorts, and with tcp.ipv6ErrorCode on an
+// IPv6-only bind.
 vi.mock("node:net", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:net")>();
   const fakeServer = (freePorts: Set<number>): EventEmitter => {
     const server = new EventEmitter() as EventEmitter & {
-      listen: (port: number, host: unknown, onListening: () => void) => void;
+      listen: (
+        options: { port: number; ipv6Only?: boolean },
+        onListening: () => void,
+      ) => void;
       close: (onClosed?: () => void) => void;
     };
-    server.listen = (port, _host, onListening) => {
-      queueMicrotask(() =>
-        freePorts.has(port)
-          ? onListening()
-          : server.emit(
-              "error",
-              Object.assign(new Error("EACCES"), { code: "EACCES" }),
-            ),
-      );
+    const fail = (code: string): boolean =>
+      server.emit("error", Object.assign(new Error(code), { code }));
+    server.listen = ({ port, ipv6Only }, onListening) => {
+      queueMicrotask(() => {
+        if (ipv6Only && tcp.ipv6ErrorCode) fail(tcp.ipv6ErrorCode);
+        else if (freePorts.has(port)) onListening();
+        else fail("EACCES");
+      });
     };
     server.close = (onClosed) => onClosed?.();
     return server;
@@ -70,6 +81,7 @@ const HAS_IPV6 = Object.values(networkInterfaces())
 
 function freePorts(...free: number[]): void {
   tcp.freePorts = new Set(free);
+  tcp.ipv6ErrorCode = null;
 }
 
 /** Listens like another local service would, so the port is really taken. */
@@ -105,6 +117,31 @@ function excludedTcpPort(): number | undefined {
   return range ? Number(range[1]) : undefined;
 }
 
+// CI reserves a range first (windows-geth-check.yml); on other Windows
+// machines the test runs only when Hyper-V or WSL already holds one.
+const RESERVED_TCP_PORT = IS_WINDOWS ? excludedTcpPort() : undefined;
+
+describe("isIpv6Unavailable", () => {
+  const bindError = (code: string): Error =>
+    Object.assign(new Error(code), { code });
+
+  it.each(["EAFNOSUPPORT", "EADDRNOTAVAIL"])(
+    "is true for %s, IPv6 missing on this machine",
+    (code) => {
+      expect(isIpv6Unavailable(bindError(code))).toBe(true);
+    },
+  );
+
+  it.each(["EADDRINUSE", "EACCES"])("is false for %s, a taken port", (code) => {
+    expect(isIpv6Unavailable(bindError(code))).toBe(false);
+  });
+
+  it("is false for an error without a code or a non-error", () => {
+    expect(isIpv6Unavailable(new Error("EAFNOSUPPORT"))).toBe(false);
+    expect(isIpv6Unavailable("EAFNOSUPPORT")).toBe(false);
+  });
+});
+
 describe("findAvailablePort", () => {
   beforeEach(() => {
     freePorts();
@@ -128,6 +165,31 @@ describe("findAvailablePort", () => {
     await expect(findAvailablePort(START_PORT, START_PORT)).resolves.toBe(
       START_PORT + 1,
     );
+  });
+
+  it.each(["EAFNOSUPPORT", "EADDRNOTAVAIL"])(
+    "keeps a free port when the IPv6 probe fails with %s (no IPv6)",
+    async (code) => {
+      // Not the start port, which is also what an exhausted scan returns.
+      freePorts(START_PORT + 1);
+      tcp.ipv6ErrorCode = code;
+
+      await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT + 1);
+    },
+  );
+
+  it("counts a port in use on IPv6 (EADDRINUSE) as taken", async () => {
+    freePorts(
+      ...Array.from(
+        { length: MAX_PORT_SCAN_ATTEMPTS },
+        (_, i) => START_PORT + i,
+      ),
+    );
+    tcp.ipv6ErrorCode = "EADDRINUSE";
+
+    // Every port passes the dual-stack probe and fails the IPv6-only one.
+    await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT);
+    expect(createServer).toHaveBeenCalledTimes(MAX_PORT_SCAN_ATTEMPTS * 2);
   });
 
   it("falls back to the start port after the scan range is exhausted", async () => {
@@ -182,17 +244,14 @@ describe("findAvailablePort on real sockets", () => {
     );
   });
 
-  // CI reserves a range first (windows-geth-check.yml); elsewhere this runs
-  // only when Hyper-V or WSL already holds one.
-  it.runIf(IS_WINDOWS)("skips a port in a Windows reserved range", async () => {
-    const reserved = excludedTcpPort();
-    if (reserved === undefined) {
-      console.warn("No excluded TCP port range on this machine; skipping.");
-      return;
-    }
+  it.runIf(RESERVED_TCP_PORT !== undefined)(
+    "skips a port in a Windows reserved range",
+    async () => {
+      const reserved = RESERVED_TCP_PORT ?? 0;
 
-    await expect(findAvailablePort(reserved)).resolves.not.toBe(reserved);
-  });
+      await expect(findAvailablePort(reserved)).resolves.not.toBe(reserved);
+    },
+  );
 });
 
 describe("findAvailableP2pPort", () => {
