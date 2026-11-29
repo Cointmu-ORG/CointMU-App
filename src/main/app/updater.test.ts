@@ -174,8 +174,8 @@ describe("checking for updates at start", () => {
   });
 });
 
-const LATEST_RELEASE_API =
-  "https://api.github.com/repos/Cointmu-ORG/CointMU-App/releases/latest";
+const LATEST_MAC_UPDATE_INFO =
+  "https://github.com/Cointmu-ORG/CointMU-App/releases/latest/download/latest-mac.yml";
 const UPDATER_SETTINGS = [
   "autoDownload",
   "autoInstallOnAppQuit",
@@ -185,13 +185,11 @@ const UPDATER_SETTINGS = [
   "logger",
 ] as const;
 
-/** Stubs fetch to answer the latest-release request with this tag. */
-function latestReleaseIs(tag: string): ReturnType<typeof vi.fn> {
+/** Stubs fetch to answer the latest-mac.yml request with this version. */
+function latestReleaseIs(version: string): ReturnType<typeof vi.fn> {
   const fetchRelease = vi.fn(() =>
     Promise.resolve(
-      new Response(
-        JSON.stringify({ tag_name: tag, draft: false, prerelease: false }),
-      ),
+      new Response(`version: ${version}\nreleaseDate: '2026-11-21'\n`),
     ),
   );
   vi.stubGlobal("fetch", fetchRelease);
@@ -229,7 +227,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
   });
 
   it("checks the latest GitHub release and tells the renderer, without electron-updater", async () => {
-    const fetchRelease = latestReleaseIs("v9.9.9");
+    const fetchRelease = latestReleaseIs("9.9.9");
 
     initUpdater(window, storeWith({ autoCheck: true }));
 
@@ -241,7 +239,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
       }),
     );
     expect(fetchRelease).toHaveBeenCalledWith(
-      LATEST_RELEASE_API,
+      LATEST_MAC_UPDATE_INFO,
       expect.anything(),
     );
     expectElectronUpdaterUntouched();
@@ -249,7 +247,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
 
   it("is the mode unless the build says MAIN_VITE_MAC_NOTARIZED=true", async () => {
     vi.stubEnv("MAIN_VITE_MAC_NOTARIZED", "false");
-    latestReleaseIs("v9.9.9");
+    latestReleaseIs("9.9.9");
 
     initUpdater(window, storeWith({ autoCheck: true }));
 
@@ -262,7 +260,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
   });
 
   it("opens the release's page, and nothing else, from the notice", async () => {
-    latestReleaseIs("v9.9.9");
+    latestReleaseIs("9.9.9");
     initUpdater(window, storeWith({ autoCheck: true }));
     await vi.waitFor(() => expect(updaterStates()).toHaveLength(2));
 
@@ -271,6 +269,12 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
     expect(shell.openExternal).toHaveBeenCalledExactlyOnceWith(
       "https://github.com/Cointmu-ORG/CointMU-App/releases/tag/v9.9.9",
     );
+  });
+
+  it("tells the renderer that updates are installed by hand", () => {
+    initUpdater(window, storeWith({ autoCheck: false }));
+
+    expect(handler("updater:isManualInstall")()).toBe(true);
   });
 
   it("opens the latest-release page before a check found one", async () => {
@@ -283,8 +287,8 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
     );
   });
 
-  it("never builds a page from a tag that is not vX.Y.Z", async () => {
-    latestReleaseIs("v9.9.9/../../../evil");
+  it("never builds a page from a version that is not X.Y.Z", async () => {
+    latestReleaseIs("9.9.9/../../../evil");
     initUpdater(window, storeWith({ autoCheck: true }));
     await vi.waitFor(() =>
       expect(updaterStates()).toContainEqual(
@@ -300,7 +304,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
   });
 
   it("says so when the running version is the latest", async () => {
-    latestReleaseIs("v1.9.3");
+    latestReleaseIs("1.9.3");
 
     initUpdater(window, storeWith({ autoCheck: true }));
 
@@ -332,7 +336,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
   });
 
   it("does not check at start when automatic checks are off", () => {
-    const fetchRelease = latestReleaseIs("v9.9.9");
+    const fetchRelease = latestReleaseIs("9.9.9");
 
     initUpdater(window, storeWith({ autoCheck: false }));
 
@@ -341,7 +345,7 @@ describe("updates on a macOS build that is not notarized (#164)", () => {
   });
 
   it("checks on the renderer's request", async () => {
-    const fetchRelease = latestReleaseIs("v9.9.9");
+    const fetchRelease = latestReleaseIs("9.9.9");
     initUpdater(window, storeWith({ autoCheck: false }));
 
     await handler("updater:check")();
@@ -381,10 +385,10 @@ describe("auto-update stays on where it works", () => {
   });
 
   it.each(["win32", "linux"] as const)(
-    "%s downloads automatically and never asks GitHub's API",
+    "%s downloads automatically and never asks GitHub for latest-mac.yml",
     (platform) => {
       onPlatform(platform);
-      const fetchRelease = latestReleaseIs("v9.9.9");
+      const fetchRelease = latestReleaseIs("9.9.9");
 
       initUpdater(window, storeWith({ autoCheck: true }));
 
@@ -398,10 +402,21 @@ describe("auto-update stays on where it works", () => {
     },
   );
 
+  it.each(["win32", "linux"] as const)(
+    "%s tells the renderer that updates install themselves",
+    (platform) => {
+      onPlatform(platform);
+
+      initUpdater(window, storeWith({ autoCheck: false }));
+
+      expect(handler("updater:isManualInstall")()).toBe(false);
+    },
+  );
+
   it("a notarized macOS build (MAIN_VITE_MAC_NOTARIZED=true) auto-updates too", () => {
     onPlatform("darwin");
     vi.stubEnv("MAIN_VITE_MAC_NOTARIZED", "true");
-    const fetchRelease = latestReleaseIs("v9.9.9");
+    const fetchRelease = latestReleaseIs("9.9.9");
 
     initUpdater(window, storeWith({ autoCheck: true }));
 

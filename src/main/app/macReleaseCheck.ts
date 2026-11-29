@@ -1,18 +1,22 @@
 /**
  * Release lookup for macOS builds that are not notarized (#164). Such a build
- * cannot install an update itself, so it only asks GitHub for the latest
- * release and links to its page. It never goes through electron-updater: even
- * that one's check writes userData/.updaterId.
+ * cannot install an update itself, so it only reads the latest release's
+ * version from its latest-mac.yml and links to its page. It never goes
+ * through electron-updater: even that one's check writes userData/.updaterId.
  */
 
 const REPOSITORY_PATH = "/Cointmu-ORG/CointMU-App";
 const RELEASES_PAGE_PATH_PREFIX = `${REPOSITORY_PATH}/releases/`;
 const RELEASES_PAGE_PREFIX = `https://github.com${RELEASES_PAGE_PATH_PREFIX}`;
 export const LATEST_RELEASE_PAGE = `${RELEASES_PAGE_PREFIX}latest`;
-// /releases/latest skips drafts and prereleases.
-const LATEST_RELEASE_API = `https://api.github.com/repos${REPOSITORY_PATH}/releases/latest`;
+// /releases/latest skips drafts and prereleases. A release download, unlike
+// api.github.com, has no 60 requests per hour limit per IP.
+const LATEST_MAC_UPDATE_INFO = `${RELEASES_PAGE_PREFIX}latest/download/latest-mac.yml`;
 const ALLOWED_PAGE_HOST = "github.com";
 const RELEASE_CHECK_TIMEOUT_MS = 15_000;
+// electron-builder writes the version as one top-level line; the rest of the
+// file is never read.
+const VERSION_LINE_RE = /^version: *(.*?) *$/gm;
 // Releases are tagged vX.Y.Z; anything else is not a version to offer.
 const RELEASE_VERSION_RE = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
@@ -81,49 +85,45 @@ function releasePageUrl([major, minor, patch]: Version): string {
 }
 
 /**
- * @param body - The parsed /releases/latest response.
- * @returns The release's tag.
- * @throws When the response is not a published, final release.
+ * @param updateInfo - The text of the latest release's latest-mac.yml.
+ * @returns The value of its one top-level version line, unchecked.
+ * @throws When it has no such line, or more than one.
  */
-function readReleaseTag(body: unknown): string {
-  if (typeof body !== "object" || body === null) {
-    throw new Error("GitHub latest release: response is not an object");
+function readUpdateInfoVersion(updateInfo: string): string {
+  const lines = [...updateInfo.matchAll(VERSION_LINE_RE)];
+  if (lines.length !== 1) {
+    throw new Error(
+      `GitHub latest release: latest-mac.yml has ${lines.length} version lines`,
+    );
   }
-  const { tag_name: tag, draft, prerelease } = body as Record<string, unknown>;
-  if (typeof tag !== "string" || draft !== false || prerelease !== false) {
-    throw new Error("GitHub latest release: not a published final release");
-  }
-  return tag;
+  return lines[0][1];
 }
 
 /**
- * Asks the GitHub releases API for the latest release. Reads nothing from
- * and writes nothing to disk.
+ * Reads the latest release's version from its latest-mac.yml on github.com.
+ * Reads nothing from and writes nothing to disk.
  * @param currentVersion - The running app's version (app.getVersion()).
  * @param fetchRelease - fetch, replaceable in tests.
  * @returns The latest release when it is newer than currentVersion, else null.
- * @throws When the request fails, times out, or the answer is not a release
- *   tagged vX.Y.Z.
+ * @throws When the request fails, times out, or the file does not hold one
+ *   X.Y.Z version.
  */
 export async function fetchNewerMacRelease(
   currentVersion: string,
   fetchRelease: typeof fetch = fetch,
 ): Promise<MacRelease | null> {
-  const response = await fetchRelease(LATEST_RELEASE_API, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      "User-Agent": "CointMU-Desktop",
-    },
+  const response = await fetchRelease(LATEST_MAC_UPDATE_INFO, {
+    headers: { "User-Agent": "CointMU-Desktop" },
     signal: AbortSignal.timeout(RELEASE_CHECK_TIMEOUT_MS),
   });
   if (!response.ok) {
     throw new Error(`GitHub latest release: HTTP ${response.status}`);
   }
-  const tag = readReleaseTag(await response.json());
-  const version = parseReleaseVersion(tag);
+  const latest = readUpdateInfoVersion(await response.text());
+  const version = parseReleaseVersion(latest);
   if (!version) {
-    throw new Error(`GitHub latest release: tag ${tag} is not vX.Y.Z`);
+    throw new Error(`GitHub latest release: version ${latest} is not X.Y.Z`);
   }
-  if (!isNewerVersion(tag, currentVersion)) return null;
+  if (!isNewerVersion(latest, currentVersion)) return null;
   return { version: version.join("."), pageUrl: releasePageUrl(version) };
 }
