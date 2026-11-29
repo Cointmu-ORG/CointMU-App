@@ -2,8 +2,9 @@ import { type FormEvent, type JSX, type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, X } from "lucide-react";
 import {
+  AddressNameError,
   MAX_ADDRESS_NAME_LENGTH,
-  normalizeAddressName,
+  checkAddressName,
 } from "@bridge/address-names";
 
 interface AccountLabelEditorProps {
@@ -37,14 +38,18 @@ function AccountLabelEditor({
 
   const handleSubmit = async (e: FormEvent): Promise<void> => {
     e.preventDefault();
-    const next = normalizeAddressName(draft ?? "");
-    if (next === null) {
-      setError(t("wallet:accountLabel.invalid"));
+    const result = checkAddressName(draft ?? "");
+    if ("error" in result) {
+      setError(
+        result.error === AddressNameError.INVISIBLE_CHARACTER
+          ? t("wallet:accountLabel.invisibleCharacter")
+          : t("wallet:accountLabel.invalid"),
+      );
       return;
     }
     setIsSaving(true);
     try {
-      await onRename(next);
+      await onRename(result.name);
       stopEditing();
     } catch (err) {
       console.error("Failed to rename the account", err);

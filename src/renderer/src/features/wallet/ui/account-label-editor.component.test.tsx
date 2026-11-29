@@ -71,6 +71,19 @@ describe("AccountLabelEditor", () => {
     expect(container.textContent).toContain("wallet:accountLabel.invalid");
   });
 
+  it("refuses a label with an invisible character with its own error", async () => {
+    const onRename = vi.fn();
+    render(onRename);
+
+    type("Burn\u202Eaddr");
+    await act(async () => button("wallet:accountLabel.save").click());
+
+    expect(onRename).not.toHaveBeenCalled();
+    expect(container.textContent).toContain(
+      "wallet:accountLabel.invisibleCharacter",
+    );
+  });
+
   it("stays open with an error when the save fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(vi.fn().mockRejectedValue(new Error("disk")));

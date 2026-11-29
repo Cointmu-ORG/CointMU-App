@@ -167,6 +167,7 @@
       "errors": {
         "invalidAddress": "Gib eine gültige 0x-Adresse ein.",
         "invalidName": "Gib einen Namen mit 1 bis 32 Zeichen ein.",
+        "invisibleCharacter": "Der Name enthält unsichtbare Zeichen, etwa Rechts-nach-links-Markierungen. Gib den Namen neu ein, um sie zu entfernen.",
         "ownAccount": "Das ist eines deiner Konten. Benenne es auf der Kontokarte um.",
         "saveFailed": "Der Name konnte nicht gespeichert werden. Versuche es erneut."
       }
@@ -192,6 +193,7 @@
     "save": "Name speichern",
     "cancel": "Abbrechen",
     "invalid": "Gib einen Namen mit 1 bis 32 Zeichen ein.",
+    "invisibleCharacter": "Der Name enthält unsichtbare Zeichen, etwa Rechts-nach-links-Markierungen. Gib den Namen neu ein, um sie zu entfernen.",
     "saveFailed": "Der Name konnte nicht gespeichert werden. Versuche es erneut."
   }
 }

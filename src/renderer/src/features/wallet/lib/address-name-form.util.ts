@@ -1,9 +1,14 @@
-import { normalizeAddressName, toAddressNameKey } from "@bridge/address-names";
+import {
+  AddressNameError,
+  checkAddressName,
+  toAddressNameKey,
+} from "@bridge/address-names";
 
 /** Why the address name form cannot be saved; also the i18n key suffix. */
 export const AddressNameFormError = {
   INVALID_ADDRESS: "invalidAddress",
   INVALID_NAME: "invalidName",
+  INVISIBLE_CHARACTER: "invisibleCharacter",
   OWN_ACCOUNT: "ownAccount",
 } as const;
 
@@ -32,7 +37,14 @@ export function checkAddressNameForm(
   if (ownAddresses.some((own) => own.toLowerCase() === key)) {
     return { error: AddressNameFormError.OWN_ACCOUNT };
   }
-  const name = normalizeAddressName(nameInput);
-  if (name === null) return { error: AddressNameFormError.INVALID_NAME };
-  return { address, name };
+  const result = checkAddressName(nameInput);
+  if ("error" in result) {
+    return {
+      error:
+        result.error === AddressNameError.INVISIBLE_CHARACTER
+          ? AddressNameFormError.INVISIBLE_CHARACTER
+          : AddressNameFormError.INVALID_NAME,
+    };
+  }
+  return { address, name: result.name };
 }

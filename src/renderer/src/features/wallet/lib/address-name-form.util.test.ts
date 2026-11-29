@@ -33,6 +33,12 @@ describe("checkAddressNameForm", () => {
     ).toEqual({ error: AddressNameFormError.INVALID_NAME });
   });
 
+  it("refuses a name with an invisible character with its own error", () => {
+    expect(checkAddressNameForm(OTHER, "Burn\u202Eaddr", [OWN])).toEqual({
+      error: AddressNameFormError.INVISIBLE_CHARACTER,
+    });
+  });
+
   it("refuses one of the user's own accounts, whatever the case", () => {
     expect(
       checkAddressNameForm(OWN.toUpperCase().replace("0X", "0x"), "Me", [OWN]),

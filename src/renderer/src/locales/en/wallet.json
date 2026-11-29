@@ -167,6 +167,7 @@
       "errors": {
         "invalidAddress": "Enter a valid 0x address.",
         "invalidName": "Enter a name of 1 to 32 characters.",
+        "invisibleCharacter": "This name contains invisible characters, such as right-to-left marks. Retype the name to remove them.",
         "ownAccount": "This is one of your accounts. Rename it on the account card.",
         "saveFailed": "The name could not be saved. Try again."
       }
@@ -192,6 +193,7 @@
     "save": "Save name",
     "cancel": "Cancel",
     "invalid": "Enter a name of 1 to 32 characters.",
+    "invisibleCharacter": "This name contains invisible characters, such as right-to-left marks. Retype the name to remove them.",
     "saveFailed": "The name could not be saved. Try again."
   }
 }
