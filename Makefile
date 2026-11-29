@@ -4,8 +4,8 @@
 
 VERSION = 1
 PATCHLEVEL = 9
-SUBLEVEL = 3
-EXTRAVERSION = Lagoon
+SUBLEVEL = 4
+EXTRAVERSION = Rosette
 
 help:
 	@echo "============================================="
