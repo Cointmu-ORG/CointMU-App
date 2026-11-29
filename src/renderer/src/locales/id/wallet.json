@@ -167,6 +167,7 @@
       "errors": {
         "invalidAddress": "Masukkan alamat 0x yang valid.",
         "invalidName": "Masukkan nama 1 sampai 32 karakter.",
+        "invisibleCharacter": "Nama ini berisi karakter tak terlihat, seperti penanda kanan-ke-kiri. Ketik ulang nama untuk menghapusnya.",
         "ownAccount": "Ini salah satu akun Anda. Ganti namanya di kartu akun.",
         "saveFailed": "Nama tidak dapat disimpan. Coba lagi."
       }
@@ -192,6 +193,7 @@
     "save": "Simpan nama",
     "cancel": "Batal",
     "invalid": "Masukkan nama 1 sampai 32 karakter.",
+    "invisibleCharacter": "Nama ini berisi karakter tak terlihat, seperti penanda kanan-ke-kiri. Ketik ulang nama untuk menghapusnya.",
     "saveFailed": "Nama tidak dapat disimpan. Coba lagi."
   }
 }

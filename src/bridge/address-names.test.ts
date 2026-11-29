@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  AddressNameError,
   MAX_ADDRESS_NAMES,
   MAX_ADDRESS_NAME_LENGTH,
+  checkAddressName,
   isAddressNames,
   normalizeAddressName,
   toAddressNameKey,
@@ -42,6 +44,34 @@ describe("normalizeAddressName", () => {
   it("accepts a name at the length cap", () => {
     const name = "a".repeat(MAX_ADDRESS_NAME_LENGTH);
     expect(normalizeAddressName(name)).toBe(name);
+  });
+});
+
+describe("checkAddressName", () => {
+  it("returns the normalized name", () => {
+    expect(checkAddressName("  Alice   Smith ")).toEqual({
+      name: "Alice Smith",
+    });
+  });
+
+  it("refuses an empty or too long name with the length error", () => {
+    expect(checkAddressName("   ")).toEqual({
+      error: AddressNameError.LENGTH,
+    });
+    expect(checkAddressName("a".repeat(MAX_ADDRESS_NAME_LENGTH + 1))).toEqual({
+      error: AddressNameError.LENGTH,
+    });
+  });
+
+  it.each([
+    ["right-to-left override", "Burn\u202Eaddr"],
+    ["zero-width space", "Ali\u200Bce"],
+    ["control character", "Ali\u0000ce"],
+    ["right-to-left override in a too long name", "a".repeat(40) + "\u202E"],
+  ])("refuses a name with a %s as invisible", (_, name) => {
+    expect(checkAddressName(name)).toEqual({
+      error: AddressNameError.INVISIBLE_CHARACTER,
+    });
   });
 });
 

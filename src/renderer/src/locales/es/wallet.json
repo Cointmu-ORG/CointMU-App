@@ -167,6 +167,7 @@
       "errors": {
         "invalidAddress": "Introduce una dirección 0x válida.",
         "invalidName": "Introduce un nombre de 1 a 32 caracteres.",
+        "invisibleCharacter": "El nombre contiene caracteres invisibles, como marcas de derecha a izquierda. Vuelve a escribir el nombre para quitarlos.",
         "ownAccount": "Es una de tus cuentas. Cámbiale el nombre en la tarjeta de la cuenta.",
         "saveFailed": "No se pudo guardar el nombre. Inténtalo de nuevo."
       }
@@ -192,6 +193,7 @@
     "save": "Guardar nombre",
     "cancel": "Cancelar",
     "invalid": "Introduce un nombre de 1 a 32 caracteres.",
+    "invisibleCharacter": "El nombre contiene caracteres invisibles, como marcas de derecha a izquierda. Vuelve a escribir el nombre para quitarlos.",
     "saveFailed": "No se pudo guardar el nombre. Inténtalo de nuevo."
   }
 }

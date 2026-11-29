@@ -21,18 +21,48 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 const FORMAT_CHARACTER = /(?!\u200D)\p{Cf}/u;
 const WHITESPACE_RUN = /\s+/g;
 
+/** Why a name is refused, so the user can be told what to change. */
+export const AddressNameError = {
+  /** Empty, or longer than MAX_ADDRESS_NAME_LENGTH. */
+  LENGTH: "length",
+  /** Holds a control character or an invisible format character. */
+  INVISIBLE_CHARACTER: "invisibleCharacter",
+} as const;
+
+export type AddressNameError =
+  (typeof AddressNameError)[keyof typeof AddressNameError];
+
+export type AddressNameCheck =
+  { readonly name: string } | { readonly error: AddressNameError };
+
 /**
  * @param input - What the user typed.
- * @returns The trimmed name with inner spaces collapsed, or null when it is
- *   empty, longer than MAX_ADDRESS_NAME_LENGTH or holds a control character
- *   or an invisible format character other than ZWJ.
+ * @returns The trimmed name with inner spaces collapsed, or why it is
+ *   refused. An invisible character wins over the length, since the user
+ *   must remove it either way and cannot see it.
+ */
+export function checkAddressName(input: string): AddressNameCheck {
+  if (
+    CONTROL_CHARACTER.test(input.replace(WHITESPACE_RUN, " ")) ||
+    FORMAT_CHARACTER.test(input)
+  ) {
+    return { error: AddressNameError.INVISIBLE_CHARACTER };
+  }
+  const name = input.trim().replace(WHITESPACE_RUN, " ");
+  if (name === "" || name.length > MAX_ADDRESS_NAME_LENGTH) {
+    return { error: AddressNameError.LENGTH };
+  }
+  return { name };
+}
+
+/**
+ * @param input - What the user typed.
+ * @returns The trimmed name with inner spaces collapsed, or null when
+ *   checkAddressName refuses it.
  */
 export function normalizeAddressName(input: string): string | null {
-  if (CONTROL_CHARACTER.test(input.replace(WHITESPACE_RUN, " "))) return null;
-  if (FORMAT_CHARACTER.test(input)) return null;
-  const name = input.trim().replace(WHITESPACE_RUN, " ");
-  if (name === "" || name.length > MAX_ADDRESS_NAME_LENGTH) return null;
-  return name;
+  const result = checkAddressName(input);
+  return "name" in result ? result.name : null;
 }
 
 /**
