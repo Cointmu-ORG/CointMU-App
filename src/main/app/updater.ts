@@ -95,7 +95,10 @@ function isNotifyOnlyUpdates(): boolean {
  * @returns {void}
  */
 function initUpdater(mainWindow: BrowserWindow, store: AppStore): void {
-  if (isNotifyOnlyUpdates()) {
+  const isManualInstall = isNotifyOnlyUpdates();
+  // Settings → Updates hides the install modes, which never apply then.
+  ipcMain.handle("updater:isManualInstall", () => isManualInstall);
+  if (isManualInstall) {
     initMacUpdateNotice(mainWindow, store);
     return;
   }

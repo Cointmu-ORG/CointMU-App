@@ -214,6 +214,8 @@ const api = {
     check: (): Promise<void> => ipcRenderer.invoke("updater:check"),
     download: (): Promise<void> => ipcRenderer.invoke("updater:download"),
     install: (): Promise<void> => ipcRenderer.invoke("updater:install"),
+    isManualInstall: (): Promise<boolean> =>
+      ipcRenderer.invoke("updater:isManualInstall"),
     // The main process picks the page; the renderer passes no URL.
     openReleasePage: (): Promise<void> =>
       ipcRenderer.invoke("updater:openReleasePage"),
