@@ -3,8 +3,8 @@ import { openAllowedExternalUrl } from "./externalLinks";
 
 /**
  * @param url - Where the window is about to go.
- * @param appUrl - The URL the window loads: the dev server's in dev, the
- *   renderer index.html's file:// URL when packaged.
+ * @param appUrl - The app's URL: the dev server's in dev, the renderer
+ *   index.html's file:// URL when packaged.
  * @returns Whether url is the app itself: the dev server's origin, or
  *   exactly that index.html (any query or hash).
  */
@@ -29,10 +29,22 @@ export function isAppUrl(url: string, appUrl: string): boolean {
  * as window.open). Views switch through React state and history/hash changes
  * stay in the document, so the app's own navigation never reaches this.
  * <webview> is refused too; the app has none.
+ * The app's URL is the one Chromium holds after the first main-frame load:
+ * on Windows it can differ from loadingUrl (drive letter case, escaping).
+ * It is taken only once, from the load main started, so no later
+ * navigation can change what counts as the app.
  * @param contents - The main window's webContents.
- * @param appUrl - The URL the window loads (see isAppUrl).
+ * @param loadingUrl - The URL main loads; the app's URL until that load
+ *   commits.
  */
-export function guardNavigation(contents: WebContents, appUrl: string): void {
+export function guardNavigation(
+  contents: WebContents,
+  loadingUrl: string,
+): void {
+  let appUrl = loadingUrl;
+  contents.once("did-navigate", () => {
+    appUrl = contents.getURL();
+  });
   const keepOnApp = (event: Electron.Event<{ url: string }>): void => {
     if (isAppUrl(event.url, appUrl)) return;
     event.preventDefault();

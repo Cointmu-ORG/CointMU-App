@@ -32,16 +32,30 @@ interface FakeEvent {
   readonly preventDefault: ReturnType<typeof vi.fn>;
 }
 
-/** A webContents with the guard on it; emit() returns the event it fired. */
-function guarded(appUrl: string) {
-  const contents = new EventEmitter();
-  guardNavigation(contents as unknown as WebContents, appUrl);
-  return (name: string, url = ""): FakeEvent => {
+/**
+ * A webContents with the guard on it, before its first load commits.
+ * emit() returns the event it fired; getURL() answers chromiumUrl.
+ */
+function guardedWindow(loadingUrl: string) {
+  const contents = Object.assign(new EventEmitter(), {
+    chromiumUrl: loadingUrl,
+    getURL: () => contents.chromiumUrl,
+  });
+  guardNavigation(contents as unknown as WebContents, loadingUrl);
+  const emit = (name: string, url = ""): FakeEvent => {
     const event = { url, preventDefault: vi.fn() };
     contents.emit(name, event);
     return event;
   };
+  /** The main frame commits a load of url, as Chromium writes it. */
+  const commit = (url: string): void => {
+    contents.chromiumUrl = url;
+    contents.emit("did-navigate", {}, url);
+  };
+  return { emit, commit };
 }
+
+const guarded = (loadingUrl: string) => guardedWindow(loadingUrl).emit;
 
 describe("isAppUrl", () => {
   it.each([
@@ -112,5 +126,83 @@ describe("will-attach-webview", () => {
     const event = guarded(PACKAGED_URL)("will-attach-webview");
 
     expect(event.preventDefault).toHaveBeenCalledOnce();
+  });
+});
+
+// loadFile's path goes through Node on the way in and comes back from
+// Chromium canonicalized: an uppercase drive letter, %20 and UTF-8 escapes.
+describe.each([
+  [
+    "a lowercase drive letter and Program Files",
+    "c:\\Program Files\\CointMU\\resources\\app.asar\\out\\renderer\\index.html",
+    "file:///C:/Program%20Files/CointMU/resources/app.asar/out/renderer/index.html",
+  ],
+  [
+    "a non-ASCII user name",
+    "c:\\Users\\Rizkí Ramadhan\\AppData\\Local\\Programs\\CointMU\\resources\\app.asar\\out\\renderer\\index.html",
+    "file:///C:/Users/Rizk%C3%AD%20Ramadhan/AppData/Local/Programs/CointMU/resources/app.asar/out/renderer/index.html",
+  ],
+])("on Windows with %s", (_label, indexPath, chromiumUrl) => {
+  const loadingUrl = pathToFileURL(indexPath, { windows: true }).href;
+  const otherFile = chromiumUrl.replace("index.html", "other.html");
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  it("the URL main computes is not the one Chromium holds", () => {
+    expect(loadingUrl).not.toBe(chromiumUrl);
+    expect(isAppUrl(chromiumUrl, loadingUrl)).toBe(false);
+  });
+
+  it.each(["will-navigate", "will-redirect"])(
+    "%s to the app is allowed once the first load committed",
+    (name) => {
+      const window = guardedWindow(loadingUrl);
+      window.commit(chromiumUrl);
+
+      for (const url of [chromiumUrl, `${chromiumUrl}#/wallet`]) {
+        expect(window.emit(name, url).preventDefault).not.toHaveBeenCalled();
+      }
+      expect(shell.openExternal).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    otherFile,
+    "file:///C:/Windows/System32/cmd.exe",
+    "file://server/share/index.html",
+    "http://github.com/",
+    "javascript:alert(1)",
+    "https://evil.example/",
+  ])("still denies %j after the first load", (url) => {
+    const window = guardedWindow(loadingUrl);
+    window.commit(chromiumUrl);
+
+    expect(window.emit("will-navigate", url).preventDefault).toHaveBeenCalled();
+    expect(shell.openExternal).not.toHaveBeenCalled();
+  });
+
+  it("still opens an allowed link in the browser after the first load", () => {
+    const window = guardedWindow(loadingUrl);
+    window.commit(chromiumUrl);
+    const url = "https://github.com/Cointmu-ORG/CointMU-App";
+
+    expect(window.emit("will-navigate", url).preventDefault).toHaveBeenCalled();
+    expect(shell.openExternal).toHaveBeenCalledExactlyOnceWith(url);
+  });
+
+  it("keeps the first load's URL when a later load commits elsewhere", () => {
+    const window = guardedWindow(loadingUrl);
+    window.commit(chromiumUrl);
+    window.commit(otherFile);
+
+    expect(
+      window.emit("will-navigate", otherFile).preventDefault,
+    ).toHaveBeenCalled();
+    expect(
+      window.emit("will-navigate", chromiumUrl).preventDefault,
+    ).not.toHaveBeenCalled();
   });
 });
