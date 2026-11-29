@@ -1,7 +1,6 @@
 import { app, BrowserWindow } from "electron";
 import { join } from "path";
 import { pathToFileURL } from "node:url";
-import { is } from "@electron-toolkit/utils";
 import { wasOpenedInBackground } from "./loginItem";
 import { isTrayShown } from "./tray";
 import { isQuitInProgress, quitForSessionEnd } from "./appQuit";
@@ -67,7 +66,9 @@ export function createWindow(): BrowserWindow {
 
   mainWindow.webContents.setWindowOpenHandler(openExternalLink);
 
-  const devServerUrl = is.dev ? process.env["ELECTRON_RENDERER_URL"] : "";
+  const devServerUrl = app.isPackaged
+    ? ""
+    : process.env["ELECTRON_RENDERER_URL"];
   const indexPath = join(__dirname, "../renderer/index.html");
   guardNavigation(
     mainWindow.webContents,
