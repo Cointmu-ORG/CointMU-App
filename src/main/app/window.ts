@@ -1,10 +1,12 @@
 import { app, BrowserWindow } from "electron";
 import { join } from "path";
+import { pathToFileURL } from "node:url";
 import { is } from "@electron-toolkit/utils";
 import { wasOpenedInBackground } from "./loginItem";
 import { isTrayShown } from "./tray";
 import { isQuitInProgress, quitForSessionEnd } from "./appQuit";
 import { openExternalLink } from "./externalLinks";
+import { guardNavigation } from "./navigationGuard";
 
 const WINDOW_DEFAULT_WIDTH = 1280;
 const WINDOW_DEFAULT_HEIGHT = 800;
@@ -65,10 +67,17 @@ export function createWindow(): BrowserWindow {
 
   mainWindow.webContents.setWindowOpenHandler(openExternalLink);
 
-  if (is.dev && process.env["ELECTRON_RENDERER_URL"]) {
-    mainWindow.loadURL(process.env["ELECTRON_RENDERER_URL"]);
+  const devServerUrl = is.dev ? process.env["ELECTRON_RENDERER_URL"] : "";
+  const indexPath = join(__dirname, "../renderer/index.html");
+  guardNavigation(
+    mainWindow.webContents,
+    devServerUrl || pathToFileURL(indexPath).href,
+  );
+
+  if (devServerUrl) {
+    mainWindow.loadURL(devServerUrl);
   } else {
-    mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
+    mainWindow.loadFile(indexPath);
   }
 
   return mainWindow;
