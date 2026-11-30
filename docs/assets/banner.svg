@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc">
+  <title id="title">CointMU Desktop Client</title>
+  <desc id="desc">CointMU logo with the tagline: run a Proof-of-Work node, mine and manage your wallet in one app.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1640"/>
+      <stop offset="1" stop-color="#060a24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#0a74ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0a74ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#00aaff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#00aaff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00b2ff"/>
+      <stop offset="0.55" stop-color="#0a74ff"/>
+      <stop offset="1" stop-color="#0060e6"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#3b82f6" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="gridFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.15"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.15"/>
+    </linearGradient>
+    <mask id="gridMask"><rect width="1280" height="400" fill="url(#gridFade)"/></mask>
+    <!-- Logo cross shape in the icon's own 1600px space (resources/icon.png) -->
+    <clipPath id="cross">
+      <rect x="425" y="165" width="675" height="1270" rx="250"/>
+      <rect x="128" y="465" width="1267" height="670" rx="250"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#grid)" mask="url(#gridMask)"/>
+  <circle cx="250" cy="200" r="260" fill="url(#glow)"/>
+  <circle cx="1120" cy="40" r="260" fill="url(#glow2)"/>
+
+  <!-- Block chain motif along the bottom -->
+  <g fill="none" stroke="#3b82f6" stroke-opacity="0.35" stroke-width="2">
+    <rect x="980" y="300" width="44" height="44" rx="8"/>
+    <rect x="1048" y="300" width="44" height="44" rx="8"/>
+    <rect x="1116" y="300" width="44" height="44" rx="8" stroke="#38bdf8" stroke-opacity="0.9"/>
+    <path d="M1024 322h24M1092 322h24"/>
+  </g>
+  <rect x="1129" y="313" width="18" height="18" rx="4" fill="#38bdf8" fill-opacity="0.9"/>
+
+  <!-- Logo, scaled from the 1600px icon -->
+  <g transform="translate(130 80) scale(0.15)">
+    <g clip-path="url(#cross)">
+      <rect width="1600" height="1600" fill="url(#mark)"/>
+      <path d="M1015 230 L765 465 L1100 465 L1100 230 Z" fill="#0047b8"/>
+      <path d="M510 1365 L765 1135 L425 1135 L425 1365 Z" fill="#0047b8"/>
+      <path d="M128 540 L460 800 L128 800 Z" fill="#ffffff" fill-opacity="0.06"/>
+      <path d="M1070 800 L1395 1060 L1395 800 Z" fill="#000000" fill-opacity="0.08"/>
+    </g>
+    <path d="M762 490 L1070 800 L762 1108 L455 800 Z" fill="#0d1640"/>
+  </g>
+
+  <!-- Wordmark and tagline -->
+  <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+    <text x="430" y="170" font-size="84" font-weight="800" fill="#ffffff" letter-spacing="-2">CointMU</text>
+    <text x="434" y="214" font-size="30" font-weight="600" fill="url(#accent)" letter-spacing="0.5">Desktop Client</text>
+    <text x="434" y="262" font-size="20" fill="#cbd5e1">Run a Proof-of-Work node, mine, and manage your wallet. All in one app.</text>
+
+    <g font-size="15" font-weight="600" fill="#e2e8f0">
+      <rect x="434" y="292" width="74" height="32" rx="16" fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-opacity="0.5"/>
+      <text x="471" y="313" text-anchor="middle">Node</text>
+      <rect x="518" y="292" width="74" height="32" rx="16" fill="#f59e0b" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.5"/>
+      <text x="555" y="313" text-anchor="middle">Miner</text>
+      <rect x="602" y="292" width="82" height="32" rx="16" fill="#10b981" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.5"/>
+      <text x="643" y="313" text-anchor="middle">Wallet</text>
+      <rect x="694" y="292" width="96" height="32" rx="16" fill="#0284c7" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.5"/>
+      <text x="742" y="313" text-anchor="middle">Explorer</text>
+      <rect x="800" y="292" width="104" height="32" rx="16" fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.5"/>
+      <text x="852" y="313" text-anchor="middle">Extension</text>
+    </g>
+  </g>
+</svg>

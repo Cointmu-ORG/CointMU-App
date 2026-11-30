@@ -1,10 +1,95 @@
-# CointMU Desktop Client
+<a id="readme-top"></a>
 
-CointMU Desktop Client is a robust Proof of Work blockchain node bundled within a secure and high-performance Electron application. It provides users with an integrated dashboard for monitoring node metrics, controlling the miner, and interacting with the CointMU network seamlessly.
+<div align="center">
 
-It runs on Windows, Linux, and macOS.
+<img src="docs/assets/banner.svg" alt="CointMU Desktop Client: run a Proof-of-Work node, mine, and manage your wallet in one app" width="100%">
 
-## Quick Start
+<br>
+
+[![Latest release](https://img.shields.io/github/v/release/Cointmu-ORG/CointMU-App?style=for-the-badge&logo=github&color=3b82f6&label=release)](https://github.com/Cointmu-ORG/CointMU-App/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Cointmu-ORG/CointMU-App/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Cointmu-ORG/CointMU-App/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/Cointmu-ORG/CointMU-App/total?style=for-the-badge&color=10b981&label=downloads)](https://github.com/Cointmu-ORG/CointMU-App/releases)
+[![License: MIT](https://img.shields.io/github/license/Cointmu-ORG/CointMU-App?style=for-the-badge&color=a78bfa)](LICENSE)
+
+![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
+![macOS](<https://img.shields.io/badge/macOS_(Apple_Silicon)-000000?style=flat-square&logo=apple&logoColor=white>)
+
+**A Proof-of-Work blockchain node bundled in a secure, fast Electron app.**<br>
+Monitor your node, control the miner, and use the CointMU network from one dashboard.
+
+[**Download**](https://github.com/Cointmu-ORG/CointMU-App/releases/latest) ·
+[Quick Start](#-quick-start) ·
+[Build](#-building-distributables) ·
+[Architecture](docs/ARCHITECTURE.md) ·
+[Contributing](CONTRIBUTING.md)
+
+</div>
+
+---
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>⛓️ Built-in node</h3>
+      Ships with geth and runs a full CointMU node for you. Sync progress, peers and recovery are on the dashboard.
+    </td>
+    <td width="33%" valign="top">
+      <h3>⛏️ Miner control</h3>
+      Start and stop mining from the app and watch your hash rate and rewards.
+    </td>
+    <td width="33%" valign="top">
+      <h3>👛 Wallet</h3>
+      Create or import accounts, send and receive, and see tokens and NFTs. Secrets are encrypted at rest.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <h3>🔎 Block explorer</h3>
+      Browse blocks and transactions, with a local index that shows how mining is spread across miners.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🧩 Browser extension</h3>
+      The companion CointMU Wallet extension connects dApps to the desktop wallet over a local relay.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🌍 7 languages</h3>
+      English, Indonesian, German, Spanish, Japanese, Russian and Chinese, with light and dark themes.
+    </td>
+  </tr>
+</table>
+
+## 🧱 Tech Stack
+
+<div align="center">
+
+![Electron](https://img.shields.io/badge/Electron_45-47848F?style=for-the-badge&logo=electron&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+<br>
+![Zustand](https://img.shields.io/badge/Zustand-443E38?style=for-the-badge&logo=react&logoColor=white)
+![ethers](https://img.shields.io/badge/ethers.js_6-2535A0?style=for-the-badge&logo=ethereum&logoColor=white)
+![Geth](https://img.shields.io/badge/Geth-3C3C3D?style=for-the-badge&logo=ethereum&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+![Feature-Sliced Design](https://img.shields.io/badge/Feature--Sliced_Design-3193FF?style=for-the-badge)
+
+</div>
+
+## 📦 Download
+
+| Platform                 | Installer                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| **Windows**              | `windows-cointmu-desktop-<version>-installer.exe`                                             |
+| **Linux**                | `linux-cointmu-desktop-<version>-installer.AppImage` or `.deb`                                |
+| **macOS** (M1 and later) | `macos-cointmu-desktop-<version>-installer.dmg` ([first launch steps](#-installing-on-macos)) |
+
+Grab them from the [latest release](https://github.com/Cointmu-ORG/CointMU-App/releases/latest).
+
+## 🚀 Quick Start
 
 ### Prerequisites
 
@@ -34,16 +119,18 @@ It runs on Windows, Linux, and macOS.
    corepack enable npm   # after nvm use, so the shim lands in Node 24
    npm install
    ```
-   npm 12 blocks dependency install scripts unless `package.json` `allowScripts` covers them. If your `~/.npmrc` has a global `allow-scripts=...` line, remove it: npm ignores it in this project and warns on every install. For a global install that needs scripts, pass the flag instead, e.g. `npm install -g --allow-scripts=<pkg> <pkg>`.
+   > [!NOTE]
+   > npm 12 blocks dependency install scripts unless `package.json` `allowScripts` covers them. If your `~/.npmrc` has a global `allow-scripts=...` line, remove it: npm ignores it in this project and warns on every install. For a global install that needs scripts, pass the flag instead, e.g. `npm install -g --allow-scripts=<pkg> <pkg>`.
 5. Start the application in development mode:
    ```bash
    npm run dev
    ```
 
-## Installing on macOS
+## 🍎 Installing on macOS
 
-The macOS app is for Apple Silicon (M1 and later). It is signed ad hoc and not notarized,
-because the project has no Apple Developer ID, so macOS blocks it the first time.
+> [!IMPORTANT]
+> The macOS app is for Apple Silicon (M1 and later). It is signed ad hoc and not notarized,
+> because the project has no Apple Developer ID, so macOS blocks it the first time.
 
 1. Download `macos-cointmu-desktop-<version>-installer.dmg` from the
    [latest release](https://github.com/Cointmu-ORG/CointMU-App/releases/latest), open it, and
@@ -60,55 +147,52 @@ because the project has no Apple Developer ID, so macOS blocks it the first time
 Right-click → Open no longer skips this check on recent macOS versions (macOS 15 and later),
 so use one of the two ways above.
 
-**Updates are manual on macOS.** The app checks for a newer release and shows a notice with a
-button that opens its release page; it never downloads or installs anything itself. To
-update, download the new dmg, quit CointMU, drag the new app to Applications, choose
-Replace, and allow it again as in step 3.
+> [!NOTE]
+> **Updates are manual on macOS.** The app checks for a newer release and shows a notice with a
+> button that opens its release page; it never downloads or installs anything itself. To
+> update, download the new dmg, quit CointMU, drag the new app to Applications, choose
+> Replace, and allow it again as in step 3.
+>
+> Your wallets, settings and chain data are kept across manual updates. They live in
+> `~/Library/Application Support/CointMU`, not inside the app, so replacing the app does not
+> touch them.
 
-Your wallets, settings and chain data are kept across manual updates. They live in
-`~/Library/Application Support/CointMU`, not inside the app, so replacing the app does not
-touch them.
-
-## Building Distributables
+## 🛠️ Building Distributables
 
 The application is packaged with electron-builder. Each command builds the installer for
 the host operating system. Build Windows artifacts on Windows, Linux artifacts on Linux,
 and macOS artifacts on macOS.
+
+| Platform | Command               | Output in `dist/`                                     |
+| -------- | --------------------- | ----------------------------------------------------- |
+| Windows  | `npm run build:win`   | Windows installer                                     |
+| Linux    | `npm run build:linux` | Linux packages (such as AppImage or deb)              |
+| macOS    | `npm run build:mac`   | Apple Silicon (arm64) app, DMG and zip, signed ad hoc |
 
 The bootnode is baked in at build time from `MAIN_VITE_BOOTNODE_ENODE` (see `.env.example`;
 the release workflow reads the `BOOTNODE_ENODE` repository variable). When it is empty the
 built-in bootnode in `src/main/geth/bootnode/bootnode.ts` is used. An invalid value is logged and
 reported at startup, and the built-in bootnode is used.
 
-### Windows
+<details>
+<summary><b>Windows notes</b>: the geth supervisor</summary>
 
-```bash
-npm run build:win
-```
+<br>
 
-Produces a Windows installer in the `dist/` directory.
-
-It also builds `resources/bin/win/geth-supervisor.exe` from `native/geth-supervisor`,
+`npm run build:win` also builds `resources/bin/win/geth-supervisor.exe` from `native/geth-supervisor`,
 which runs geth on Windows so that it always stops cleanly. This needs Go (the version in
 `native/geth-supervisor/go.mod`). From Linux or macOS, build only the supervisor with
 `GOOS=windows GOARCH=amd64 npm run build:geth-supervisor`.
 
-### Linux
+</details>
 
-```bash
-npm run build:linux
-```
+<details>
+<summary><b>macOS notes</b>: ad hoc signing and building geth from source</summary>
 
-Produces Linux packages (such as AppImage or deb) in the `dist/` directory.
+<br>
 
-### macOS
-
-```bash
-npm run build:mac
-```
-
-Produces an Apple Silicon (arm64) application, DMG and zip in the `dist/` directory, signed
-ad hoc (`mac.identity: "-"` in `electron-builder.yml`) and not notarized.
+`npm run build:mac` produces an Apple Silicon (arm64) application, DMG and zip in the `dist/`
+directory, signed ad hoc (`mac.identity: "-"` in `electron-builder.yml`) and not notarized.
 
 go-ethereum publishes no Apple Silicon build of geth 1.10.26, so `npm run build:geth-mac`
 (part of `build:mac`) builds it from the `v1.10.26` tag into `resources/bin/mac/geth`, with
@@ -120,24 +204,39 @@ checks a packaged app the way the release workflow does.
 The release workflow sets `MAIN_VITE_MAC_NOTARIZED=false`, which makes macOS updates
 notify-only. A notarized build would set it to `true` to get the normal auto-update back.
 
+</details>
+
+<details>
+<summary><b>Continuous integration</b>: the release workflow</summary>
+
+<br>
+
 Continuous integration builds all three platforms automatically through the GitHub Actions
 release workflow (`.github/workflows/release.yml`) whenever a `v*` tag is pushed. Running it
 by hand (Actions → Release → Run workflow) is a dry run: it builds and checks every
 installer, publishes nothing, and keeps the macOS dmg as a workflow artifact.
 
-## Error Reporting and Logs
+</details>
+
+## 🩺 Error Reporting and Logs
 
 - **Logs** are always written, sanitized, to `<userData>/logs/`: `main.log` (main and
   renderer, 1 MB) and `geth.log` (node output, 5 MB), each rotated to one `.old` file.
   Settings → Privacy & Diagnostics and the "recovery stopped" banner can open the folder
   or copy recent lines.
 - **Error reports** use the Sentry protocol (`@sentry/electron`) and go only to a collector
-  whose public key is pinned in the build. They are configured at build time through
-  `MAIN_VITE_TELEMETRY_DSN` and `MAIN_VITE_TELEMETRY_PINS` (see `.env.example`; the release
-  workflow reads the `TELEMETRY_DSN` and `TELEMETRY_PINS` repository variables). Without a
-  DSN the build has no reporting at all.
-- Reporting is on by default (opt-out). A first-run notice explains it, and nothing is sent
+  whose public key is pinned in the build. Without a DSN the build has no reporting at all.
+- **Reporting is on by default (opt-out).** A first-run notice explains it, and nothing is sent
   until the notice is dismissed. Turning it off in Settings deletes unsent reports.
+
+<details>
+<summary><b>Details</b>: build configuration, sanitizing, queue and native crashes</summary>
+
+<br>
+
+- Error reporting is configured at build time through `MAIN_VITE_TELEMETRY_DSN` and
+  `MAIN_VITE_TELEMETRY_PINS` (see `.env.example`; the release workflow reads the
+  `TELEMETRY_DSN` and `TELEMETRY_PINS` repository variables).
 - Reports are rebuilt from an allowlist of fields and sanitized (recovery phrases, keys and
   other long hex, ethers error argument values, addresses, IPs, user and host names).
   Unsent reports wait in `<userData>/telemetry-queue/` (at most 5 MB and 30 days, oldest
@@ -150,22 +249,22 @@ installer, publishes nothing, and keeps the macOS dmg as a workflow artifact.
   event is sent, dropped (reporting off), over the per-session limit, or older than 30
   days. Builds without a DSN do not start the crash reporter, so they write no dumps.
 
-## Development Workflow
+</details>
+
+## 🧑‍💻 Development Workflow
 
 ### Using the Makefile
 
 We provide a professional build system via `Makefile` to streamline development tasks. The available commands are:
 
-- `make dev`: Starts the development server with hot-module reloading for both the main process and the React renderer.
-- `make build:win`: Compiles the application and packages it as a Windows executable.
-- `make clean`: Removes all build artifacts, including `out`, `dist`, and `build` directories to ensure a fresh compilation state.
-- `make help` (default): Displays the list of available commands.
+| Command               | What it does                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `make dev`            | Starts the development server with hot-module reloading for both the main process and the React renderer.          |
+| `make build:win`      | Compiles the application and packages it as a Windows executable.                                                  |
+| `make clean`          | Removes all build artifacts, including `out`, `dist`, and `build` directories to ensure a fresh compilation state. |
+| `make help` (default) | Displays the list of available commands.                                                                           |
 
 ### Release Workflow
-
-Releases run through `scripts/bump-version.js`, a thin wrapper around `npm version`. It refuses to run off `main` or behind `origin/main`, then `npm version` builds the app (`preversion`), bumps `package.json` and `package-lock.json`, stamps the codename and the `Makefile` version (`version` hook, `scripts/sync-release-files.js`), and creates the release commit and annotated `v*` tag. The script pushes the commit and tag atomically. If anything fails after the commit was created, it deletes the tag and resets to the starting commit, so a failed release leaves nothing behind locally.
-
-**Usage:**
 
 ```bash
 node scripts/bump-version.js <bump-type> <codename> [npm-version-flags]
@@ -175,23 +274,40 @@ node scripts/bump-version.js <bump-type> <codename> [npm-version-flags]
 
 **Examples:**
 
-- Bump the patch version (e.g., from 1.6.16 to 1.6.17):
-  ```bash
-  node scripts/bump-version.js patch Siren
-  ```
-- Start a beta prerelease (e.g., to 1.7.0-beta.0):
-  ```bash
-  node scripts/bump-version.js preminor Siren --preid=beta
-  ```
+```bash
+# Bump the patch version (e.g., from 1.6.16 to 1.6.17)
+node scripts/bump-version.js patch Siren
 
-## Community and Contributing
+# Start a beta prerelease (e.g., to 1.7.0-beta.0)
+node scripts/bump-version.js preminor Siren --preid=beta
+```
+
+<details>
+<summary><b>How the release script works</b></summary>
+
+<br>
+
+Releases run through `scripts/bump-version.js`, a thin wrapper around `npm version`. It refuses to run off `main` or behind `origin/main`, then `npm version` builds the app (`preversion`), bumps `package.json` and `package-lock.json`, stamps the codename and the `Makefile` version (`version` hook, `scripts/sync-release-files.js`), and creates the release commit and annotated `v*` tag. The script pushes the commit and tag atomically. If anything fails after the commit was created, it deletes the tag and resets to the starting commit, so a failed release leaves nothing behind locally.
+
+</details>
+
+## 🤝 Community and Contributing
 
 We welcome contributions. Please review the following documents before getting involved:
 
-- [Contributing Guide](CONTRIBUTING.md): how to set up the project, run the local Geth node, and submit pull requests.
-- [Code of Conduct](CODE_OF_CONDUCT.md): the standards we uphold in our community.
-- [Security Policy](SECURITY.md): how to report vulnerabilities responsibly.
+|                                          |                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
+| 📘 [Contributing Guide](CONTRIBUTING.md) | How to set up the project, run the local Geth node, and submit pull requests. |
+| 💬 [Code of Conduct](CODE_OF_CONDUCT.md) | The standards we uphold in our community.                                     |
+| 🔒 [Security Policy](SECURITY.md)        | How to report vulnerabilities responsibly.                                    |
 
-## License
+## 📄 License
 
 This project is licensed under the terms of the [MIT License](LICENSE).
+
+<div align="center">
+<br>
+<sub>Made with ⛏️ by the CointMU community</sub>
+<br><br>
+<a href="#readme-top">Back to top ↑</a>
+</div>
