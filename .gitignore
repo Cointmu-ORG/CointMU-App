@@ -20,3 +20,7 @@ build-info.json
 .codegraph
 graphify-out
 .gob
+
+# Claude Security: threat model and scan reports (public repo, keep local)
+.claude-security/
+CLAUDE-SECURITY-*/
