@@ -13,7 +13,7 @@
 
 ![Windows](https://img.shields.io/badge/Windows-0078D4?style=flat-square)
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
-![macOS](https://img.shields.io/badge/macOS_(Apple_Silicon)-000000?style=flat-square&logo=apple&logoColor=white)
+![macOS](<https://img.shields.io/badge/macOS_(Apple_Silicon)-000000?style=flat-square&logo=apple&logoColor=white>)
 
 **A Proof-of-Work blockchain node bundled in a secure, fast Electron app.**<br>
 Monitor your node, control the miner, and use the CointMU network from one dashboard.
@@ -81,10 +81,10 @@ Monitor your node, control the miner, and use the CointMU network from one dashb
 
 ## 📦 Download
 
-| Platform | Installer |
-| --- | --- |
-| **Windows** | `windows-cointmu-desktop-<version>-installer.exe` |
-| **Linux** | `linux-cointmu-desktop-<version>-installer.AppImage` or `.deb` |
+| Platform                 | Installer                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| **Windows**              | `windows-cointmu-desktop-<version>-installer.exe`                                             |
+| **Linux**                | `linux-cointmu-desktop-<version>-installer.AppImage` or `.deb`                                |
 | **macOS** (M1 and later) | `macos-cointmu-desktop-<version>-installer.dmg` ([first launch steps](#-installing-on-macos)) |
 
 Grab them from the [latest release](https://github.com/Cointmu-ORG/CointMU-App/releases/latest).
@@ -163,11 +163,11 @@ The application is packaged with electron-builder. Each command builds the insta
 the host operating system. Build Windows artifacts on Windows, Linux artifacts on Linux,
 and macOS artifacts on macOS.
 
-| Platform | Command | Output in `dist/` |
-| --- | --- | --- |
-| Windows | `npm run build:win` | Windows installer |
-| Linux | `npm run build:linux` | Linux packages (such as AppImage or deb) |
-| macOS | `npm run build:mac` | Apple Silicon (arm64) app, DMG and zip, signed ad hoc |
+| Platform | Command               | Output in `dist/`                                     |
+| -------- | --------------------- | ----------------------------------------------------- |
+| Windows  | `npm run build:win`   | Windows installer                                     |
+| Linux    | `npm run build:linux` | Linux packages (such as AppImage or deb)              |
+| macOS    | `npm run build:mac`   | Apple Silicon (arm64) app, DMG and zip, signed ad hoc |
 
 The bootnode is baked in at build time from `MAIN_VITE_BOOTNODE_ENODE` (see `.env.example`;
 the release workflow reads the `BOOTNODE_ENODE` repository variable). When it is empty the
@@ -257,12 +257,12 @@ installer, publishes nothing, and keeps the macOS dmg as a workflow artifact.
 
 We provide a professional build system via `Makefile` to streamline development tasks. The available commands are:
 
-| Command | What it does |
-| --- | --- |
-| `make dev` | Starts the development server with hot-module reloading for both the main process and the React renderer. |
-| `make build:win` | Compiles the application and packages it as a Windows executable. |
-| `make clean` | Removes all build artifacts, including `out`, `dist`, and `build` directories to ensure a fresh compilation state. |
-| `make help` (default) | Displays the list of available commands. |
+| Command               | What it does                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `make dev`            | Starts the development server with hot-module reloading for both the main process and the React renderer.          |
+| `make build:win`      | Compiles the application and packages it as a Windows executable.                                                  |
+| `make clean`          | Removes all build artifacts, including `out`, `dist`, and `build` directories to ensure a fresh compilation state. |
+| `make help` (default) | Displays the list of available commands.                                                                           |
 
 ### Release Workflow
 
@@ -295,11 +295,11 @@ Releases run through `scripts/bump-version.js`, a thin wrapper around `npm versi
 
 We welcome contributions. Please review the following documents before getting involved:
 
-| | |
-| --- | --- |
+|                                          |                                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------------------- |
 | 📘 [Contributing Guide](CONTRIBUTING.md) | How to set up the project, run the local Geth node, and submit pull requests. |
-| 💬 [Code of Conduct](CODE_OF_CONDUCT.md) | The standards we uphold in our community. |
-| 🔒 [Security Policy](SECURITY.md) | How to report vulnerabilities responsibly. |
+| 💬 [Code of Conduct](CODE_OF_CONDUCT.md) | The standards we uphold in our community.                                     |
+| 🔒 [Security Policy](SECURITY.md)        | How to report vulnerabilities responsibly.                                    |
 
 ## 📄 License
 
