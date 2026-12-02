@@ -140,8 +140,8 @@
     "whatChanges": "Was sich ändert und wie Staking funktioniert",
     "learnMore": "Mehr erfahren",
     "compact": "Mining endet am {{date}} · CointMU wechselt zu Proof of Stake",
-    "dueTitle": "Der Wechsel zu Proof of Stake ist da",
-    "dueBody": "Aktualisiere CointMU auf die Staking-Version, um weiterzumachen.",
+    "dueTitle": "Der geplante Zeitpunkt für den Wechsel ist vorbei",
+    "dueBody": "Lies die neueste Ankündigung und aktualisiere CointMU, sobald die Staking-Version verfügbar ist.",
     "marker": "Mining endet am {{date}}",
     "explainer": {
       "title": "CointMU wechselt zu Proof of Stake",

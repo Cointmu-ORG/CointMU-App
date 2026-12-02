@@ -140,8 +140,8 @@
     "whatChanges": "What changes and how staking works",
     "learnMore": "Learn more",
     "compact": "Mining ends on {{date}} · CointMU moves to Proof of Stake",
-    "dueTitle": "The switch to Proof of Stake has arrived",
-    "dueBody": "Update CointMU to the staking version to keep going.",
+    "dueTitle": "The scheduled switch time has passed",
+    "dueBody": "Check the latest announcement and update CointMU once the staking version is available.",
     "marker": "Mining ends on {{date}}",
     "explainer": {
       "title": "CointMU is moving to Proof of Stake",

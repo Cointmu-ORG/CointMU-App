@@ -136,8 +136,8 @@
     "whatChanges": "変更点とステーキングの仕組み",
     "learnMore": "詳細",
     "compact": "マイニングは{{date}}に終了 · CointMUはProof of Stakeへ移行",
-    "dueTitle": "Proof of Stakeへの移行時刻になりました",
-    "dueBody": "続けるには、CointMUをステーキング対応版に更新してください。",
+    "dueTitle": "予定されていた移行時刻を過ぎました",
+    "dueBody": "最新のお知らせを確認し、ステーキング対応版が公開されたらCointMUを更新してください。",
     "marker": "マイニングは{{date}}に終了",
     "explainer": {
       "title": "CointMUはProof of Stakeへ移行します",

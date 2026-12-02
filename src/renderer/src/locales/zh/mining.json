@@ -136,8 +136,8 @@
     "whatChanges": "有哪些变化以及质押如何运作",
     "learnMore": "了解更多",
     "compact": "挖矿将于 {{date}} 结束 · CointMU 转向权益证明",
-    "dueTitle": "转向权益证明的时间已到",
-    "dueBody": "请将 CointMU 更新到支持质押的版本以继续使用。",
+    "dueTitle": "预定的切换时间已过",
+    "dueBody": "请查看最新公告，并在支持质押的版本发布后更新 CointMU。",
     "marker": "挖矿将于 {{date}} 结束",
     "explainer": {
       "title": "CointMU 正在转向权益证明",
