@@ -32,6 +32,7 @@ import { useAutoLock } from "./lib/auto-lock.hook";
 import { useShellText } from "./lib/shell-text.hook";
 import { FirstRunNotice } from "@/features/error-reporting";
 import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
+import { AnnouncementBanner } from "@/features/announcements";
 
 const Miner = lazy(() =>
   import("@/pages/mining").then((m) => ({ default: m.MiningPage })),
@@ -199,6 +200,7 @@ function App(): JSX.Element {
   return (
     <div className="flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-gray-950 dark:text-gray-100 overflow-hidden">
       <AppHeader />
+      <AnnouncementBanner />
       <div className="flex flex-1 overflow-hidden">
         <PairingApprovalModal />
         <ToastViewport />

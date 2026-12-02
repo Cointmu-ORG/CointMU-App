@@ -106,6 +106,20 @@
     "availableBody": "La versión {{version}} ya está disponible. En macOS, descárgala desde la página de la versión y reemplaza la app; tus billeteras y datos de la cadena se conservan.",
     "openReleasePage": "Abrir página de la versión"
   },
+  "announcement": {
+    "dismiss": "Descartar",
+    "learnMore": "Más información",
+    "showMore_one": "+{{count}} más",
+    "showMore_many": "+{{count}} más",
+    "showMore_other": "+{{count}} más",
+    "showLess": "Mostrar menos",
+    "type": {
+      "info": "Información",
+      "update": "Actualización",
+      "maintenance": "Mantenimiento",
+      "warning": "Advertencia"
+    }
+  },
   "privacy": {
     "hideAmounts": "Ocultar saldos",
     "showAmounts": "Mostrar saldos",

@@ -105,6 +105,19 @@
     "availableBody": "Version {{version}} is out. On macOS, download it from the release page and replace the app; your wallets and chain data stay.",
     "openReleasePage": "Open release page"
   },
+  "announcement": {
+    "dismiss": "Dismiss",
+    "learnMore": "Learn more",
+    "showMore_one": "+{{count}} more",
+    "showMore_other": "+{{count}} more",
+    "showLess": "Show less",
+    "type": {
+      "info": "Info",
+      "update": "Update",
+      "maintenance": "Maintenance",
+      "warning": "Warning"
+    }
+  },
   "privacy": {
     "hideAmounts": "Hide balances",
     "showAmounts": "Show balances",

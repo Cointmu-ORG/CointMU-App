@@ -514,3 +514,26 @@ export interface DetectedNfts {
 
 /** Custom logos by lowercase contract address; the native CMU logo is fixed. */
 export type AssetLogos = Readonly<Record<string, string>>;
+
+/** Announcement types from the signed feed (Cointmu-ORG/CointMU-Bot#22). */
+export const AnnouncementType = {
+  INFO: "info",
+  UPDATE: "update",
+  MAINTENANCE: "maintenance",
+  WARNING: "warning",
+} as const;
+
+export type AnnouncementType =
+  (typeof AnnouncementType)[keyof typeof AnnouncementType];
+
+/** An announcement the desktop shows now: verified, targeted and not dismissed. */
+export interface Announcement {
+  readonly id: string;
+  readonly type: AnnouncementType;
+  readonly title: string;
+  readonly message: string;
+  /** An https link under an official prefix, or null. */
+  readonly link: string | null;
+  /** Always false for a warning. */
+  readonly isDismissible: boolean;
+}

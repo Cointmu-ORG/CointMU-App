@@ -104,6 +104,18 @@
     "availableBody": "バージョン {{version}} が公開されました。macOS ではリリースページからダウンロードしてアプリを置き換えてください。ウォレットとチェーンデータはそのまま残ります。",
     "openReleasePage": "リリースページを開く"
   },
+  "announcement": {
+    "dismiss": "閉じる",
+    "learnMore": "詳細を見る",
+    "showMore_other": "他 {{count}} 件",
+    "showLess": "表示を減らす",
+    "type": {
+      "info": "お知らせ",
+      "update": "アップデート",
+      "maintenance": "メンテナンス",
+      "warning": "警告"
+    }
+  },
   "privacy": {
     "hideAmounts": "残高を隠す",
     "showAmounts": "残高を表示",

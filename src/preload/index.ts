@@ -2,6 +2,7 @@ import "@sentry/electron/preload";
 import "electron-log/preload";
 import { contextBridge, ipcRenderer } from "electron";
 import {
+  ANNOUNCEMENT_CHANNELS,
   ASSET_LOGO_CHANNELS,
   BOOTNODE_CHANNELS,
   CHAINDATA_CHANNELS,
@@ -16,6 +17,7 @@ import {
   TOKEN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type {
+  Announcement,
   AppInfo,
   AssetLogos,
   BootnodeSaveResult,
@@ -156,6 +158,12 @@ const api = {
       ipcRenderer.on(TOKEN_CHANNELS.CHANGED, handler);
       return () => ipcRenderer.removeListener(TOKEN_CHANNELS.CHANGED, handler);
     },
+  },
+  announcements: {
+    list: (): Promise<Announcement[]> =>
+      ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.LIST),
+    dismiss: (id: string): Promise<void> =>
+      ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
   },
   network: {
     getInsights: () => ipcRenderer.invoke("network:getInsights"),

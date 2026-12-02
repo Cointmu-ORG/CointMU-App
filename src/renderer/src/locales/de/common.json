@@ -105,6 +105,19 @@
     "availableBody": "Version {{version}} ist erschienen. Lade sie unter macOS von der Release-Seite herunter und ersetze die App; Wallets und Chain-Daten bleiben erhalten.",
     "openReleasePage": "Release-Seite öffnen"
   },
+  "announcement": {
+    "dismiss": "Ausblenden",
+    "learnMore": "Mehr erfahren",
+    "showMore_one": "+{{count}} weitere",
+    "showMore_other": "+{{count}} weitere",
+    "showLess": "Weniger anzeigen",
+    "type": {
+      "info": "Info",
+      "update": "Update",
+      "maintenance": "Wartung",
+      "warning": "Warnung"
+    }
+  },
   "privacy": {
     "hideAmounts": "Guthaben ausblenden",
     "showAmounts": "Guthaben anzeigen",

@@ -57,6 +57,7 @@ import {
 import { registerExplorerHandlers } from "../ipc/explorerIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
+import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
@@ -130,6 +131,7 @@ app.whenReady().then(async () => {
     rebuild: requestIndexRebuild,
   });
   await registerTokenHandlers();
+  registerAnnouncementHandlers(store);
 
   await resolveGethPorts();
 

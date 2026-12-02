@@ -146,6 +146,10 @@ jobs:
           # so repository variables; empty disables error reporting.
           MAIN_VITE_TELEMETRY_DSN: ${{ vars.TELEMETRY_DSN }}
           MAIN_VITE_TELEMETRY_PINS: ${{ vars.TELEMETRY_PINS }}
+          # Public (a URL and an address), so repository variables; both
+          # empty build without the announcement banner.
+          MAIN_VITE_ANNOUNCE_FEED_URL: ${{ vars.ANNOUNCE_FEED_URL }}
+          MAIN_VITE_ANNOUNCE_SIGNER: ${{ vars.ANNOUNCE_SIGNER }}
 
       # Runs after the upload, but a failure here fails the build job, so
       # release-notes never publishes the draft.

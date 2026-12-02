@@ -9,4 +9,8 @@ interface ImportMetaEnv {
   readonly MAIN_VITE_BOOTNODE_ENODE?: string;
   /** "true" only for a notarized macOS build: enables macOS auto-update. */
   readonly MAIN_VITE_MAC_NOTARIZED?: string;
+  /** https URL of the bot's GET /v1/announcements; empty turns announcements off. */
+  readonly MAIN_VITE_ANNOUNCE_FEED_URL?: string;
+  /** Address whose EIP-191 signature the feed must carry. */
+  readonly MAIN_VITE_ANNOUNCE_SIGNER?: string;
 }

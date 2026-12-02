@@ -104,6 +104,18 @@
     "availableBody": "Versi {{version}} sudah rilis. Di macOS, unduh dari halaman rilis lalu ganti aplikasinya; dompet dan data chain kamu tetap aman.",
     "openReleasePage": "Buka halaman rilis"
   },
+  "announcement": {
+    "dismiss": "Tutup",
+    "learnMore": "Selengkapnya",
+    "showMore_other": "+{{count}} lainnya",
+    "showLess": "Tampilkan lebih sedikit",
+    "type": {
+      "info": "Info",
+      "update": "Pembaruan",
+      "maintenance": "Pemeliharaan",
+      "warning": "Peringatan"
+    }
+  },
   "privacy": {
     "hideAmounts": "Sembunyikan saldo",
     "showAmounts": "Tampilkan saldo",

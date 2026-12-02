@@ -10,6 +10,7 @@ import type {
 export const BreadcrumbCategory = {
   GETH: "geth",
   RECOVERY: "recovery",
+  ANNOUNCEMENTS: "announcements",
 } as const;
 
 export const ReportTag = {
