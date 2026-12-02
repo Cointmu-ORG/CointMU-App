@@ -1,7 +1,6 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { DIALOG_BUTTON_CLASS, SettingsDialog } from "@/shared/ui";
-import { useSwitchDateLabel } from "../lib/switch-date.hook";
 
 const CHANGES = [
   "posTransition.explainer.miningStops",
@@ -10,30 +9,30 @@ const CHANGES = [
 ] as const;
 
 interface SwitchExplainerProps {
+  /** The formatted switch time, or null while it is to be announced. */
+  switchDate: string | null;
   onClose: () => void;
 }
 
 /**
  * "What changes" modal for the move to Proof of Stake. Values the protocol
  * has not settled yet read "To be announced".
- * @param props - The close handler.
+ * @param props - The switch time and the close handler.
  * @returns The explainer dialog.
  */
 export function SwitchExplainer({
+  switchDate,
   onClose,
 }: SwitchExplainerProps): JSX.Element {
   const { t } = useTranslation(["mining"]);
-  const switchDate = useSwitchDateLabel();
+  const toBeAnnounced = t("posTransition.explainer.toBeAnnounced");
   const facts = [
-    { label: t("posTransition.explainer.switchTime"), value: switchDate },
     {
-      label: t("posTransition.explainer.minStake"),
-      value: t("posTransition.explainer.toBeAnnounced"),
+      label: t("posTransition.explainer.switchTime"),
+      value: switchDate ?? toBeAnnounced,
     },
-    {
-      label: t("posTransition.explainer.minDelegation"),
-      value: t("posTransition.explainer.toBeAnnounced"),
-    },
+    { label: t("posTransition.explainer.minStake"), value: toBeAnnounced },
+    { label: t("posTransition.explainer.minDelegation"), value: toBeAnnounced },
   ];
   return (
     <SettingsDialog

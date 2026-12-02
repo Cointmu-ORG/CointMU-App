@@ -138,6 +138,10 @@
     "compact": "Mining berakhir pada {{date}} · CointMU beralih ke Proof of Stake",
     "dueTitle": "Waktu peralihan yang dijadwalkan telah lewat",
     "dueBody": "Periksa pengumuman terbaru dan perbarui CointMU setelah versi staking tersedia.",
+    "tbaTitle": "Mining akan berakhir saat jaringan beralih ke Proof of Stake",
+    "tbaBody": "Tanggalnya akan diumumkan. Saldo, alamat, dan CMU hasil mining Anda tetap aman.",
+    "tbaCompact": "Mining berakhir saat CointMU beralih ke Proof of Stake · tanggal akan diumumkan",
+    "tbaMarker": "Tanggal berakhirnya mining akan diumumkan",
     "marker": "Mining berakhir pada {{date}}",
     "explainer": {
       "title": "CointMU beralih ke Proof of Stake",

@@ -142,6 +142,10 @@
     "compact": "Mining endet am {{date}} · CointMU wechselt zu Proof of Stake",
     "dueTitle": "Der geplante Zeitpunkt für den Wechsel ist vorbei",
     "dueBody": "Lies die neueste Ankündigung und aktualisiere CointMU, sobald die Staking-Version verfügbar ist.",
+    "tbaTitle": "Das Mining endet, wenn das Netzwerk zu Proof of Stake wechselt",
+    "tbaBody": "Das Datum wird noch bekanntgegeben. Dein Guthaben, deine Adressen und gemintes CMU bleiben, wo sie sind.",
+    "tbaCompact": "Mining endet mit dem Wechsel zu Proof of Stake · Datum folgt",
+    "tbaMarker": "Enddatum des Minings wird noch bekanntgegeben",
     "marker": "Mining endet am {{date}}",
     "explainer": {
       "title": "CointMU wechselt zu Proof of Stake",

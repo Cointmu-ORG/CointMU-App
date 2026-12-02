@@ -1,5 +1,6 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Clock } from "lucide-react";
 import { useTransitionClock } from "../lib/transition-clock.hook";
 import { useSwitchDateLabel } from "../lib/switch-date.hook";
@@ -8,8 +9,7 @@ import { SwitchExplainer } from "./switch-explainer.component";
 
 const PAD_LENGTH = 2;
 const CLOCK_ICON_PX = 18;
-const MARKER_ICON_PX = 14;
-const COUNTDOWN_TONE =
+const NOTICE_TONE =
   "border-accent/20 bg-accent/5 text-slate-800 dark:bg-accent/10 dark:text-gray-100";
 const DUE_TONE =
   "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-100";
@@ -25,34 +25,64 @@ const countdownValues = (remaining: RemainingTime): Record<string, string> => ({
   minutes: pad(remaining.minutes),
 });
 
+/** @returns The banner's title and body for a visible phase. */
+function bannerCopy(
+  t: TFunction,
+  phase: TransitionPhase,
+  date: string | null,
+): { title: string; body: string } {
+  if (phase === TransitionPhase.DUE) {
+    return {
+      title: t("posTransition.dueTitle"),
+      body: t("posTransition.dueBody"),
+    };
+  }
+  if (phase === TransitionPhase.TBA) {
+    return {
+      title: t("posTransition.tbaTitle"),
+      body: t("posTransition.tbaBody"),
+    };
+  }
+  return {
+    title: t("posTransition.title", { date }),
+    body: t("posTransition.body"),
+  };
+}
+
+/** @returns The one-line bar text for a visible phase. */
+function barCopy(
+  t: TFunction,
+  phase: TransitionPhase,
+  date: string | null,
+): string {
+  if (phase === TransitionPhase.DUE) return t("posTransition.dueTitle");
+  if (phase === TransitionPhase.TBA) return t("posTransition.tbaCompact");
+  return t("posTransition.compact", { date });
+}
+
 /**
  * Full PoW to PoS notice for the Mining page: what happens, a d/h/m
- * countdown to the switch, and the "What changes" explainer. Once the
- * switch time passes it asks for the staking update; mining keeps running.
+ * countdown to the switch, and the "What changes" explainer. A postponed
+ * switch shows no countdown; a passed one points to the announcements.
+ * Mining keeps running either way.
  * @returns The banner, or null before the notice starts.
  */
 export function MiningSwitchBanner(): JSX.Element | null {
   const { t } = useTranslation(["mining"]);
-  const { phase, remaining } = useTransitionClock();
-  const switchDate = useSwitchDateLabel();
+  const { phase, remaining, switchAtMs } = useTransitionClock();
+  const switchDate = useSwitchDateLabel(switchAtMs);
   const [isExplainerOpen, setIsExplainerOpen] = useState(false);
   if (phase === TransitionPhase.HIDDEN) return null;
 
-  const isDue = phase === TransitionPhase.DUE;
+  const { title, body } = bannerCopy(t, phase, switchDate);
   return (
     <section
       role="status"
-      className={`flex items-center gap-6 rounded-2xl border p-5 ${isDue ? DUE_TONE : COUNTDOWN_TONE}`}
+      className={`flex items-center gap-6 rounded-2xl border p-5 ${phase === TransitionPhase.DUE ? DUE_TONE : NOTICE_TONE}`}
     >
       <div className="flex-1 min-w-0 space-y-1">
-        <p className="font-bold">
-          {isDue
-            ? t("posTransition.dueTitle")
-            : t("posTransition.title", { date: switchDate })}
-        </p>
-        <p className="text-sm opacity-90">
-          {isDue ? t("posTransition.dueBody") : t("posTransition.body")}
-        </p>
+        <p className="font-bold">{title}</p>
+        <p className="text-sm opacity-90">{body}</p>
         <button
           type="button"
           onClick={() => setIsExplainerOpen(true)}
@@ -61,7 +91,7 @@ export function MiningSwitchBanner(): JSX.Element | null {
           {t("posTransition.whatChanges")}
         </button>
       </div>
-      {!isDue && (
+      {phase === TransitionPhase.COUNTDOWN && (
         <div className="shrink-0 text-right">
           <p className="text-[10px] font-semibold tracking-[0.15em] uppercase opacity-70">
             {t("posTransition.timeLeft")}
@@ -72,7 +102,10 @@ export function MiningSwitchBanner(): JSX.Element | null {
         </div>
       )}
       {isExplainerOpen && (
-        <SwitchExplainer onClose={() => setIsExplainerOpen(false)} />
+        <SwitchExplainer
+          switchDate={switchDate}
+          onClose={() => setIsExplainerOpen(false)}
+        />
       )}
     </section>
   );
@@ -84,16 +117,15 @@ export function MiningSwitchBanner(): JSX.Element | null {
  */
 export function MiningSwitchBar(): JSX.Element | null {
   const { t } = useTranslation(["mining"]);
-  const { phase, remaining } = useTransitionClock();
-  const switchDate = useSwitchDateLabel();
+  const { phase, remaining, switchAtMs } = useTransitionClock();
+  const switchDate = useSwitchDateLabel(switchAtMs);
   const [isExplainerOpen, setIsExplainerOpen] = useState(false);
   if (phase === TransitionPhase.HIDDEN) return null;
 
-  const isDue = phase === TransitionPhase.DUE;
   return (
     <div
       role="status"
-      className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm ${isDue ? DUE_TONE : COUNTDOWN_TONE}`}
+      className={`flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm ${phase === TransitionPhase.DUE ? DUE_TONE : NOTICE_TONE}`}
     >
       <Clock
         className="shrink-0"
@@ -101,12 +133,8 @@ export function MiningSwitchBar(): JSX.Element | null {
         height={CLOCK_ICON_PX}
         aria-hidden="true"
       />
-      <p className="flex-1 min-w-0 truncate">
-        {isDue
-          ? t("posTransition.dueTitle")
-          : t("posTransition.compact", { date: switchDate })}
-      </p>
-      {!isDue && (
+      <p className="flex-1 min-w-0 truncate">{barCopy(t, phase, switchDate)}</p>
+      {phase === TransitionPhase.COUNTDOWN && (
         <span className="shrink-0 font-semibold tabular-nums">
           {t("posTransition.countdown", countdownValues(remaining))}
         </span>
@@ -119,30 +147,11 @@ export function MiningSwitchBar(): JSX.Element | null {
         {t("posTransition.learnMore")}
       </button>
       {isExplainerOpen && (
-        <SwitchExplainer onClose={() => setIsExplainerOpen(false)} />
+        <SwitchExplainer
+          switchDate={switchDate}
+          onClose={() => setIsExplainerOpen(false)}
+        />
       )}
     </div>
-  );
-}
-
-/**
- * Icon-only clock on the Mining sidebar item while the switch approaches.
- * @returns The marker, or null before the notice starts.
- */
-export function MiningSwitchMarker(): JSX.Element | null {
-  const { t } = useTranslation(["mining"]);
-  const { phase } = useTransitionClock();
-  const switchDate = useSwitchDateLabel();
-  if (phase === TransitionPhase.HIDDEN) return null;
-
-  const label = t("posTransition.marker", { date: switchDate });
-  return (
-    <span role="img" title={label} aria-label={label}>
-      <Clock
-        width={MARKER_ICON_PX}
-        height={MARKER_ICON_PX}
-        aria-hidden="true"
-      />
-    </span>
   );
 }

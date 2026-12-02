@@ -10,6 +10,10 @@ import { CHAIN_DATA_ROOT_KEY, findInvalidSetting } from "../store/settingRules";
 import { ACCOUNTS_KEY, hasInvalidAccountLabel } from "../store/accountLabels";
 import { applySettingRules } from "../store/settingsMigration";
 
+// Dismissals and the PoS schedule override are written only by main from the
+// verified feed; a renderer write would bypass the anti-rollback check.
+const ANNOUNCEMENTS_SECTION = "announcements";
+
 // Read when geth starts (spawnGethProcess); saving a new value restarts it.
 const GETH_SETTING_KEYS = [
   "network.listenPort",
@@ -48,6 +52,14 @@ export function registerSettingsHandlers(store: AppStore): void {
     if (isBootnodeSettingKey(key)) {
       throw new Error(
         `settings:set cannot write "${key}"; use the bootnode settings channel`,
+      );
+    }
+    if (
+      key === ANNOUNCEMENTS_SECTION ||
+      key.startsWith(`${ANNOUNCEMENTS_SECTION}.`)
+    ) {
+      throw new Error(
+        `settings:set cannot write "${key}"; only the announcement feed writes it`,
       );
     }
     if (key === CHAIN_DATA_ROOT_KEY) {

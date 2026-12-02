@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_POS_SCHEDULE,
   NOTICE_START_MS,
   SWITCH_AT_MS,
-} from "../config/pos-transition.constants";
+  type PosSchedule,
+} from "@bridge/pos-schedule";
 import {
   TransitionPhase,
   getTransitionPhase,
@@ -12,8 +14,12 @@ import {
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
+const POSTPONED: PosSchedule = {
+  noticeStartMs: NOTICE_START_MS,
+  switchAtMs: null,
+};
 
-describe("transition dates", () => {
+describe("default schedule", () => {
   it("starts on 2026-12-05 00:00 WIB and switches 50 days later", () => {
     expect(new Date(NOTICE_START_MS).toISOString()).toBe(
       "2026-12-04T17:00:00.000Z",
@@ -23,22 +29,40 @@ describe("transition dates", () => {
 });
 
 describe("getTransitionPhase", () => {
+  const phaseAt = (nowMs: number, schedule = DEFAULT_POS_SCHEDULE) =>
+    getTransitionPhase(nowMs, schedule);
+
   it("hides the notice before the start", () => {
-    expect(getTransitionPhase(NOTICE_START_MS - 1)).toBe(
-      TransitionPhase.HIDDEN,
-    );
+    expect(phaseAt(NOTICE_START_MS - 1)).toBe(TransitionPhase.HIDDEN);
   });
 
   it("counts down from the start until just before the switch", () => {
-    expect(getTransitionPhase(NOTICE_START_MS)).toBe(TransitionPhase.COUNTDOWN);
-    expect(getTransitionPhase(SWITCH_AT_MS - 1)).toBe(
-      TransitionPhase.COUNTDOWN,
-    );
+    expect(phaseAt(NOTICE_START_MS)).toBe(TransitionPhase.COUNTDOWN);
+    expect(phaseAt(SWITCH_AT_MS - 1)).toBe(TransitionPhase.COUNTDOWN);
   });
 
   it("is due from the switch time on", () => {
-    expect(getTransitionPhase(SWITCH_AT_MS)).toBe(TransitionPhase.DUE);
-    expect(getTransitionPhase(SWITCH_AT_MS + DAY_MS)).toBe(TransitionPhase.DUE);
+    expect(phaseAt(SWITCH_AT_MS)).toBe(TransitionPhase.DUE);
+    expect(phaseAt(SWITCH_AT_MS + DAY_MS)).toBe(TransitionPhase.DUE);
+  });
+
+  it("follows an overridden switch time", () => {
+    const later = {
+      ...DEFAULT_POS_SCHEDULE,
+      switchAtMs: SWITCH_AT_MS + DAY_MS,
+    };
+
+    expect(phaseAt(SWITCH_AT_MS, later)).toBe(TransitionPhase.COUNTDOWN);
+  });
+
+  it("is to be announced, never due, while the switch is postponed", () => {
+    expect(phaseAt(NOTICE_START_MS - 1, POSTPONED)).toBe(
+      TransitionPhase.HIDDEN,
+    );
+    expect(phaseAt(NOTICE_START_MS, POSTPONED)).toBe(TransitionPhase.TBA);
+    expect(phaseAt(SWITCH_AT_MS + 365 * DAY_MS, POSTPONED)).toBe(
+      TransitionPhase.TBA,
+    );
   });
 });
 
@@ -46,11 +70,15 @@ describe("splitRemaining", () => {
   it("splits the time left into days, hours and minutes", () => {
     const now = SWITCH_AT_MS - (3 * DAY_MS + 14 * HOUR_MS + 22 * MINUTE_MS);
 
-    expect(splitRemaining(now)).toEqual({ days: 3, hours: 14, minutes: 22 });
+    expect(splitRemaining(now, SWITCH_AT_MS)).toEqual({
+      days: 3,
+      hours: 14,
+      minutes: 22,
+    });
   });
 
   it("rounds a partial minute up so the last minute never reads 0", () => {
-    expect(splitRemaining(SWITCH_AT_MS - 1)).toEqual({
+    expect(splitRemaining(SWITCH_AT_MS - 1, SWITCH_AT_MS)).toEqual({
       days: 0,
       hours: 0,
       minutes: 1,
@@ -58,7 +86,7 @@ describe("splitRemaining", () => {
   });
 
   it("shows the full 50 days at the start", () => {
-    expect(splitRemaining(NOTICE_START_MS)).toEqual({
+    expect(splitRemaining(NOTICE_START_MS, SWITCH_AT_MS)).toEqual({
       days: 50,
       hours: 0,
       minutes: 0,
@@ -66,7 +94,7 @@ describe("splitRemaining", () => {
   });
 
   it("never goes negative after the switch", () => {
-    expect(splitRemaining(SWITCH_AT_MS + HOUR_MS)).toEqual({
+    expect(splitRemaining(SWITCH_AT_MS + HOUR_MS, SWITCH_AT_MS)).toEqual({
       days: 0,
       hours: 0,
       minutes: 0,

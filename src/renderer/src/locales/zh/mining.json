@@ -138,6 +138,10 @@
     "compact": "挖矿将于 {{date}} 结束 · CointMU 转向权益证明",
     "dueTitle": "预定的切换时间已过",
     "dueBody": "请查看最新公告，并在支持质押的版本发布后更新 CointMU。",
+    "tbaTitle": "网络转向权益证明时，挖矿将结束",
+    "tbaBody": "日期将另行公布。你的余额、地址和已挖到的 CMU 都会保留。",
+    "tbaCompact": "CointMU 转向权益证明时挖矿结束 · 日期待公布",
+    "tbaMarker": "挖矿结束日期待公布",
     "marker": "挖矿将于 {{date}} 结束",
     "explainer": {
       "title": "CointMU 正在转向权益证明",

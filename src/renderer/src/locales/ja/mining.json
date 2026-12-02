@@ -138,6 +138,10 @@
     "compact": "マイニングは{{date}}に終了 · CointMUはProof of Stakeへ移行",
     "dueTitle": "予定されていた移行時刻を過ぎました",
     "dueBody": "最新のお知らせを確認し、ステーキング対応版が公開されたらCointMUを更新してください。",
+    "tbaTitle": "ネットワークがProof of Stakeへ移行した時点でマイニングは終了します",
+    "tbaBody": "日付は後日発表されます。残高、アドレス、マイニングしたCMUはそのまま残ります。",
+    "tbaCompact": "CointMUのProof of Stake移行時にマイニング終了 · 日付は後日発表",
+    "tbaMarker": "マイニング終了日は後日発表",
     "marker": "マイニングは{{date}}に終了",
     "explainer": {
       "title": "CointMUはProof of Stakeへ移行します",

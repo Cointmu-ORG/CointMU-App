@@ -1,7 +1,4 @@
-import {
-  NOTICE_START_MS,
-  SWITCH_AT_MS,
-} from "../config/pos-transition.constants";
+import type { PosSchedule } from "@bridge/pos-schedule";
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -13,7 +10,9 @@ export const TransitionPhase = {
   HIDDEN: "hidden",
   /** Notice start until the switch: banners count down. */
   COUNTDOWN: "countdown",
-  /** The switch time has passed: banners ask for the staking update. */
+  /** The switch is postponed: banners show, with no date or countdown. */
+  TBA: "tba",
+  /** The switch time has passed: banners point to the announcements. */
   DUE: "due",
 } as const;
 export type TransitionPhase =
@@ -29,11 +28,16 @@ export interface RemainingTime {
 /**
  * Picks the transition phase for a moment in time.
  * @param nowMs - The current time in epoch milliseconds.
+ * @param schedule - The effective schedule from main.
  * @returns The phase the notice is in.
  */
-export function getTransitionPhase(nowMs: number): TransitionPhase {
-  if (nowMs < NOTICE_START_MS) return TransitionPhase.HIDDEN;
-  if (nowMs < SWITCH_AT_MS) return TransitionPhase.COUNTDOWN;
+export function getTransitionPhase(
+  nowMs: number,
+  schedule: PosSchedule,
+): TransitionPhase {
+  if (nowMs < schedule.noticeStartMs) return TransitionPhase.HIDDEN;
+  if (schedule.switchAtMs === null) return TransitionPhase.TBA;
+  if (nowMs < schedule.switchAtMs) return TransitionPhase.COUNTDOWN;
   return TransitionPhase.DUE;
 }
 
@@ -42,13 +46,14 @@ export function getTransitionPhase(nowMs: number): TransitionPhase {
  * A partial minute counts as a whole one, so the countdown reads 0 only
  * once the switch time has come.
  * @param nowMs - The current time in epoch milliseconds.
+ * @param switchAtMs - The switch time in epoch milliseconds.
  * @returns The remaining days, hours and minutes, never negative.
  */
-export function splitRemaining(nowMs: number): RemainingTime {
-  const totalMinutes = Math.max(
-    0,
-    Math.ceil((SWITCH_AT_MS - nowMs) / MINUTE_MS),
-  );
+export function splitRemaining(
+  nowMs: number,
+  switchAtMs: number,
+): RemainingTime {
+  const totalMinutes = Math.max(0, Math.ceil((switchAtMs - nowMs) / MINUTE_MS));
   const totalHours = Math.floor(totalMinutes / MINUTES_PER_HOUR);
   return {
     days: Math.floor(totalHours / HOURS_PER_DAY),

@@ -142,6 +142,10 @@
     "compact": "Mining ends on {{date}} · CointMU moves to Proof of Stake",
     "dueTitle": "The scheduled switch time has passed",
     "dueBody": "Check the latest announcement and update CointMU once the staking version is available.",
+    "tbaTitle": "Mining will end when the network moves to Proof of Stake",
+    "tbaBody": "The date will be announced. Your balance, addresses and mined CMU stay where they are.",
+    "tbaCompact": "Mining ends when CointMU moves to Proof of Stake · date to be announced",
+    "tbaMarker": "Mining end date to be announced",
     "marker": "Mining ends on {{date}}",
     "explainer": {
       "title": "CointMU is moving to Proof of Stake",

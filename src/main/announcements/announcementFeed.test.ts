@@ -6,6 +6,7 @@ import {
   parseFeedItem,
   selectVisibleAnnouncements,
   verifyFeed,
+  verifySignedFeed,
   type FeedItem,
   type ViewerContext,
 } from "./announcementFeed";
@@ -66,6 +67,30 @@ describe("verifyFeed", () => {
 
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ id: "a1", type: "maintenance" });
+  });
+
+  it("passes on issuedAt and the raw posSwitch of a verified feed", async () => {
+    const posSwitch = { switchAt: null };
+    const feed = verifySignedFeed(
+      await signedFeed(payloadText({ posSwitch })),
+      ADMIN.address,
+      NOW_MS,
+    );
+
+    expect(feed.issuedAtMs).toBe(Date.parse("2026-12-02T11:30:00+07:00"));
+    expect(feed.posSwitch).toEqual(posSwitch);
+    expect(feed.items).toHaveLength(1);
+  });
+
+  it("never reads posSwitch from a feed signed by another key", async () => {
+    const forged = await signedFeed(
+      payloadText({ posSwitch: { switchAt: null } }),
+      STRANGER,
+    );
+
+    expect(() => verifySignedFeed(forged, ADMIN.address, NOW_MS)).toThrow(
+      expect.objectContaining({ reason: FeedRejectReason.BAD_SIGNATURE }),
+    );
   });
 
   it("rejects a feed signed by another key, whatever its signer field says", async () => {

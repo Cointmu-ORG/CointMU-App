@@ -146,6 +146,10 @@
     "compact": "La minería termina el {{date}} · CointMU pasa a Proof of Stake",
     "dueTitle": "La hora programada para el cambio ya ha pasado",
     "dueBody": "Consulta el último anuncio y actualiza CointMU cuando la versión con staking esté disponible.",
+    "tbaTitle": "La minería terminará cuando la red pase a Proof of Stake",
+    "tbaBody": "La fecha se anunciará. Tu saldo, tus direcciones y el CMU minado se quedan donde están.",
+    "tbaCompact": "La minería termina cuando CointMU pase a Proof of Stake · fecha por anunciar",
+    "tbaMarker": "Fecha de fin de la minería por anunciar",
     "marker": "La minería termina el {{date}}",
     "explainer": {
       "title": "CointMU pasa a Proof of Stake",

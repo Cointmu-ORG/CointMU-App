@@ -1,5 +1,5 @@
 export {
   MiningSwitchBanner,
   MiningSwitchBar,
-  MiningSwitchMarker,
 } from "./ui/switch-notice.component";
+export { MiningSwitchMarker } from "./ui/switch-marker.component";
