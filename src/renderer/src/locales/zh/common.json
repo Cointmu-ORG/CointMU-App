@@ -104,6 +104,16 @@
     "availableBody": "版本 {{version}} 已发布。在 macOS 上，请从发布页面下载并替换应用；你的钱包和链数据会保留。",
     "openReleasePage": "打开发布页面"
   },
+  "announcement": {
+    "dismiss": "关闭",
+    "learnMore": "了解更多",
+    "type": {
+      "info": "信息",
+      "update": "更新",
+      "maintenance": "维护",
+      "warning": "警告"
+    }
+  },
   "privacy": {
     "hideAmounts": "隐藏余额",
     "showAmounts": "显示余额",

@@ -79,6 +79,10 @@ export async function createAppStore() {
         sound: false,
       },
       notificationHistory: [],
+      announcements: {
+        // Ids of dismissed announcements still in the feed.
+        dismissed: [],
+      },
       telemetry: {
         enabled: true,
         noticeAcknowledged: false,

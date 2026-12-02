@@ -14,6 +14,7 @@ Electron main process (Node context). One folder per domain; there is no `servic
 | `mining/`        | The mining controller and the peer watchdog                                                                       | Starting or stopping geth itself (`geth/process/`)                       |
 | `extension/`     | The browser-extension bridge: sync server, pairing, bridge RPC                                                    | Origin and RPC allowlist rules (`security/`)                             |
 | `explorerIndex/` | The explorer block index and its worker thread (`indexWorker.ts` is a separate build entry)                       | Explorer IPC handlers (`ipc/explorerIpc.ts`)                             |
+| `announcements/` | Fetching, verifying and filtering the signed announcement feed (Cointmu-ORG/CointMU-Bot#22), dismissed ids        | The IPC handlers (`ipc/announcementIpc.ts`), the banner (renderer)       |
 | `diagnostics/`   | Logging, error reporting, telemetry consent and transport, sanitizing                                             | Anything that changes app behaviour; diagnostics only observe            |
 | `ipc/`           | `ipcMain` handlers per domain, validating input at the boundary (a few small domains register their own)          | Business logic; handlers call into the domain folders above              |
 | `security/`      | Allowlists and policies: renderer/extension RPC methods, bridge origins                                           | Code that performs the guarded action                                    |

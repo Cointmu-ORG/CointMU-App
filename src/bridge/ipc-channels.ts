@@ -82,3 +82,8 @@ export const MAINTENANCE_CHANNELS = {
   GET_DAG_INFO: "maintenance:get-dag-info",
   DELETE_DAG: "maintenance:delete-dag",
 } as const;
+
+export const ANNOUNCEMENT_CHANNELS = {
+  LIST: "announcements:list",
+  DISMISS: "announcements:dismiss",
+} as const;

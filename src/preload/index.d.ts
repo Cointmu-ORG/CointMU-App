@@ -1,4 +1,5 @@
 import type {
+  Announcement,
   AssetLogos,
   BootnodeSaveResult,
   BootnodeSettings,
@@ -84,6 +85,12 @@ interface CointmuAPI {
     /** Rejects unless the URL is a base64 PNG/WebP data URL within the size cap. */
     set: (key: string, dataUrl: string) => Promise<void>;
     reset: (key: string) => Promise<void>;
+  };
+  announcements: {
+    /** Verified announcements for this app and version, live now, not dismissed. */
+    list: () => Promise<Announcement[]>;
+    /** Ignored unless the id is a dismissible announcement in the feed. */
+    dismiss: (id: string) => Promise<void>;
   };
   tokens: {
     /** ERC-20 tokens the account received (balance > 0) and the scan progress. */

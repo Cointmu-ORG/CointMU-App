@@ -1,0 +1,168 @@
+import { describe, expect, it, vi } from "vitest";
+import { Wallet, type HDNodeWallet } from "ethers";
+import {
+  FETCH_FAILED,
+  createAnnouncementService,
+  parseAnnouncementConfig,
+} from "./announcementService";
+import { FeedRejectReason } from "./announcementFeed";
+
+const ADMIN = Wallet.createRandom();
+const NOW_MS = Date.parse("2026-12-02T12:00:00+07:00");
+const FEED_URL = "https://bot.cointmu.net/v1/announcements";
+
+const feedItem = (id: string, type = "info") => ({
+  id,
+  type,
+  title: `Title ${id}`,
+  message: "",
+  platforms: ["desktop"],
+  startAt: "2026-12-02T10:00:00+07:00",
+  endAt: "2026-12-02T14:00:00+07:00",
+  dismissible: true,
+});
+
+async function feedResponse(
+  items: unknown[],
+  signer: HDNodeWallet = ADMIN,
+): Promise<Response> {
+  const payload = JSON.stringify({
+    version: 1,
+    issuedAt: "2026-12-02T11:30:00+07:00",
+    items,
+  });
+  const body = {
+    payload,
+    signature: await signer.signMessage(payload),
+    signer: signer.address,
+  };
+  return new Response(JSON.stringify(body), { status: 200 });
+}
+
+function memoryStore() {
+  const values = new Map<string, unknown>();
+  return {
+    get: (key: string) => values.get(key),
+    set: (key: string, value: unknown) => values.set(key, value),
+  };
+}
+
+function setup(responses: Array<Response | Error>) {
+  const store = memoryStore();
+  const onFailure = vi.fn();
+  const fetchFeed = vi.fn(async () => {
+    const next = responses.shift();
+    if (!next || next instanceof Error) throw next ?? new Error("no response");
+    return next;
+  });
+  const service = createAnnouncementService({
+    config: { feedUrl: FEED_URL, signerAddress: ADMIN.address },
+    store,
+    appVersion: "1.9.4",
+    onFailure,
+    fetchFeed: fetchFeed as unknown as typeof fetch,
+    now: () => NOW_MS,
+  });
+  return { service, store, onFailure };
+}
+
+describe("createAnnouncementService", () => {
+  it("lists nothing before the first fetch", () => {
+    expect(setup([]).service.list()).toEqual([]);
+  });
+
+  it("lists the verified feed", async () => {
+    const { service, onFailure } = setup([await feedResponse([feedItem("a")])]);
+
+    await service.refresh();
+
+    expect(service.list().map((a) => a.id)).toEqual(["a"]);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("keeps the last good feed when a later fetch fails, and reports it", async () => {
+    const { service, onFailure } = setup([
+      await feedResponse([feedItem("a")]),
+      new Error("offline"),
+      new Response("bad gateway", { status: 502 }),
+    ]);
+
+    await service.refresh();
+    await service.refresh();
+    await service.refresh();
+
+    expect(service.list().map((a) => a.id)).toEqual(["a"]);
+    expect(onFailure.mock.calls.map(([reason]) => reason)).toEqual([
+      FETCH_FAILED,
+      FETCH_FAILED,
+    ]);
+  });
+
+  it("ignores a feed signed by another key", async () => {
+    const { service, onFailure } = setup([
+      await feedResponse([feedItem("a")], Wallet.createRandom()),
+    ]);
+
+    await service.refresh();
+
+    expect(service.list()).toEqual([]);
+    expect(onFailure).toHaveBeenCalledWith(
+      FeedRejectReason.BAD_SIGNATURE,
+      expect.any(Error),
+    );
+  });
+
+  it("remembers a dismissal, and forgets it once the item leaves the feed", async () => {
+    const { service, store } = setup([
+      await feedResponse([feedItem("a"), feedItem("b")]),
+      await feedResponse([feedItem("b")]),
+    ]);
+    await service.refresh();
+
+    service.dismiss("a");
+    service.dismiss("a");
+
+    expect(service.list().map((x) => x.id)).toEqual(["b"]);
+    expect(store.get("announcements.dismissed")).toEqual(["a"]);
+
+    await service.refresh();
+
+    expect(store.get("announcements.dismissed")).toEqual([]);
+  });
+
+  it.each([
+    ["a warning", "w", "warning"],
+    ["an unknown id", "nope", "info"],
+  ])("does not dismiss %s", async (_label, id, type) => {
+    const { service, store } = setup([
+      await feedResponse([feedItem("w", type)]),
+    ]);
+    await service.refresh();
+
+    service.dismiss(id);
+
+    expect(store.get("announcements.dismissed")).toEqual([]);
+  });
+});
+
+describe("parseAnnouncementConfig", () => {
+  it("is off when nothing is configured", () => {
+    expect(parseAnnouncementConfig(undefined, "")).toBeNull();
+  });
+
+  it("accepts an https URL and an address", () => {
+    expect(parseAnnouncementConfig(FEED_URL, ADMIN.address)).toEqual({
+      feedUrl: FEED_URL,
+      signerAddress: ADMIN.address,
+    });
+  });
+
+  it.each([
+    ["an http URL", "http://bot.cointmu.net/v1/announcements", ADMIN.address],
+    ["no signer", FEED_URL, ""],
+    ["a signer that is not an address", FEED_URL, "0x1234"],
+    ["no URL", "", ADMIN.address],
+  ])("rejects %s", (_label, url, signer) => {
+    expect(() => parseAnnouncementConfig(url, signer)).toThrow();
+  });
+});
