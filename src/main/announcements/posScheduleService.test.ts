@@ -3,7 +3,9 @@ import { DEFAULT_POS_SCHEDULE } from "../../bridge/pos-schedule";
 import { POS_SWITCH_KEY, createPosScheduleService } from "./posScheduleService";
 
 const ISSUED_AT_MS = Date.parse("2026-12-10T12:00:00+07:00");
-const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 const SWITCH_AT = "2027-02-01T00:00:00+07:00";
 const LATER_SWITCH_AT = "2027-03-01T00:00:00+07:00";
 
@@ -15,11 +17,18 @@ function memoryStore() {
   };
 }
 
-function setup(store = memoryStore()) {
+function setup(store = memoryStore(), nowMs = ISSUED_AT_MS) {
   const onInvalid = vi.fn();
   const onChange = vi.fn();
-  const service = createPosScheduleService({ store, onInvalid, onChange });
-  return { service, store, onInvalid, onChange };
+  const onDiscard = vi.fn();
+  const service = createPosScheduleService({
+    store,
+    onInvalid,
+    onChange,
+    onDiscard,
+    now: () => nowMs,
+  });
+  return { service, store, onInvalid, onChange, onDiscard };
 }
 
 describe("createPosScheduleService", () => {
@@ -131,6 +140,39 @@ describe("createPosScheduleService", () => {
     expect(restarted.get().switchAtMs).toBe(Date.parse(SWITCH_AT));
     expect(store.get(POS_SWITCH_KEY)).toMatchObject({
       issuedAtMs: ISSUED_AT_MS,
+    });
+  });
+
+  describe("at startup, a stored override from a feed issued ahead of this clock", () => {
+    const storedAt = (issuedAtMs: number) => {
+      const store = memoryStore();
+      store.set(POS_SWITCH_KEY, {
+        issuedAtMs,
+        schedule: { noticeStartMs: 1, switchAtMs: null },
+      });
+      return store;
+    };
+
+    it("is discarded beyond the 10 minute clock skew, so newer feeds apply", () => {
+      const store = storedAt(ISSUED_AT_MS + DAY_MS);
+
+      const { service, onDiscard } = setup(store);
+      service.applyFeed({ issuedAtMs: ISSUED_AT_MS, posSwitch: undefined });
+
+      expect(onDiscard).toHaveBeenCalledWith(expect.stringContaining("ahead"));
+      expect(service.get()).toEqual(DEFAULT_POS_SCHEDULE);
+      expect(store.get(POS_SWITCH_KEY)).toMatchObject({
+        issuedAtMs: ISSUED_AT_MS,
+      });
+    });
+
+    it("is kept within the clock skew", () => {
+      const store = storedAt(ISSUED_AT_MS + 5 * MINUTE_MS);
+
+      const { service, onDiscard } = setup(store);
+
+      expect(onDiscard).not.toHaveBeenCalled();
+      expect(service.get().switchAtMs).toBeNull();
     });
   });
 

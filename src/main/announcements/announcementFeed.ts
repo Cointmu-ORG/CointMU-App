@@ -17,7 +17,7 @@ const MS_PER_MINUTE = 60_000;
 // How far a feed's issuedAt may run ahead of this machine's clock. Covers an
 // unsynced PC clock; a feed issued further ahead was signed with a clock that
 // is wrong, or prepared in advance to outlive the 24 hour replay window.
-const MAX_CLOCK_SKEW_MS = 10 * MS_PER_MINUTE;
+export const MAX_CLOCK_SKEW_MS = 10 * MS_PER_MINUTE;
 // Same prefixes as the bot's ANNOUNCE_LINK_ALLOWLIST default.
 const OFFICIAL_LINK_PREFIXES: readonly string[] = [
   "https://docs.cointmu.net/",

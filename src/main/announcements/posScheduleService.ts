@@ -3,6 +3,7 @@ import {
   type PosSchedule,
 } from "../../bridge/pos-schedule";
 import type { AppStore } from "../store/appStore";
+import { MAX_CLOCK_SKEW_MS } from "./announcementFeed";
 import {
   PosSwitchKind,
   isStoredPosSwitch,
@@ -27,6 +28,9 @@ export interface PosScheduleDeps {
   readonly onInvalid: (detail: string) => void;
   /** Receives the new effective schedule whenever it changes. */
   readonly onChange: (schedule: PosSchedule) => void;
+  /** Receives why the stored override was dropped at startup; logs it. */
+  readonly onDiscard: (detail: string) => void;
+  readonly now?: () => number;
 }
 
 export interface PosScheduleService {
@@ -43,18 +47,29 @@ const isSameSchedule = (a: PosSchedule, b: PosSchedule): boolean =>
  * Keeps the PoW to PoS schedule the verified feed set, in the store, so it
  * survives a restart and an offline feed. Only a feed issued after the
  * stored one may replace it (no rollback by replaying an older signed feed).
- * @param deps - Store and callbacks.
+ * At startup a stored override from a feed issued further ahead of this
+ * clock than verifyFeed allows is dropped, so it cannot block newer feeds.
+ * @param deps - Store, callbacks and a replaceable clock.
  * @returns The service.
  */
 export function createPosScheduleService(
   deps: PosScheduleDeps,
 ): PosScheduleService {
-  const { store, onInvalid, onChange } = deps;
+  const { store, onInvalid, onChange, onDiscard } = deps;
+  const now = deps.now ?? Date.now;
 
   const readStored = (): StoredPosSwitch | null => {
     const stored: unknown = store.get(POS_SWITCH_KEY);
     return isStoredPosSwitch(stored) ? stored : null;
   };
+
+  const startupStored = readStored();
+  if (startupStored && startupStored.issuedAtMs - now() > MAX_CLOCK_SKEW_MS) {
+    store.set(POS_SWITCH_KEY, null);
+    onDiscard(
+      `stored override issued at ${new Date(startupStored.issuedAtMs).toISOString()}, ahead of this clock`,
+    );
+  }
 
   const get = (): PosSchedule => readStored()?.schedule ?? DEFAULT_POS_SCHEDULE;
 

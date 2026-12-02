@@ -59,6 +59,8 @@ function setup(responses: Array<Response | Error>) {
     store,
     onInvalid: onInvalidPosSwitch,
     onChange: vi.fn(),
+    onDiscard: vi.fn(),
+    now: () => NOW_MS,
   });
   const fetchFeed = vi.fn(async () => {
     const next = responses.shift();

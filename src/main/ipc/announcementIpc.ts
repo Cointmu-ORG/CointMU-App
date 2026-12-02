@@ -61,6 +61,9 @@ export function registerAnnouncementHandlers(store: AppStore): void {
       reportAnnouncementFailure(BAD_POS_SWITCH);
     },
     onChange: broadcastPosSchedule,
+    onDiscard: (detail) => {
+      console.warn(`[announcements] posSwitch discarded: ${detail}`);
+    },
   });
   const service = createAnnouncementService({
     config,
