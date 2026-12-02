@@ -1,14 +1,13 @@
 import { app, ipcMain } from "electron";
 import { ANNOUNCEMENT_CHANNELS } from "../../bridge/ipc-channels";
 import {
+  BAD_CONFIG,
   createAnnouncementService,
   parseAnnouncementConfig,
   type AnnouncementConfig,
 } from "../announcements/announcementService";
 import { reportAnnouncementFailure } from "../diagnostics/announcementReporting";
 import type { AppStore } from "../store/appStore";
-
-const BAD_CONFIG = "bad_config";
 
 function readConfig(): AnnouncementConfig | null {
   try {

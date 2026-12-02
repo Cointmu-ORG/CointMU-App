@@ -107,6 +107,8 @@
   "announcement": {
     "dismiss": "Tutup",
     "learnMore": "Selengkapnya",
+    "showMore_other": "+{{count}} lainnya",
+    "showLess": "Tampilkan lebih sedikit",
     "type": {
       "info": "Info",
       "update": "Pembaruan",

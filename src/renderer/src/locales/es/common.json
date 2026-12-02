@@ -109,6 +109,10 @@
   "announcement": {
     "dismiss": "Descartar",
     "learnMore": "Más información",
+    "showMore_one": "+{{count}} más",
+    "showMore_many": "+{{count}} más",
+    "showMore_other": "+{{count}} más",
+    "showLess": "Mostrar menos",
     "type": {
       "info": "Información",
       "update": "Actualización",

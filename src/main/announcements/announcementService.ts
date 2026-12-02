@@ -11,10 +11,13 @@ import {
 const MS_PER_HOUR = 3_600_000;
 const FETCH_INTERVAL_MS = 3 * MS_PER_HOUR;
 const FETCH_TIMEOUT_MS = 15_000;
-const MAX_FEED_CHARS = 256 * 1024;
+// The feed holds only live items; a body this large is not a feed.
+const MAX_FEED_BYTES = 256 * 1024;
 const DISMISSED_KEY = "announcements.dismissed";
 /** Telemetry reason for a request that failed before verification. */
 export const FETCH_FAILED = "fetch_failed";
+/** Telemetry reason for a build whose feed URL or signer is malformed. */
+export const BAD_CONFIG = "bad_config";
 
 /** Where the feed is served and who must have signed it (build-time env). */
 export interface AnnouncementConfig {
@@ -65,6 +68,40 @@ export function parseAnnouncementConfig(
   return { feedUrl: feedUrl as string, signerAddress };
 }
 
+/**
+ * Reads a response body as UTF-8, giving up as soon as it passes maxBytes:
+ * a declared Content-Length over the limit is refused before reading, and
+ * the stream is cancelled once the bytes received pass it.
+ * @throws When the body is, or turns out to be, over maxBytes.
+ */
+async function readCappedText(
+  response: Response,
+  maxBytes: number,
+): Promise<string> {
+  const declaredBytes = Number(response.headers.get("content-length"));
+  if (declaredBytes > maxBytes) {
+    await response.body?.cancel();
+    throw new Error(
+      `announcement feed: Content-Length ${declaredBytes} over ${maxBytes} bytes`,
+    );
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let receivedBytes = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    receivedBytes += value.byteLength;
+    if (receivedBytes > maxBytes) {
+      await reader.cancel();
+      throw new Error(`announcement feed: body over ${maxBytes} bytes`);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 async function fetchFeedBody(
   feedUrl: string,
   fetchFeed: typeof fetch,
@@ -74,13 +111,10 @@ async function fetchFeedBody(
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
   if (!response.ok) {
+    await response.body?.cancel();
     throw new Error(`announcement feed: HTTP ${response.status}`);
   }
-  const text = await response.text();
-  if (text.length > MAX_FEED_CHARS) {
-    throw new Error(`announcement feed: ${text.length} chars, over the limit`);
-  }
-  return JSON.parse(text);
+  return JSON.parse(await readCappedText(response, MAX_FEED_BYTES));
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ArrowUpCircle, Info, Wrench, X } from "lucide-react";
 import {
@@ -7,6 +7,10 @@ import {
   type AnnouncementType as AnnouncementTypeValue,
 } from "@bridge/types";
 import { useAnnouncements } from "../lib/announcements.hook";
+import {
+  MAX_VISIBLE_ANNOUNCEMENTS,
+  orderAnnouncements,
+} from "../lib/announcement-order";
 
 // Spec colors (Cointmu-ORG/CointMU-Bot#22): info blue, update green,
 // maintenance orange, warning red.
@@ -28,6 +32,7 @@ const ICON = {
 } as const;
 const ICON_SIZE_PX = 18;
 const DISMISS_ICON_SIZE_PX = 16;
+const LIST_ID = "announcement-list";
 const ACTION =
   "rounded-md font-medium hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
@@ -93,21 +98,47 @@ function AnnouncementRow({
 
 /**
  * App-wide banners for the admin announcements of the signed feed. Main
- * verifies the feed and picks what applies; this only shows it.
+ * verifies the feed and picks what applies; this orders it (warnings first)
+ * and folds everything past the third behind a "+N more" toggle.
  * @returns The banners, or null when there is nothing to show.
  */
 export function AnnouncementBanner(): JSX.Element | null {
+  const { t } = useTranslation(["common"]);
   const { announcements, dismiss } = useAnnouncements();
+  const [isExpanded, setIsExpanded] = useState(false);
   if (announcements.length === 0) return null;
+
+  const ordered = orderAnnouncements(announcements);
+  const hiddenCount = ordered.length - MAX_VISIBLE_ANNOUNCEMENTS;
+  const shown = isExpanded
+    ? ordered
+    : ordered.slice(0, MAX_VISIBLE_ANNOUNCEMENTS);
   return (
     <div className="shrink-0">
-      {announcements.map((announcement) => (
-        <AnnouncementRow
-          key={announcement.id}
-          announcement={announcement}
-          onDismiss={dismiss}
-        />
-      ))}
+      <div id={LIST_ID}>
+        {shown.map((announcement) => (
+          <AnnouncementRow
+            key={announcement.id}
+            announcement={announcement}
+            onDismiss={dismiss}
+          />
+        ))}
+      </div>
+      {hiddenCount > 0 && (
+        <div className="px-4 py-1 text-xs border-b bg-slate-50 text-slate-700 border-slate-200 dark:bg-gray-900 dark:text-gray-300 dark:border-gray-800">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls={LIST_ID}
+            onClick={() => setIsExpanded((value) => !value)}
+            className={`px-1 ${ACTION}`}
+          >
+            {isExpanded
+              ? t("common:announcement.showLess")
+              : t("common:announcement.showMore", { count: hiddenCount })}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

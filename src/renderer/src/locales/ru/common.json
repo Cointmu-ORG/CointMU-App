@@ -110,6 +110,11 @@
   "announcement": {
     "dismiss": "Скрыть",
     "learnMore": "Подробнее",
+    "showMore_one": "+{{count}} ещё",
+    "showMore_few": "+{{count}} ещё",
+    "showMore_many": "+{{count}} ещё",
+    "showMore_other": "+{{count}} ещё",
+    "showLess": "Свернуть",
     "type": {
       "info": "Информация",
       "update": "Обновление",

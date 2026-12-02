@@ -107,6 +107,8 @@
   "announcement": {
     "dismiss": "关闭",
     "learnMore": "了解更多",
+    "showMore_other": "另外 {{count}} 条",
+    "showLess": "收起",
     "type": {
       "info": "信息",
       "update": "更新",

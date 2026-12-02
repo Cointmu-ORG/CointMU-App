@@ -107,6 +107,8 @@
   "announcement": {
     "dismiss": "閉じる",
     "learnMore": "詳細を見る",
+    "showMore_other": "他 {{count}} 件",
+    "showLess": "表示を減らす",
     "type": {
       "info": "お知らせ",
       "update": "アップデート",

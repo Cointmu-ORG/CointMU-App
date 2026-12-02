@@ -1,10 +1,16 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Announcement } from "@bridge/types";
 import { AnnouncementBanner } from "./announcement-banner.component";
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({
+    t: (key: string, options?: { count?: number }) =>
+      options?.count === undefined ? key : `${key}(${options.count})`,
+  }),
 }));
 
 const shown: { current: Announcement[] } = { current: [] };
@@ -21,6 +27,10 @@ const announcement = (overrides: Partial<Announcement>): Announcement => ({
   isDismissible: true,
   ...overrides,
 });
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
 
 const render = (announcements: Announcement[]): string => {
   shown.current = announcements;
@@ -56,5 +66,58 @@ describe("AnnouncementBanner", () => {
 
     expect(render([announcement({ link })])).toContain(`href="${link}"`);
     expect(render([announcement({})])).not.toContain("href=");
+  });
+
+  describe("with more than 3 announcements", () => {
+    const feed = [
+      announcement({ id: "i1", type: "info", title: "Info 1" }),
+      announcement({ id: "u1", type: "update", title: "Update 1" }),
+      announcement({ id: "i2", type: "info", title: "Info 2" }),
+      announcement({
+        id: "w1",
+        type: "warning",
+        title: "Warning 1",
+        isDismissible: false,
+      }),
+      announcement({ id: "m1", type: "maintenance", title: "Maint 1" }),
+    ];
+    const titles = (container: HTMLElement): string[] =>
+      [...container.querySelectorAll("p.font-medium")].map(
+        (p) => p.textContent?.replace(/^.*: /, "") ?? "",
+      );
+
+    it("shows the 3 most urgent and folds the rest behind +N more, which expands and collapses", () => {
+      shown.current = feed;
+      const container = document.createElement("div");
+      const root = createRoot(container);
+      act(() => root.render(<AnnouncementBanner />));
+      const toggle = (): HTMLButtonElement =>
+        container.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+
+      expect(titles(container)).toEqual(["Warning 1", "Maint 1", "Update 1"]);
+      expect(toggle().textContent).toBe("common:announcement.showMore(2)");
+      expect(toggle().getAttribute("aria-expanded")).toBe("false");
+
+      act(() => toggle().click());
+
+      expect(titles(container)).toEqual([
+        "Warning 1",
+        "Maint 1",
+        "Update 1",
+        "Info 1",
+        "Info 2",
+      ]);
+      expect(toggle().textContent).toBe("common:announcement.showLess");
+      expect(toggle().getAttribute("aria-expanded")).toBe("true");
+
+      act(() => toggle().click());
+
+      expect(titles(container)).toHaveLength(3);
+      act(() => root.unmount());
+    });
+
+    it("has no toggle with exactly 3", () => {
+      expect(render(feed.slice(0, 3))).not.toContain("aria-expanded");
+    });
   });
 });

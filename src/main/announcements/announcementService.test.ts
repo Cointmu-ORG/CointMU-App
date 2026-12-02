@@ -145,6 +145,77 @@ describe("createAnnouncementService", () => {
   });
 });
 
+const KIB = 1024;
+const CHUNK_BYTES = 64 * KIB;
+const FEED_LIMIT_BYTES = 256 * KIB;
+
+/** An endless body of 64 KiB chunks that counts how many were pulled. */
+function endlessBody() {
+  const pulls = { count: 0 };
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        pulls.count += 1;
+        controller.enqueue(new Uint8Array(CHUNK_BYTES).fill(0x20));
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { stream, pulls };
+}
+
+describe("feed size limit", () => {
+  it("stops reading a body once it passes 256 KiB", async () => {
+    const { stream, pulls } = endlessBody();
+    const { service, onFailure } = setup([new Response(stream)]);
+
+    await service.refresh();
+
+    expect(onFailure).toHaveBeenCalledWith(
+      FETCH_FAILED,
+      expect.objectContaining({ message: expect.stringMatching(/over/) }),
+    );
+    expect(pulls.count).toBe(FEED_LIMIT_BYTES / CHUNK_BYTES + 1);
+  });
+
+  it("refuses an oversized Content-Length without reading the body", async () => {
+    const { stream, pulls } = endlessBody();
+    const response = new Response(stream, {
+      headers: { "content-length": String(FEED_LIMIT_BYTES + 1) },
+    });
+    const { service, onFailure } = setup([response]);
+
+    await service.refresh();
+
+    expect(onFailure).toHaveBeenCalledWith(
+      FETCH_FAILED,
+      expect.objectContaining({
+        message: expect.stringMatching(/Content-Length/),
+      }),
+    );
+    expect(pulls.count).toBe(0);
+  });
+
+  it("reads a feed split across chunks", async () => {
+    const whole = await (await feedResponse([feedItem("a")])).text();
+    const bytes = new TextEncoder().encode(whole);
+    const middle = Math.floor(bytes.length / 2);
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes.slice(0, middle));
+        controller.enqueue(bytes.slice(middle));
+        controller.close();
+      },
+    });
+    const { service, onFailure } = setup([new Response(stream)]);
+
+    await service.refresh();
+
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(service.list().map((a) => a.id)).toEqual(["a"]);
+  });
+});
+
 describe("parseAnnouncementConfig", () => {
   it("is off when nothing is configured", () => {
     expect(parseAnnouncementConfig(undefined, "")).toBeNull();

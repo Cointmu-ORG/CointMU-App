@@ -14,6 +14,7 @@ const ADMIN = Wallet.createRandom();
 const STRANGER = Wallet.createRandom();
 const NOW_MS = Date.parse("2026-12-02T12:00:00+07:00");
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 
 const rawItem = (overrides: Record<string, unknown> = {}) => ({
   id: "a1",
@@ -119,6 +120,24 @@ describe("verifyFeed", () => {
 
     expect(() => verifyFeed(feed, ADMIN.address, NOW_MS)).toThrow(
       expect.objectContaining({ reason: FeedRejectReason.STALE }),
+    );
+  });
+
+  it("accepts a feed issued 5 minutes ahead (clock skew)", async () => {
+    const feed = await signedFeed(
+      payloadText({ issuedAt: new Date(NOW_MS + 5 * MINUTE_MS).toISOString() }),
+    );
+
+    expect(verifyFeed(feed, ADMIN.address, NOW_MS)).toHaveLength(1);
+  });
+
+  it("rejects a feed issued an hour ahead", async () => {
+    const feed = await signedFeed(
+      payloadText({ issuedAt: new Date(NOW_MS + HOUR_MS).toISOString() }),
+    );
+
+    expect(() => verifyFeed(feed, ADMIN.address, NOW_MS)).toThrow(
+      expect.objectContaining({ reason: FeedRejectReason.FUTURE }),
     );
   });
 

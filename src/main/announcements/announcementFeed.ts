@@ -13,6 +13,11 @@ const DESKTOP_PLATFORM = "desktop";
 const MS_PER_HOUR = 3_600_000;
 // The bot re-signs at least hourly; an older feed may be a replay.
 const MAX_FEED_AGE_MS = 24 * MS_PER_HOUR;
+const MS_PER_MINUTE = 60_000;
+// How far a feed's issuedAt may run ahead of this machine's clock. Covers an
+// unsynced PC clock; a feed issued further ahead was signed with a clock that
+// is wrong, or prepared in advance to outlive the 24 hour replay window.
+const MAX_CLOCK_SKEW_MS = 10 * MS_PER_MINUTE;
 // Same prefixes as the bot's ANNOUNCE_LINK_ALLOWLIST default.
 const OFFICIAL_LINK_PREFIXES: readonly string[] = [
   "https://docs.cointmu.net/",
@@ -28,6 +33,7 @@ export const FeedRejectReason = {
   BAD_SIGNATURE: "bad_signature",
   BAD_PAYLOAD: "bad_payload",
   STALE: "stale",
+  FUTURE: "future",
 } as const;
 
 export type FeedRejectReason =
@@ -177,6 +183,12 @@ function parsePayload(payload: string, nowMs: number): FeedItem[] {
       `issued at ${String(feed.issuedAt)}`,
     );
   }
+  if (issuedAtMs - nowMs > MAX_CLOCK_SKEW_MS) {
+    throw new FeedRejectedError(
+      FeedRejectReason.FUTURE,
+      `issued at ${String(feed.issuedAt)}, ahead of this clock`,
+    );
+  }
   return feed.items
     .map(parseFeedItem)
     .filter((item): item is FeedItem => item !== null);
@@ -200,8 +212,9 @@ function recoverSigner(payload: string, signature: string): string {
  *   response's own `signer` field is ignored.
  * @param nowMs - The current time.
  * @returns The feed's well-formed items.
- * @throws FeedRejectedError when the envelope, signature or payload is bad, or
- *   the feed was issued more than 24 hours ago.
+ * @throws FeedRejectedError when the envelope, signature or payload is bad,
+ *   the feed was issued more than 24 hours ago, or more than 10 minutes ahead
+ *   of nowMs.
  */
 export function verifyFeed(
   body: unknown,
