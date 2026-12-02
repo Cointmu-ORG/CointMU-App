@@ -5,6 +5,7 @@ import { type UpdaterStatus } from "@/shared/lib";
 import { useAppStore } from "@/shared/model";
 import { NotificationCenter } from "@/features/notifications";
 import { usePeerHintKey } from "@/features/mining";
+import { MiningSwitchMarker } from "@/features/pos-transition";
 import {
   Zap,
   Grid,
@@ -151,6 +152,7 @@ export function Sidebar({
         >
           <Cpu width={18} height={18} className={iconClass("miner")} />
           {t("sidebar.mining")}
+          <MiningSwitchMarker />
           <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500" />
         </button>
 

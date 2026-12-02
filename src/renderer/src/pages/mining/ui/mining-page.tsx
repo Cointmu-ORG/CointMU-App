@@ -25,6 +25,7 @@ import { MiningStatsGrid } from "@/features/mining";
 import { WorkerConfiguration } from "@/features/mining";
 import { MiningActivity, ACTIVITY_TAB_FOUND } from "@/features/mining";
 import { SkeletonCard, SkeletonList, Skeleton } from "@/shared/ui";
+import { MiningSwitchBanner } from "@/features/pos-transition";
 
 interface MinerProps {
   activeWalletAddress: string | null;
@@ -155,6 +156,7 @@ function MiningPage({ accounts, onNavigate }: MinerProps): JSX.Element {
       />
 
       <main className="flex-1 overflow-y-auto px-8 pb-8 space-y-5">
+        <MiningSwitchBanner />
         <MiningHeroCard
           isMining={isMining}
           isGeneratingDag={telemetry.isGeneratingDag}

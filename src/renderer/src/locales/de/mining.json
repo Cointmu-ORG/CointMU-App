@@ -131,5 +131,30 @@
       "needs-resync": "Die automatische Wiederherstellung hat nicht geholfen. „Neu synchronisieren“ lädt die Chain erneut herunter; Wallets und Einstellungen bleiben erhalten."
     },
     "resync": "Neu synchronisieren"
+  },
+  "posTransition": {
+    "title": "Das Mining endet am {{date}} und CointMU wechselt zu Proof of Stake",
+    "body": "Dein Guthaben, deine Adressen und gemintes CMU bleiben, wo sie sind. Mine bis dahin einfach weiter.",
+    "timeLeft": "Verbleibende Zeit",
+    "countdown": "{{days}} T {{hours}} Std {{minutes}} Min",
+    "whatChanges": "Was sich ändert und wie Staking funktioniert",
+    "learnMore": "Mehr erfahren",
+    "compact": "Mining endet am {{date}} · CointMU wechselt zu Proof of Stake",
+    "dueTitle": "Der Wechsel zu Proof of Stake ist da",
+    "dueBody": "Aktualisiere CointMU auf die Staking-Version, um weiterzumachen.",
+    "marker": "Mining endet am {{date}}",
+    "explainer": {
+      "title": "CointMU wechselt zu Proof of Stake",
+      "subtitle": "Gleiches Netzwerk, gleiches Guthaben. Nur die Art, wie neue Blöcke entstehen, ändert sich.",
+      "miningStops": "Das Mining stoppt beim Wechsel. Du musst jetzt nichts tun.",
+      "stakingReplaces": "Staking ersetzt das Mining: Du sperrst CMU, um das Netzwerk mitzubetreiben, und erhältst Belohnungen.",
+      "balanceSafe": "Dein CMU-Guthaben, deine Adressen und alles Geminte bleiben unberührt.",
+      "keyDates": "Wichtige Daten und Zahlen",
+      "switchTime": "Zeitpunkt des Wechsels",
+      "minStake": "Mindest-Stake für einen eigenen Validator",
+      "minDelegation": "Mindestdelegation an einen Pool",
+      "toBeAnnounced": "Wird noch bekanntgegeben",
+      "close": "Schließen"
+    }
   }
 }
