@@ -6,6 +6,8 @@ import {
   parseAnnouncementConfig,
 } from "./announcementService";
 import { FeedRejectReason } from "./announcementFeed";
+import { createPosScheduleService } from "./posScheduleService";
+import { DEFAULT_POS_SCHEDULE } from "../../bridge/pos-schedule";
 
 const ADMIN = Wallet.createRandom();
 const NOW_MS = Date.parse("2026-12-02T12:00:00+07:00");
@@ -25,11 +27,13 @@ const feedItem = (id: string, type = "info") => ({
 async function feedResponse(
   items: unknown[],
   signer: HDNodeWallet = ADMIN,
+  extra: Record<string, unknown> = {},
 ): Promise<Response> {
   const payload = JSON.stringify({
     version: 1,
     issuedAt: "2026-12-02T11:30:00+07:00",
     items,
+    ...extra,
   });
   const body = {
     payload,
@@ -50,6 +54,14 @@ function memoryStore() {
 function setup(responses: Array<Response | Error>) {
   const store = memoryStore();
   const onFailure = vi.fn();
+  const onInvalidPosSwitch = vi.fn();
+  const schedule = createPosScheduleService({
+    store,
+    onInvalid: onInvalidPosSwitch,
+    onChange: vi.fn(),
+    onDiscard: vi.fn(),
+    now: () => NOW_MS,
+  });
   const fetchFeed = vi.fn(async () => {
     const next = responses.shift();
     if (!next || next instanceof Error) throw next ?? new Error("no response");
@@ -60,10 +72,11 @@ function setup(responses: Array<Response | Error>) {
     store,
     appVersion: "1.9.4",
     onFailure,
+    onVerifiedFeed: schedule.applyFeed,
     fetchFeed: fetchFeed as unknown as typeof fetch,
     now: () => NOW_MS,
   });
-  return { service, store, onFailure };
+  return { service, store, onFailure, schedule, onInvalidPosSwitch };
 }
 
 describe("createAnnouncementService", () => {
@@ -163,6 +176,49 @@ function endlessBody() {
   );
   return { stream, pulls };
 }
+
+describe("PoS schedule from the feed", () => {
+  const SWITCH_AT = "2027-02-01T00:00:00+07:00";
+
+  it("ignores an invalid posSwitch but still lists the items", async () => {
+    const { service, schedule, onInvalidPosSwitch } = setup([
+      await feedResponse([feedItem("a")], ADMIN, {
+        posSwitch: { switchAt: "next month" },
+      }),
+    ]);
+
+    await service.refresh();
+
+    expect(service.list().map((a) => a.id)).toEqual(["a"]);
+    expect(onInvalidPosSwitch).toHaveBeenCalledOnce();
+    expect(schedule.get()).toEqual(DEFAULT_POS_SCHEDULE);
+  });
+
+  it("keeps the stored override while the feed is offline", async () => {
+    const { service, schedule, onFailure } = setup([
+      await feedResponse([], ADMIN, { posSwitch: { switchAt: SWITCH_AT } }),
+      new Error("offline"),
+    ]);
+    await service.refresh();
+
+    await service.refresh();
+
+    expect(onFailure).toHaveBeenCalledWith(FETCH_FAILED, expect.any(Error));
+    expect(schedule.get().switchAtMs).toBe(Date.parse(SWITCH_AT));
+  });
+
+  it("never applies posSwitch from a feed signed by another key", async () => {
+    const { service, schedule } = setup([
+      await feedResponse([], Wallet.createRandom(), {
+        posSwitch: { switchAt: null },
+      }),
+    ]);
+
+    await service.refresh();
+
+    expect(schedule.get()).toEqual(DEFAULT_POS_SCHEDULE);
+  });
+});
 
 describe("feed size limit", () => {
   it("stops reading a body once it passes 256 KiB", async () => {

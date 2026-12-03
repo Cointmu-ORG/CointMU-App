@@ -87,3 +87,8 @@ export const ANNOUNCEMENT_CHANNELS = {
   LIST: "announcements:list",
   DISMISS: "announcements:dismiss",
 } as const;
+
+export const POS_SCHEDULE_CHANNELS = {
+  GET: "pos-schedule:get",
+  CHANGED: "pos-schedule:changed",
+} as const;

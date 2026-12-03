@@ -31,6 +31,7 @@ import type {
   TelemetryState,
   WalletActivity,
 } from "../bridge/types";
+import type { PosSchedule } from "../bridge/pos-schedule";
 
 interface UpdaterProgress {
   percent: number;
@@ -91,6 +92,12 @@ interface CointmuAPI {
     list: () => Promise<Announcement[]>;
     /** Ignored unless the id is a dismissible announcement in the feed. */
     dismiss: (id: string) => Promise<void>;
+    /** The effective PoW to PoS schedule main computed (build default or verified override). */
+    getPosSchedule: () => Promise<PosSchedule>;
+    /** Calls back with the new schedule when a verified feed changes it; returns the unsubscribe. */
+    onPosScheduleChanged: (
+      callback: (schedule: PosSchedule) => void,
+    ) => () => void;
   };
   tokens: {
     /** ERC-20 tokens the account received (balance > 0) and the scan progress. */

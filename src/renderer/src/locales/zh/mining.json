@@ -127,5 +127,34 @@
       "needs-resync": "自动恢复未能解决问题。“从头重新同步”会重新下载区块链；钱包和设置会保留。"
     },
     "resync": "从头重新同步"
+  },
+  "posTransition": {
+    "title": "挖矿将于 {{date}} 结束，CointMU 将转向权益证明（Proof of Stake）",
+    "body": "你的余额、地址和已挖到的 CMU 都会保留。在此之前可以继续挖矿。",
+    "timeLeft": "剩余时间",
+    "countdown": "{{days}}天 {{hours}}小时 {{minutes}}分",
+    "whatChanges": "有哪些变化以及质押如何运作",
+    "learnMore": "了解更多",
+    "compact": "挖矿将于 {{date}} 结束 · CointMU 转向权益证明",
+    "dueTitle": "预定的切换时间已过",
+    "dueBody": "请查看最新公告，并在支持质押的版本发布后更新 CointMU。",
+    "tbaTitle": "网络转向权益证明时，挖矿将结束",
+    "tbaBody": "日期将另行公布。你的余额、地址和已挖到的 CMU 都会保留。",
+    "tbaCompact": "CointMU 转向权益证明时挖矿结束 · 日期待公布",
+    "tbaMarker": "挖矿结束日期待公布",
+    "marker": "挖矿将于 {{date}} 结束",
+    "explainer": {
+      "title": "CointMU 正在转向权益证明",
+      "subtitle": "网络不变，余额不变。只有生成新区块的方式发生变化。",
+      "miningStops": "挖矿会在切换时停止。你现在无需任何操作。",
+      "stakingReplaces": "质押将取代挖矿：你锁定 CMU 来帮助运行网络并获得奖励。",
+      "balanceSafe": "你的 CMU 余额、地址以及所有挖到的币都不受影响。",
+      "keyDates": "关键日期和数值",
+      "switchTime": "切换时间",
+      "minStake": "独立验证者的最低质押",
+      "minDelegation": "委托给矿池的最低数额",
+      "toBeAnnounced": "待公布",
+      "close": "关闭"
+    }
   }
 }

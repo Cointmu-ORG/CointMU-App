@@ -6,6 +6,8 @@ import {
   CLIPBOARD_CLEAR_SECOND_OPTIONS,
 } from "../../bridge/setting-values";
 import { ADDRESS_NAMES_KEY, isAddressNames } from "../../bridge/address-names";
+import { isStoredPosSwitch } from "../announcements/posSwitch";
+import { POS_SWITCH_KEY } from "../announcements/posScheduleService";
 
 /** Where the chain data lives; "" is the default folder. Only the move writes it. */
 export const CHAIN_DATA_ROOT_KEY = "chainDataRoot";
@@ -83,6 +85,11 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   [CHAIN_DATA_ROOT_KEY]: {
     fallback: "",
     isValid: (value) => typeof value === "string",
+  },
+  // Written only by the verified announcement feed (posScheduleService).
+  [POS_SWITCH_KEY]: {
+    fallback: null,
+    isValid: (value) => value === null || isStoredPosSwitch(value),
   },
 };
 

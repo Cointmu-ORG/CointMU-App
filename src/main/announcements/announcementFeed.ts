@@ -17,7 +17,7 @@ const MS_PER_MINUTE = 60_000;
 // How far a feed's issuedAt may run ahead of this machine's clock. Covers an
 // unsynced PC clock; a feed issued further ahead was signed with a clock that
 // is wrong, or prepared in advance to outlive the 24 hour replay window.
-const MAX_CLOCK_SKEW_MS = 10 * MS_PER_MINUTE;
+export const MAX_CLOCK_SKEW_MS = 10 * MS_PER_MINUTE;
 // Same prefixes as the bot's ANNOUNCE_LINK_ALLOWLIST default.
 const OFFICIAL_LINK_PREFIXES: readonly string[] = [
   "https://docs.cointmu.net/",
@@ -62,6 +62,14 @@ export interface FeedItem {
   readonly endAtMs: number;
   readonly link: string | null;
   readonly isDismissible: boolean;
+}
+
+/** A feed whose signature, version and age passed verification. */
+export interface VerifiedFeed {
+  readonly items: FeedItem[];
+  readonly issuedAtMs: number;
+  /** The payload's posSwitch field, unvalidated; undefined when absent. */
+  readonly posSwitch: unknown;
 }
 
 /** What decides whether a verified item is shown now. */
@@ -157,7 +165,7 @@ export function parseFeedItem(raw: unknown): FeedItem | null {
   };
 }
 
-function parsePayload(payload: string, nowMs: number): FeedItem[] {
+function parsePayload(payload: string, nowMs: number): VerifiedFeed {
   let parsed: unknown;
   try {
     parsed = JSON.parse(payload);
@@ -189,9 +197,13 @@ function parsePayload(payload: string, nowMs: number): FeedItem[] {
       `issued at ${String(feed.issuedAt)}, ahead of this clock`,
     );
   }
-  return feed.items
-    .map(parseFeedItem)
-    .filter((item): item is FeedItem => item !== null);
+  return {
+    items: feed.items
+      .map(parseFeedItem)
+      .filter((item): item is FeedItem => item !== null),
+    issuedAtMs,
+    posSwitch: feed.posSwitch,
+  };
 }
 
 function recoverSigner(payload: string, signature: string): string {
@@ -206,21 +218,21 @@ function recoverSigner(payload: string, signature: string): string {
 }
 
 /**
- * Verifies a served feed and reads its items.
+ * Verifies a served feed and reads it.
  * @param body - The parsed JSON response of GET /v1/announcements.
  * @param signerAddress - The admin address embedded at build time. The
  *   response's own `signer` field is ignored.
  * @param nowMs - The current time.
- * @returns The feed's well-formed items.
+ * @returns The feed's well-formed items, issuedAt and raw posSwitch.
  * @throws FeedRejectedError when the envelope, signature or payload is bad,
  *   the feed was issued more than 24 hours ago, or more than 10 minutes ahead
  *   of nowMs.
  */
-export function verifyFeed(
+export function verifySignedFeed(
   body: unknown,
   signerAddress: string,
   nowMs: number,
-): FeedItem[] {
+): VerifiedFeed {
   const envelope = asDict(body);
   const payload = envelope?.payload;
   const signature = envelope?.signature;
@@ -238,6 +250,19 @@ export function verifyFeed(
     );
   }
   return parsePayload(payload, nowMs);
+}
+
+/**
+ * verifySignedFeed, for callers that need only the items.
+ * @returns The feed's well-formed items.
+ * @throws FeedRejectedError as verifySignedFeed does.
+ */
+export function verifyFeed(
+  body: unknown,
+  signerAddress: string,
+  nowMs: number,
+): FeedItem[] {
+  return verifySignedFeed(body, signerAddress, nowMs).items;
 }
 
 function isForThisApp(item: FeedItem, context: ViewerContext): boolean {

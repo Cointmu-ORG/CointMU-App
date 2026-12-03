@@ -79,6 +79,19 @@ describe("settings:set", () => {
     },
   );
 
+  it.each([
+    "announcements",
+    "announcements.posSwitch",
+    "announcements.dismissed",
+  ])("refuses %s, which only the verified announcement feed writes", (key) => {
+    const { setHandler, store } = registerSet();
+
+    expect(() =>
+      setHandler(null, key, { issuedAtMs: 1, schedule: null }),
+    ).toThrow(/announcement feed/);
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
   it("refuses an object of many keys", () => {
     const { setHandler, store } = registerSet();
 
