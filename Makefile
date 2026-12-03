@@ -3,9 +3,9 @@
 # ==========================================
 
 VERSION = 1
-PATCHLEVEL = 9
-SUBLEVEL = 4
-EXTRAVERSION = Rosette
+PATCHLEVEL = 10
+SUBLEVEL = 0
+EXTRAVERSION = Equinox
 
 help:
 	@echo "============================================="
