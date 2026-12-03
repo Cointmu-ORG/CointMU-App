@@ -93,6 +93,20 @@ describe("createAnnouncementService", () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
+  it("shows nothing when the pinned fetch is refused, off campus or wrong key", async () => {
+    const { service, onFailure } = setup([
+      new TypeError("net::ERR_CERT_AUTHORITY_INVALID"),
+    ]);
+
+    await expect(service.refresh()).resolves.toBeUndefined();
+
+    expect(service.list()).toEqual([]);
+    expect(onFailure).toHaveBeenCalledExactlyOnceWith(
+      FETCH_FAILED,
+      expect.any(TypeError),
+    );
+  });
+
   it("keeps the last good feed when a later fetch fails, and reports it", async () => {
     const { service, onFailure } = setup([
       await feedResponse([feedItem("a")]),
