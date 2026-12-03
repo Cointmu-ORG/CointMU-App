@@ -22,14 +22,30 @@ const ENVELOPE_CONTENT_TYPE = "application/x-sentry-envelope";
 const HEADER_RETRY_AFTER = "retry-after";
 const HEADER_RATE_LIMITS = "x-sentry-rate-limits";
 
-let pinnedSession: Session | null = null;
+let pinnedSession: {
+  readonly session: Session;
+  readonly collector: PinnedCollector;
+} | null = null;
+
+function isSameCollector(a: PinnedCollector, b: PinnedCollector): boolean {
+  return a.host === b.host && a.pins.join(",") === b.pins.join(",");
+}
 
 /**
  * Returns the telemetry session, whose certificate check accepts only the
  * pinned collector key and rejects every other host and key.
+ * @throws When the session already checks against another collector: its
+ *   certificate check is set once, so it could not check this one.
  */
 function getPinnedSession(collector: PinnedCollector): Session {
-  if (pinnedSession) return pinnedSession;
+  if (pinnedSession) {
+    if (!isSameCollector(pinnedSession.collector, collector)) {
+      throw new Error(
+        `pinned session already serves ${pinnedSession.collector.host}, not ${collector.host}`,
+      );
+    }
+    return pinnedSession.session;
+  }
   const telemetrySession = session.fromPartition(TELEMETRY_PARTITION);
   telemetrySession.setCertificateVerifyProc((request, callback) => {
     const isPinned = isPinnedCertificate(
@@ -38,8 +54,23 @@ function getPinnedSession(collector: PinnedCollector): Session {
     );
     callback(isPinned ? CERT_VERIFY_ACCEPT : CERT_VERIFY_REJECT);
   });
-  pinnedSession = telemetrySession;
+  pinnedSession = { session: telemetrySession, collector };
   return telemetrySession;
+}
+
+/**
+ * A fetch through the pinned telemetry session, for other requests to the
+ * collector host (the announcement feed). A pin failure rejects like any
+ * network error.
+ * @param collector - The telemetry collector: same host and pins.
+ * @returns A fetch that trusts only the pinned key on the collector host.
+ */
+export function makePinnedFetch(collector: PinnedCollector): typeof fetch {
+  return async (input, init) => {
+    await app.whenReady();
+    const url = input instanceof URL ? input.href : input;
+    return getPinnedSession(collector).fetch(url, init);
+  };
 }
 
 function makePinnedTransport(
