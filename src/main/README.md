@@ -17,4 +17,5 @@ Electron main process (Node context). One folder per domain; there is no `servic
 | `announcements/` | Fetching, verifying and filtering the signed announcement feed (Cointmu-ORG/CointMU-Bot#22), dismissed ids        | The IPC handlers (`ipc/announcementIpc.ts`), the banner (renderer)       |
 | `diagnostics/`   | Logging, error reporting, telemetry consent and transport, sanitizing                                             | Anything that changes app behaviour; diagnostics only observe            |
 | `ipc/`           | `ipcMain` handlers per domain, validating input at the boundary (a few small domains register their own)          | Business logic; handlers call into the domain folders above              |
+| `devnet/`        | Dev-only devnet mode: env config, startup chain check, the read-only beacon API client                            | Beacon IPC handlers (`ipc/beaconIpc.ts`), RPC routing (`geth/rpc/`)      |
 | `security/`      | Allowlists and policies: renderer/extension RPC methods, bridge origins                                           | Code that performs the guarded action                                    |

@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const electronApp = vi.hoisted(() => ({ isPackaged: false, appPath: "" }));
+const electronApp = vi.hoisted(() => ({
+  isPackaged: false,
+  appPath: "",
+  setPath: vi.fn(),
+  exit: vi.fn(),
+  showErrorBox: vi.fn(),
+}));
+const USER_DATA = "/home/someone/.config/CointMU";
 
 vi.mock("electron", () => ({
   app: {
@@ -11,7 +18,11 @@ vi.mock("electron", () => ({
       return electronApp.isPackaged;
     },
     getAppPath: () => electronApp.appPath,
+    getPath: () => USER_DATA,
+    setPath: electronApp.setPath,
+    exit: electronApp.exit,
   },
+  dialog: { showErrorBox: electronApp.showErrorBox },
 }));
 vi.mock("../diagnostics/logging", () => ({ initLogging: vi.fn() }));
 vi.mock("../diagnostics/errorReporting", () => ({
@@ -64,5 +75,65 @@ describe("bootstrap .env loading", () => {
     rmSync(join(electronApp.appPath, ".env"));
 
     await expect(runBootstrap()).resolves.toBeUndefined();
+  });
+});
+
+describe("bootstrap devnet mode", () => {
+  const RPC = "http://10.0.0.7:8586";
+  const BEACON = "http://10.0.0.7:8587";
+
+  async function activeDevnet(): Promise<unknown> {
+    const { getDevnetConfig } = await import("../devnet/devnetConfig");
+    return getDevnetConfig();
+  }
+
+  beforeEach(() => {
+    electronApp.appPath = mkdtempSync(join(tmpdir(), "cointmu-env-"));
+    vi.stubEnv("MAIN_VITE_DEVNET", "1");
+    vi.stubEnv("MAIN_VITE_DEVNET_RPC", RPC);
+    vi.stubEnv("MAIN_VITE_DEVNET_BEACON", BEACON);
+  });
+
+  afterEach(() => {
+    rmSync(electronApp.appPath, { recursive: true, force: true });
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+  });
+
+  it("ignores the devnet env in a packaged build", async () => {
+    electronApp.isPackaged = true;
+
+    await runBootstrap();
+
+    expect(await activeDevnet()).toBeNull();
+    expect(electronApp.setPath).not.toHaveBeenCalled();
+    expect(electronApp.exit).not.toHaveBeenCalled();
+  });
+
+  it("uses the env endpoints and a -devnet profile in a dev run", async () => {
+    electronApp.isPackaged = false;
+
+    await runBootstrap();
+
+    expect(await activeDevnet()).toEqual({ rpcUrl: RPC, beaconUrl: BEACON });
+    expect(electronApp.setPath).toHaveBeenCalledWith(
+      "userData",
+      `${USER_DATA}-devnet`,
+    );
+  });
+
+  it("refuses to start when an endpoint is missing", async () => {
+    electronApp.isPackaged = false;
+    vi.stubEnv("MAIN_VITE_DEVNET_RPC", "");
+
+    await runBootstrap();
+
+    expect(electronApp.showErrorBox).toHaveBeenCalledWith(
+      "CointMU devnet mode",
+      "MAIN_VITE_DEVNET_RPC is not set",
+    );
+    expect(electronApp.exit).toHaveBeenCalledWith(1);
+    expect(await activeDevnet()).toBeNull();
+    expect(electronApp.setPath).not.toHaveBeenCalled();
   });
 });

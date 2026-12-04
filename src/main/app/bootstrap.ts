@@ -1,8 +1,32 @@
-import { app } from "electron";
+import { app, dialog } from "electron";
 import { existsSync } from "node:fs";
 import { join } from "path";
 import { initLogging } from "../diagnostics/logging";
 import { initErrorReporting } from "../diagnostics/errorReporting";
+import {
+  DEVNET_USER_DATA_SUFFIX,
+  DevnetConfigError,
+  resolveDevnetConfig,
+  setDevnetConfig,
+} from "../devnet/devnetConfig";
+
+// Before logging and the store touch userData: a devnet session keeps its
+// logs, keystores, settings and caches in a separate "-devnet" profile.
+try {
+  const devnet = resolveDevnetConfig(app.isPackaged, {
+    MAIN_VITE_DEVNET: import.meta.env.MAIN_VITE_DEVNET,
+    MAIN_VITE_DEVNET_RPC: import.meta.env.MAIN_VITE_DEVNET_RPC,
+    MAIN_VITE_DEVNET_BEACON: import.meta.env.MAIN_VITE_DEVNET_BEACON,
+  });
+  if (devnet !== null) {
+    app.setPath("userData", app.getPath("userData") + DEVNET_USER_DATA_SUFFIX);
+  }
+  setDevnetConfig(devnet);
+} catch (err) {
+  if (!(err instanceof DevnetConfigError)) throw err;
+  dialog.showErrorBox("CointMU devnet mode", err.message);
+  app.exit(1);
+}
 
 // index.ts imports this first. Modules such as geth/process/ports read
 // process.env or log at load time, and imports evaluate before the importing

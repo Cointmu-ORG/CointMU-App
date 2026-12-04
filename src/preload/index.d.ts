@@ -32,6 +32,7 @@ import type {
   WalletActivity,
 } from "../bridge/types";
 import type { PosSchedule } from "../bridge/pos-schedule";
+import type { BeaconApi } from "../bridge/beacon";
 
 interface UpdaterProgress {
   percent: number;
@@ -87,6 +88,7 @@ interface CointmuAPI {
     set: (key: string, dataUrl: string) => Promise<void>;
     reset: (key: string) => Promise<void>;
   };
+  beacon: BeaconApi;
   announcements: {
     /** Verified announcements for this app and version, live now, not dismissed. */
     list: () => Promise<Announcement[]>;
@@ -294,6 +296,8 @@ declare global {
       os: string;
       nodeVersion: string;
       getUptime: () => number;
+      /** 19129 in a dev-only devnet session, else null. */
+      devnetChainId: number | null;
     };
   }
 }

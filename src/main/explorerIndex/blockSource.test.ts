@@ -76,10 +76,9 @@ describe("createHttpBlockSource", () => {
       true,
     );
 
-    const blocks = await createHttpBlockSource(() => port).blocks(
-      [7, 8, 9],
-      new AbortController().signal,
-    );
+    const blocks = await createHttpBlockSource(
+      `http://127.0.0.1:${port}`,
+    ).blocks([7, 8, 9], new AbortController().signal);
 
     expect(blocks.map((block) => block.number)).toEqual([7, 8, 9]);
   });
@@ -96,7 +95,7 @@ describe("createHttpBlockSource", () => {
     );
 
     await expect(
-      createHttpBlockSource(() => port).blocks(
+      createHttpBlockSource(`http://127.0.0.1:${port}`).blocks(
         [42, 42],
         new AbortController().signal,
       ),

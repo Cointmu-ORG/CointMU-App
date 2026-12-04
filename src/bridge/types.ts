@@ -61,6 +61,8 @@ export interface AppInfo {
   readonly build: string;
   /** Epoch ms when the main process started; the base for the app uptime. */
   readonly startedAtMs: number;
+  /** The devnet chain id in a dev-only devnet session, else null. */
+  readonly devnetChainId: number | null;
 }
 
 /**

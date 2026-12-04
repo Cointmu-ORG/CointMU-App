@@ -13,6 +13,10 @@
     "settings": "設定",
     "lockWallet": "ウォレットをロック"
   },
+  "devnet": {
+    "marker": "DEVNET {{chainId}}",
+    "hint": "テスト用の開発ネットワークです。CointMU メインネットではなく、ここのコインに価値はありません。"
+  },
   "logs": {
     "openFolder": "ログフォルダを開く",
     "copyRecent": "最近のログをコピー",

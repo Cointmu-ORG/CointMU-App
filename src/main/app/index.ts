@@ -44,6 +44,15 @@ import {
 } from "../geth/process/orphanedGeth";
 import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
 import { MiningController } from "../mining/miningController";
+import { registerMiningOffHandlers } from "../mining/miningOffHandlers";
+import { getDevnetConfig } from "../devnet/devnetConfig";
+import { createBeaconClient } from "../devnet/beaconClient";
+import {
+  confirmDevnetChainOrExit,
+  DEVNET_STARTUP_STEPS,
+} from "../devnet/devnetSession";
+import { registerBeaconHandlers } from "../ipc/beaconIpc";
+import { registerActivityHandlers } from "../ipc/activityIpc";
 import { registerWindowHandlers } from "../ipc/windowIpc";
 import { registerSettingsHandlers } from "../ipc/settingsIpc";
 import { registerBootnodeHandlers } from "../ipc/bootnodeIpc";
@@ -103,6 +112,8 @@ app.whenReady().then(async () => {
   });
 
   startSession();
+  const devnet = getDevnetConfig();
+  if (devnet !== null && !(await confirmDevnetChainOrExit())) return;
 
   registerNodeStatusHandlers();
 
@@ -132,6 +143,10 @@ app.whenReady().then(async () => {
   });
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
+  registerActivityHandlers(getRpcPort);
+  if (devnet !== null) {
+    registerBeaconHandlers(createBeaconClient(devnet.beaconUrl));
+  }
 
   await resolveGethPorts();
 
@@ -139,7 +154,10 @@ app.whenReady().then(async () => {
 
   attachNodeRecovery(createNodeRecovery(store));
 
-  const miningController = new MiningController(getRpcPort(), store);
+  // Devnet mode runs no miner: the chain is PoS and the node is remote.
+  const miningController =
+    devnet === null ? new MiningController(getRpcPort(), store) : null;
+  if (miningController === null) registerMiningOffHandlers();
   registerRendererRpcHandler(getRpcPort);
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
@@ -147,8 +165,12 @@ app.whenReady().then(async () => {
   applyStoredZoom(store, win);
   showGethStopWait(win);
   initUpdater(win, store);
-  miningController.setWindow(win);
-  registerShellHandlers(setupTray(store, win, miningController));
+  miningController?.setWindow(win);
+  registerShellHandlers(
+    miningController === null
+      ? Promise.resolve(false)
+      : setupTray(store, win, miningController),
+  );
   setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
@@ -168,24 +190,28 @@ app.whenReady().then(async () => {
   // a geth still repairing, and the window shows that wait (#158). Restarts,
   // moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
-    await runNodeStartup({
-      stopOrphan: () =>
-        stopOrphanedGeth(
-          resolveDataRoot(),
-          GETH_GRACEFUL_TIMEOUT_MS,
-          supervisorFor(resolveGethBinaryPath()),
-        ),
-      initGenesis: () => initGethIfNeeded(resolveDataDir()),
-      prepareIpc: () => prepareGethIpcEndpoint(store),
-      spawn: async () => {
-        watchGethPriority(store, () => restartNodeByUser(store));
-        await spawnGethProcess(store);
-      },
-    });
+    await runNodeStartup(
+      devnet !== null
+        ? DEVNET_STARTUP_STEPS
+        : {
+            stopOrphan: () =>
+              stopOrphanedGeth(
+                resolveDataRoot(),
+                GETH_GRACEFUL_TIMEOUT_MS,
+                supervisorFor(resolveGethBinaryPath()),
+              ),
+            initGenesis: () => initGethIfNeeded(resolveDataDir()),
+            prepareIpc: () => prepareGethIpcEndpoint(store),
+            spawn: async () => {
+              watchGethPriority(store, () => restartNodeByUser(store));
+              await spawnGethProcess(store);
+            },
+          },
+    );
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);
     // Only now: before the spawn its node polls would fail and log for minutes.
-    miningController.beginAutoStart();
+    miningController?.beginAutoStart();
   }
 
   void startTokenScan(store);

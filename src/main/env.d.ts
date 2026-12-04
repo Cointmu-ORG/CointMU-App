@@ -13,4 +13,10 @@ interface ImportMetaEnv {
   readonly MAIN_VITE_ANNOUNCE_FEED_URL?: string;
   /** Address whose EIP-191 signature the feed must carry. */
   readonly MAIN_VITE_ANNOUNCE_SIGNER?: string;
+  /** "1" in an unpackaged run only: use the PoS devnet, see devnet/devnetConfig.ts. */
+  readonly MAIN_VITE_DEVNET?: string;
+  /** Devnet execution RPC origin; read only when MAIN_VITE_DEVNET is on. */
+  readonly MAIN_VITE_DEVNET_RPC?: string;
+  /** Devnet beacon API origin; read only when MAIN_VITE_DEVNET is on. */
+  readonly MAIN_VITE_DEVNET_BEACON?: string;
 }

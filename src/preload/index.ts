@@ -3,6 +3,7 @@ import "electron-log/preload";
 import { contextBridge, ipcRenderer } from "electron";
 import {
   ANNOUNCEMENT_CHANNELS,
+  BEACON_CHANNELS,
   POS_SCHEDULE_CHANNELS,
   ASSET_LOGO_CHANNELS,
   BOOTNODE_CHANNELS,
@@ -18,6 +19,7 @@ import {
   TOKEN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { PosSchedule } from "../bridge/pos-schedule";
+import type { BeaconApi } from "../bridge/beacon";
 import type {
   Announcement,
   AppInfo,
@@ -76,6 +78,28 @@ const systemInfo = {
   // App uptime from the main process start. process.uptime() has a bogus base
   // in a sandboxed preload.
   getUptime: () => (Date.now() - appInfo.startedAtMs) / MS_PER_SECOND,
+  // Set only in a dev-only devnet session; the renderer shows a marker.
+  devnetChainId: appInfo.devnetChainId,
+};
+
+const beacon: BeaconApi = {
+  slotDurationMs: () => ipcRenderer.invoke(BEACON_CHANNELS.SLOT_DURATION_MS),
+  validators: (stateId, ids) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.VALIDATORS, stateId, ids),
+  validatorBalances: (stateId, ids) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.VALIDATOR_BALANCES, stateId, ids),
+  liveness: (epoch, indices) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.LIVENESS, epoch, indices),
+  attestationRewards: (epoch, ids) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.ATTESTATION_REWARDS, epoch, ids),
+  syncCommitteeRewards: (blockId, ids) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.SYNC_COMMITTEE_REWARDS, blockId, ids),
+  attesterDuties: (epoch, indices) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.ATTESTER_DUTIES, epoch, indices),
+  syncDuties: (epoch, indices) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.SYNC_DUTIES, epoch, indices),
+  proposerDuties: (epoch) =>
+    ipcRenderer.invoke(BEACON_CHANNELS.PROPOSER_DUTIES, epoch),
 };
 
 /**
@@ -161,6 +185,7 @@ const api = {
       return () => ipcRenderer.removeListener(TOKEN_CHANNELS.CHANGED, handler);
     },
   },
+  beacon,
   announcements: {
     list: (): Promise<Announcement[]> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.LIST),

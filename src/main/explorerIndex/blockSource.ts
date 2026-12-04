@@ -81,7 +81,7 @@ export function parseBlock(raw: unknown, expected: number): IndexedBlock {
  * @throws {BlockSourceError} On a transport failure, a timeout or any error entry.
  */
 async function postBatch(
-  port: number,
+  rpcUrl: string,
   requests: readonly RpcRequest[],
   signal: AbortSignal,
 ): Promise<unknown[]> {
@@ -92,7 +92,7 @@ async function postBatch(
   }));
   let replies: unknown;
   try {
-    const response = await fetch(`http://127.0.0.1:${port}`, {
+    const response = await fetch(rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -123,16 +123,16 @@ async function postBatch(
 }
 
 /**
- * Reads blocks from the local geth over HTTP JSON-RPC batches, so a 100-block
+ * Reads blocks from the node over HTTP JSON-RPC batches, so a 100-block
  * step is one request. Every call has a timeout.
- * @param getPort - Returns the current geth HTTP port.
+ * @param rpcUrl - The node JSON-RPC URL (nodeHttpUrl).
  * @returns The block source.
  */
-export function createHttpBlockSource(getPort: () => number): BlockSource {
+export function createHttpBlockSource(rpcUrl: string): BlockSource {
   return {
     async chainHead(signal) {
       const [head, genesis, syncing] = await postBatch(
-        getPort(),
+        rpcUrl,
         [
           { method: "eth_blockNumber", params: [] },
           { method: "eth_getBlockByNumber", params: [GENESIS_TAG, false] },
@@ -148,7 +148,7 @@ export function createHttpBlockSource(getPort: () => number): BlockSource {
     },
     async blocks(numbers, signal) {
       const results = await postBatch(
-        getPort(),
+        rpcUrl,
         numbers.map((n) => ({
           method: "eth_getBlockByNumber",
           params: [toQuantity(n), false],

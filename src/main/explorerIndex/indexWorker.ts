@@ -24,11 +24,8 @@ for (const level of ["log", "warn", "error"] as const satisfies LogLevel[]) {
     post({ type: "log", level, message: format(...args) });
 }
 
-const { dir, rpcPort, rebuildReason } = workerData as IndexWorkerData;
-const indexer = new BlockIndexer(
-  dir,
-  createHttpBlockSource(() => rpcPort),
-);
+const { dir, rpcUrl, rebuildReason } = workerData as IndexWorkerData;
+const indexer = new BlockIndexer(dir, createHttpBlockSource(rpcUrl));
 if (rebuildReason !== null) indexer.requestRebuild(rebuildReason);
 indexer.start();
 
