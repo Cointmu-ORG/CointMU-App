@@ -17,6 +17,20 @@ function fakeClient(): BeaconClient {
   const answer = vi.fn(async () => []);
   return {
     slotDurationMs: vi.fn(async () => 6000),
+    chainSpec: vi.fn(async () => ({
+      slotDurationMs: 6000,
+      slotsPerEpoch: 32,
+      ejectionBalanceGwei: "16000000000",
+    })),
+    chainHead: vi.fn(async () => ({
+      headSlot: 1,
+      finalizedEpoch: 0,
+      justifiedEpoch: 0,
+      isSyncing: false,
+      isOptimistic: false,
+      isElOffline: false,
+      syncDistance: 0,
+    })),
     validators: answer,
     validatorBalances: answer,
     liveness: answer,

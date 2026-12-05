@@ -10,6 +10,7 @@ import {
   Zap,
   Grid,
   Cpu,
+  Layers,
   Wallet,
   Search,
   Settings,
@@ -21,6 +22,7 @@ import { PrivateAmount } from "@/shared/ui";
 import { useAppearanceStore } from "@/features/settings";
 import { navIconClass } from "../config/nav-icon-colors";
 import { readDevnetChainId } from "./devnet-marker.component";
+import { STAKING_VIEW, stakeOrMineView } from "../config/workspace-nav";
 
 interface SidebarProps {
   accounts: DerivedAccount[];
@@ -56,6 +58,7 @@ export function Sidebar({
   const { t } = useTranslation(["common", "mining"]);
   const peerHint = peerCount === 0 && peerHintKey ? t(peerHintKey) : null;
   const devnetChainId = readDevnetChainId();
+  const primaryView = stakeOrMineView(devnetChainId);
 
   const activeAccount =
     accounts.find((a) => a.address === activeWalletAddress) || accounts[0];
@@ -150,19 +153,37 @@ export function Sidebar({
           {t("sidebar.dashboard")}
         </button>
 
-        <button
-          onClick={() => setActiveView("miner")}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left ${
-            activeView === "miner"
-              ? "bg-accent text-white shadow-sm shadow-accent/20"
-              : "text-slate-600 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-800 hover:text-slate-800 dark:hover:text-gray-100"
-          }`}
-        >
-          <Cpu width={18} height={18} className={iconClass("miner")} />
-          {t("sidebar.mining")}
-          <MiningSwitchMarker />
-          <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500" />
-        </button>
+        {primaryView === STAKING_VIEW ? (
+          <button
+            onClick={() => setActiveView(STAKING_VIEW)}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left ${
+              activeView === STAKING_VIEW
+                ? "bg-accent text-white shadow-sm shadow-accent/20"
+                : "text-slate-600 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-800 hover:text-slate-800 dark:hover:text-gray-100"
+            }`}
+          >
+            <Layers
+              width={18}
+              height={18}
+              className={iconClass(STAKING_VIEW)}
+            />
+            {t("sidebar.staking")}
+          </button>
+        ) : (
+          <button
+            onClick={() => setActiveView("miner")}
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left ${
+              activeView === "miner"
+                ? "bg-accent text-white shadow-sm shadow-accent/20"
+                : "text-slate-600 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-800 hover:text-slate-800 dark:hover:text-gray-100"
+            }`}
+          >
+            <Cpu width={18} height={18} className={iconClass("miner")} />
+            {t("sidebar.mining")}
+            <MiningSwitchMarker />
+            <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          </button>
+        )}
 
         <button
           onClick={() => setActiveView("wallet")}

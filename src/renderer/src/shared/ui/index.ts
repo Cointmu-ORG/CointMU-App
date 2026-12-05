@@ -33,3 +33,8 @@ export {
   SettingsDialog,
   DIALOG_BUTTON_CLASS,
 } from "./settings-dialog.component";
+export { Notice } from "./notice.component";
+export type { NoticeTone } from "./notice.component";
+export { DotPill } from "./dot-pill.component";
+export type { DotPillTone } from "./dot-pill.component";
+export { TbaChip } from "./tba-chip.component";

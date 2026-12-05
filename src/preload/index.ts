@@ -84,6 +84,8 @@ const systemInfo = {
 
 const beacon: BeaconApi = {
   slotDurationMs: () => ipcRenderer.invoke(BEACON_CHANNELS.SLOT_DURATION_MS),
+  chainSpec: () => ipcRenderer.invoke(BEACON_CHANNELS.CHAIN_SPEC),
+  chainHead: () => ipcRenderer.invoke(BEACON_CHANNELS.CHAIN_HEAD),
   validators: (stateId, ids) =>
     ipcRenderer.invoke(BEACON_CHANNELS.VALIDATORS, stateId, ids),
   validatorBalances: (stateId, ids) =>

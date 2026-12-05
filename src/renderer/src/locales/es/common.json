@@ -7,6 +7,7 @@
     "workspace": "Espacio de Trabajo",
     "dashboard": "Panel",
     "mining": "Minería",
+    "staking": "Staking",
     "wallet": "Billetera",
     "explorer": "Explorador",
     "system": "Sistema",
@@ -133,5 +134,6 @@
     "title": "El nodo está reparando sus datos y espera hasta poder detenerse con seguridad…",
     "body": "No fuerces el cierre de la aplicación: detener el nodo ahora haría retroceder la cadena.",
     "elapsed": "Esperando {{elapsed}} (máx. {{max}})"
-  }
+  },
+  "toBeAnnounced": "Por anunciar"
 }

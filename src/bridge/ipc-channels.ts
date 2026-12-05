@@ -91,6 +91,8 @@ export const ANNOUNCEMENT_CHANNELS = {
 /** Read-only beacon API queries; registered in devnet mode only. */
 export const BEACON_CHANNELS = {
   SLOT_DURATION_MS: "beacon:slot-duration-ms",
+  CHAIN_SPEC: "beacon:chain-spec",
+  CHAIN_HEAD: "beacon:chain-head",
   VALIDATORS: "beacon:validators",
   VALIDATOR_BALANCES: "beacon:validator-balances",
   LIVENESS: "beacon:liveness",

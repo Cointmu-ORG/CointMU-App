@@ -25,6 +25,9 @@ import {
   AppHeader,
   UpdateAvailableBanner,
   UpdateReadyBanner,
+  STAKING_VIEW,
+  readDevnetChainId,
+  routableView,
 } from "@/widgets/layout";
 import { PairingApprovalModal } from "@/features/dapp";
 import { ToastViewport } from "@/features/notifications";
@@ -37,6 +40,9 @@ import { AnnouncementBanner } from "@/features/announcements";
 const Miner = lazy(() =>
   import("@/pages/mining").then((m) => ({ default: m.MiningPage })),
 );
+const Staking = lazy(() =>
+  import("@/pages/staking").then((m) => ({ default: m.StakingPage })),
+);
 const Explorer = lazy(() =>
   import("@/pages/explorer").then((m) => ({ default: m.ExplorerPage })),
 );
@@ -46,6 +52,7 @@ const Settings = lazy(() =>
 
 const NAV_ITEM_DASHBOARD = "dashboard";
 const NAV_ITEM_MINER = "miner";
+const NAV_ITEM_STAKING = STAKING_VIEW;
 const NAV_ITEM_WALLET = "wallet";
 const NAV_ITEM_EXPLORER = "explorer";
 const NAV_ITEM_SETTINGS = "settings";
@@ -54,6 +61,7 @@ const GLOBAL_POLL_INTERVAL_MS = 3_000;
 type ActiveView =
   | typeof NAV_ITEM_DASHBOARD
   | typeof NAV_ITEM_MINER
+  | typeof NAV_ITEM_STAKING
   | typeof NAV_ITEM_WALLET
   | typeof NAV_ITEM_EXPLORER
   | typeof NAV_ITEM_SETTINGS;
@@ -160,6 +168,9 @@ function App(): JSX.Element {
 
   useAutoLock(handleLogout, activeWalletAddress !== null);
 
+  // Staking exists only in devnet mode; elsewhere this resolves to Mining.
+  const shownView = routableView(activeView, readDevnetChainId());
+
   if (isLoadingWallet) {
     return (
       <div className="flex items-center justify-center h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
@@ -212,7 +223,7 @@ function App(): JSX.Element {
         <Sidebar
           accounts={accounts}
           activeWalletAddress={activeWalletAddress}
-          activeView={activeView}
+          activeView={shownView}
           setActiveView={(view) => handleNavigate(view as ActiveView)}
           onLogout={handleLogout}
           updateStatus={updater.status}
@@ -226,21 +237,24 @@ function App(): JSX.Element {
               </div>
             }
           >
-            {activeView === NAV_ITEM_DASHBOARD && (
+            {shownView === NAV_ITEM_DASHBOARD && (
               <DashboardPage
                 activeWalletAddress={activeWalletAddress}
                 accounts={accounts}
                 onNavigate={handleNavigate}
               />
             )}
-            {activeView === NAV_ITEM_MINER && (
+            {shownView === NAV_ITEM_MINER && (
               <Miner
                 activeWalletAddress={activeWalletAddress}
                 accounts={accounts}
                 onNavigate={handleNavigate}
               />
             )}
-            {activeView === NAV_ITEM_WALLET && (
+            {shownView === NAV_ITEM_STAKING && (
+              <Staking activeWalletAddress={activeWalletAddress} />
+            )}
+            {shownView === NAV_ITEM_WALLET && (
               <Wallet
                 accounts={accounts}
                 setAccounts={setAccounts}
@@ -249,13 +263,13 @@ function App(): JSX.Element {
                 onNavigate={handleNavigate}
               />
             )}
-            {activeView === NAV_ITEM_EXPLORER && (
+            {shownView === NAV_ITEM_EXPLORER && (
               <Explorer
                 activeWalletAddress={activeWalletAddress}
                 accounts={accounts}
               />
             )}
-            {activeView === NAV_ITEM_SETTINGS && (
+            {shownView === NAV_ITEM_SETTINGS && (
               <Settings initialCategory={settingsTab as any} />
             )}
           </Suspense>

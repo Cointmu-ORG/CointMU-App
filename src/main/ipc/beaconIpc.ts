@@ -61,6 +61,8 @@ export function beaconHandlers(
 ): Record<BeaconChannel, BeaconHandler> {
   return {
     [BEACON_CHANNELS.SLOT_DURATION_MS]: () => client.slotDurationMs(),
+    [BEACON_CHANNELS.CHAIN_SPEC]: () => client.chainSpec(),
+    [BEACON_CHANNELS.CHAIN_HEAD]: () => client.chainHead(),
     [BEACON_CHANNELS.VALIDATORS]: async (stateId, ids) =>
       client.validators(parseStateId(stateId), parseValidatorIds(ids)),
     [BEACON_CHANNELS.VALIDATOR_BALANCES]: async (stateId, ids) =>

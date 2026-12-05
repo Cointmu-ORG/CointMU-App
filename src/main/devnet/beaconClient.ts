@@ -9,10 +9,22 @@ import type {
   BeaconValidator,
 } from "../../bridge/beacon";
 import { isRecord, matchesShape, type Shape } from "./beaconShape";
+import { BeaconError, slotDurationFromSpec } from "./beaconErrors";
+import {
+  FINALITY,
+  FINALITY_PATH,
+  HEADER,
+  HEADER_PATH,
+  SYNCING,
+  SYNCING_PATH,
+  chainHeadFrom,
+  chainSpecFrom,
+  type ChainHeadParts,
+} from "./beaconChain";
+
+export { BeaconError, slotDurationFromSpec } from "./beaconErrors";
 
 export const BEACON_TIMEOUT_MS = 10_000;
-const MS_PER_SECOND = 1000;
-const POSITIVE_INTEGER = /^[1-9][0-9]*$/;
 const SPEC_PATH = "/eth/v1/config/spec";
 
 const REWARD_PARTS = {
@@ -30,6 +42,7 @@ const VALIDATOR: Shape = {
     slashed: "boolean",
     activation_epoch: "string",
     exit_epoch: "string",
+    withdrawal_credentials: "string",
   },
 };
 const BALANCE: Shape = { index: "string", balance: "string" };
@@ -58,11 +71,6 @@ const PROPOSER_DUTY: Shape = {
   validator_index: "string",
   slot: "string",
 };
-
-/** The beacon node was unreachable, timed out, failed, or answered an unexpected shape. */
-export class BeaconError extends Error {
-  override name = "BeaconError";
-}
 
 type FetchFn = typeof fetch;
 
@@ -118,22 +126,6 @@ async function readData<T>(
 }
 
 /**
- * Reads the slot length from the chain spec: SLOT_DURATION_MS where the node
- * has it, else SECONDS_PER_SLOT. Never a hardcoded 12 s.
- * @param spec - The `data` of /eth/v1/config/spec.
- * @returns The slot length in milliseconds.
- * @throws {BeaconError} When neither value is a positive integer.
- */
-export function slotDurationFromSpec(spec: Record<string, unknown>): number {
-  const { SLOT_DURATION_MS: ms, SECONDS_PER_SLOT: seconds } = spec;
-  if (typeof ms === "string" && POSITIVE_INTEGER.test(ms)) return Number(ms);
-  if (typeof seconds === "string" && POSITIVE_INTEGER.test(seconds)) {
-    return Number(seconds) * MS_PER_SECOND;
-  }
-  throw new BeaconError("beacon spec has no slot length");
-}
-
-/**
  * Read-only beacon API client for devnet mode. Callers pass path parameters
  * already checked (beaconIpc.ts); every request has BEACON_TIMEOUT_MS.
  * @param baseUrl - The beacon origin from MAIN_VITE_DEVNET_BEACON.
@@ -150,6 +142,21 @@ export function createBeaconClient(baseUrl: string, fetchFn: FetchFn = fetch) {
       slotDurationFromSpec(
         await read<Record<string, unknown>>({ path: SPEC_PATH, shape: {} }),
       ),
+    chainSpec: async () =>
+      chainSpecFrom(
+        await read<Record<string, unknown>>({ path: SPEC_PATH, shape: {} }),
+      ),
+    chainHead: async () => {
+      const [header, finality, syncing] = await Promise.all([
+        read<ChainHeadParts["header"]>({ path: HEADER_PATH, shape: HEADER }),
+        read<ChainHeadParts["finality"]>({
+          path: FINALITY_PATH,
+          shape: FINALITY,
+        }),
+        read<ChainHeadParts["syncing"]>({ path: SYNCING_PATH, shape: SYNCING }),
+      ]);
+      return chainHeadFrom({ header, finality, syncing });
+    },
     validators: (stateId: string, ids: readonly string[]) =>
       read<BeaconValidator[]>({
         path: states(stateId, "validators"),
