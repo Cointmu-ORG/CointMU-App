@@ -5,9 +5,8 @@ const MS_PER_MINUTE = 60_000;
 /**
  * Tracks user activity (mouse, keyboard, touch, scroll) and automatically
  * triggers the provided onLock callback after the idle minutes chosen in
- * Settings → Security (security.autoLockMinutes), also while the node mines:
- * mining needs only the coinbase address, never the wallet's keys, and keeps
- * running after the lock. The timer never runs when the choice is Never (0).
+ * Settings → Security (security.autoLockMinutes). The timer never runs when
+ * the choice is Never (0).
  * @param {() => void} onLock - The callback to execute when the session expires.
  * @param {boolean} isActive - Whether the auto-lock tracker should be currently running (e.g., wallet is unlocked).
  */

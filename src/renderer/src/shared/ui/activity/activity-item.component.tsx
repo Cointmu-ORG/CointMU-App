@@ -1,10 +1,10 @@
 import { type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ActivityKind } from "@bridge/types";
-import { ContractIcon, MiningIcon, ReceiveIcon, SendIcon } from "../icons";
+import { ContractIcon, ReceiveIcon, SendIcon } from "../icons";
 import { PrivateAmount } from "../private-amount.component";
 
-export type ActivityType = "mining" | "send" | "receive" | "contract";
+export type ActivityType = "send" | "receive" | "contract";
 
 export interface ActivityData {
   id: string;
@@ -33,7 +33,7 @@ interface ActivityItemProps {
 
 /**
  * A reusable transaction list item that renders specific visual states
- * (mining, sent, received, contract call) according to the design specifications.
+ * (sent, received, contract call) according to the design specifications.
  * @param props - Activity data representing the transaction.
  * @returns The rendered list item.
  */
@@ -46,13 +46,6 @@ function ActivityItem({ activity, assetIcon }: ActivityItemProps): JSX.Element {
   let displayAmount: string;
 
   switch (activity.type) {
-    case "mining":
-      bgClass =
-        "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-500";
-      amountClass = "text-emerald-500";
-      displayAmount = `+${activity.amount}`;
-      Icon = <MiningIcon />;
-      break;
     case "send":
       bgClass = "bg-orange-100 dark:bg-orange-900/30 text-orange-500";
       amountClass = "text-slate-800 dark:text-gray-100";

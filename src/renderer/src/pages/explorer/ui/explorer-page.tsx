@@ -344,7 +344,7 @@ function ExplorerPage({
                 <Insights insights={insights} />
                 <ChainTimeline
                   blocks={insights?.blocks || []}
-                  coinbase={activeWalletAddress || insights?.coinbase || ""}
+                  coinbase={activeWalletAddress || ""}
                   isOnline={insights?.isOnline ?? false}
                   onBlockClick={handleBlockSelect}
                 />

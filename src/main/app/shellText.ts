@@ -5,26 +5,18 @@ const MAX_TEXT_LENGTH = 400;
 /** English, used until the renderer sends the user's language. */
 const DEFAULT_SHELL_TEXT: ShellText = {
   trayOpen: "Open CointMU",
-  trayStartMining: "Start mining",
-  trayStopMining: "Stop mining",
   trayQuit: "Quit",
   traySyncing: "Syncing {{percent}}%",
   traySynced: "Synced",
   trayOffline: "Node offline",
-  trayMining: "Mining",
-  trayNotMining: "Not mining",
   trayPeers: "Peers: {{count}}",
   quitConfirmTitle: "Quit CointMU",
-  quitConfirmMessage: "Quit while the node is mining or syncing?",
+  quitConfirmMessage: "Quit while the node is syncing?",
   quitConfirmDetail:
-    "Mining and syncing stop until you open CointMU again. The node shuts down cleanly first.",
+    "Syncing stops until you open CointMU again. The node shuts down cleanly first.",
   quitConfirmQuit: "Quit",
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
-  autoStartTitle: "Mining starts in {{seconds}} seconds",
-  autoStartBody:
-    "Start mining at launch is on. Open CointMU to cancel it for this session.",
-  autoStartCancel: "Cancel",
   trayStopWaiting: "Node is repairing data; waiting to stop safely",
 };
 

@@ -208,7 +208,6 @@ export const IpcErrorCode = {
   WALLET_CORRUPT: "WALLET_CORRUPT",
   WALLET_UNSUPPORTED_FORMAT: "WALLET_UNSUPPORTED_FORMAT",
   WALLET_INCORRECT_PASSWORD: "WALLET_INCORRECT_PASSWORD",
-  MINING_NO_REWARD_ADDRESS: "MINING_NO_REWARD_ADDRESS",
   ASSET_LOGO_LIMIT_REACHED: "ASSET_LOGO_LIMIT_REACHED",
   /** The launch-time node startup still runs (nodeStartup.ts). */
   NODE_STARTING: "NODE_STARTING",
@@ -216,48 +215,12 @@ export const IpcErrorCode = {
 
 export type IpcErrorCode = (typeof IpcErrorCode)[keyof typeof IpcErrorCode];
 
-/**
- * Payload of the `mining:status-changed` event: what the mining policy
- * decided for mining the user switched on, or STOPPED while it is off.
- */
-export const MiningPowerStatus = {
-  MINING: "MINING",
-  PAUSED_BATTERY: "PAUSED_BATTERY",
-  PAUSED_USER_ACTIVE: "PAUSED_USER_ACTIVE",
-  PAUSED_SCHEDULE: "PAUSED_SCHEDULE",
-  STOPPED: "STOPPED",
-} as const;
-
-export type MiningPowerStatus =
-  (typeof MiningPowerStatus)[keyof typeof MiningPowerStatus];
-
-/** Where "Start mining at launch" is in this session. */
-export const MiningAutoStartPhase = {
-  /** Waiting for the node and the settings to allow mining. */
-  WAITING: "waiting",
-  /** Mining starts at startsAt unless cancelled or a condition is lost. */
-  COUNTDOWN: "countdown",
-  /** Started, cancelled, taken over by the user, or off: not again this session. */
-  DONE: "done",
-} as const;
-
-export type MiningAutoStartPhase =
-  (typeof MiningAutoStartPhase)[keyof typeof MiningAutoStartPhase];
-
-/** Payload of the `mining:auto-start` event. */
-export interface MiningAutoStartState {
-  readonly phase: MiningAutoStartPhase;
-  /** Epoch ms when mining starts; set only while counting down. */
-  readonly startsAt: number | null;
-}
-
 /** What a wallet activity row is; also the raw value of the CSV type column. */
 export const ActivityKind = {
   SEND: "send",
   RECEIVE: "receive",
   CONTRACT_CALL: "contract_call",
   CONTRACT_DEPLOY: "contract_deploy",
-  MINING_REWARD: "mining_reward",
 } as const;
 
 export type ActivityKind = (typeof ActivityKind)[keyof typeof ActivityKind];
@@ -277,7 +240,7 @@ export interface WalletActivity {
   readonly confirmations: number;
   readonly hash?: string;
   readonly from?: string;
-  /** Empty for a contract deployment; the miner for a mining reward. */
+  /** Empty for a contract deployment. */
   readonly to: string;
   /** Set for an ERC-20 transfer; amount is then in this token. */
   readonly token?: { readonly address: string; readonly symbol: string };
@@ -344,15 +307,11 @@ export interface MinerDistributionResult {
  */
 export interface ShellText {
   readonly trayOpen: string;
-  readonly trayStartMining: string;
-  readonly trayStopMining: string;
   readonly trayQuit: string;
   /** `{{percent}}` */
   readonly traySyncing: string;
   readonly traySynced: string;
   readonly trayOffline: string;
-  readonly trayMining: string;
-  readonly trayNotMining: string;
   /** `{{count}}` */
   readonly trayPeers: string;
   readonly quitConfirmTitle: string;
@@ -361,10 +320,6 @@ export interface ShellText {
   readonly quitConfirmQuit: string;
   readonly quitConfirmCancel: string;
   readonly quitConfirmNeverAsk: string;
-  /** `{{seconds}}`; the desktop notification before mining starts at launch. */
-  readonly autoStartTitle: string;
-  readonly autoStartBody: string;
-  readonly autoStartCancel: string;
   /** The tray status while a stop waits for geth (NodeStopWait). */
   readonly trayStopWaiting: string;
 }

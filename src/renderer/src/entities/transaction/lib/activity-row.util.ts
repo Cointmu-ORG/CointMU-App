@@ -12,7 +12,6 @@ const ACTIVITY_TYPES: Record<ActivityKind, ActivityType> = {
   [ActivityKind.RECEIVE]: "receive",
   [ActivityKind.CONTRACT_CALL]: "contract",
   [ActivityKind.CONTRACT_DEPLOY]: "contract",
-  [ActivityKind.MINING_REWARD]: "mining",
 };
 
 const TITLE_KEYS: Record<ActivityKind, string> = {
@@ -20,7 +19,6 @@ const TITLE_KEYS: Record<ActivityKind, string> = {
   [ActivityKind.RECEIVE]: "common:activity.receivedCmu",
   [ActivityKind.CONTRACT_CALL]: "common:activity.contractCall",
   [ActivityKind.CONTRACT_DEPLOY]: "common:activity.contractDeployment",
-  [ActivityKind.MINING_REWARD]: "common:activity.miningReward",
 };
 
 /**
@@ -62,10 +60,6 @@ function describeActivity(
     case ActivityKind.RECEIVE:
       return t("common:activity.from", {
         address: displayAddress(activity.from ?? "", nameOf),
-      });
-    case ActivityKind.MINING_REWARD:
-      return t("common:activity.fromMiningPool", {
-        block: activity.blockNumber,
       });
     default:
       return t("common:activity.to", {

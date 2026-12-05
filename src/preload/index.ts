@@ -43,7 +43,6 @@ import type {
   JsonRpcEnvelope,
   MinerDistributionResult,
   MinerRange,
-  MiningAutoStartState,
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
@@ -273,48 +272,6 @@ const api = {
       };
       ipcRenderer.on("updater:state", handler);
       return () => ipcRenderer.removeListener("updater:state", handler);
-    },
-  },
-  mining: {
-    toggle: (enabled: boolean) => ipcRenderer.invoke("mining:toggle", enabled),
-    setThreads: (cores: number) =>
-      ipcRenderer.invoke("mining:setThreads", cores),
-    setPoolAddress: (address: string) =>
-      ipcRenderer.invoke("mining:setPoolAddress", address),
-    getStats: () => ipcRenderer.invoke("mining:getStats"),
-    getPowerStatus: (): Promise<string> =>
-      ipcRenderer.invoke("mining:getPowerStatus"),
-    getAutoStart: (): Promise<MiningAutoStartState> =>
-      ipcRenderer.invoke("mining:getAutoStart"),
-    cancelAutoStart: (): Promise<void> =>
-      ipcRenderer.invoke("mining:cancelAutoStart"),
-    onAutoStartChanged: (callback: (state: MiningAutoStartState) => void) => {
-      const handler = (_: unknown, state: MiningAutoStartState): void => {
-        callback(state);
-      };
-      ipcRenderer.on("mining:auto-start", handler);
-      return () => ipcRenderer.removeListener("mining:auto-start", handler);
-    },
-    onDagProgress: (callback: (progress: number) => void) => {
-      const handler = (_event: any, value: number): void => {
-        callback(value);
-      };
-      ipcRenderer.on("mining:dagProgress", handler);
-      return () => ipcRenderer.removeListener("mining:dagProgress", handler);
-    },
-    onMiningStatusChanged: (callback: (status: string) => void) => {
-      const handler = (_: any, status: string): void => {
-        callback(status);
-      };
-      ipcRenderer.on("mining:status-changed", handler);
-      return () => ipcRenderer.removeListener("mining:status-changed", handler);
-    },
-    onMiningLog: (callback: (log: unknown) => void) => {
-      const handler = (_event: any, log: unknown): void => {
-        callback(log);
-      };
-      ipcRenderer.on("mining:log-event", handler);
-      return () => ipcRenderer.removeListener("mining:log-event", handler);
     },
   },
   dapp: {

@@ -14,7 +14,6 @@ interface NetworkInsights {
   activeAddresses: number;
   difficulty: number;
   blocks: NetworkInsightBlock[];
-  coinbase: string;
 }
 
 /**

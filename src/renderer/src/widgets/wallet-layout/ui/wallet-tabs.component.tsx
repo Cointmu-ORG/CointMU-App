@@ -97,9 +97,6 @@ function filterActivitiesForAddress(
 ): WalletActivity[] {
   const target = walletAddress.toLowerCase();
   return activities.filter((activity) => {
-    if (activity.kind === ActivityKind.MINING_REWARD) {
-      return activity.to?.toLowerCase() === target;
-    }
     return (
       activity.from?.toLowerCase() === target ||
       activity.to?.toLowerCase() === target

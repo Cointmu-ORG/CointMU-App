@@ -42,12 +42,6 @@ describe("toActivityRow", () => {
         "contractDeployment",
         'hash {"hash":"0xabcdef"}',
       ],
-      [
-        ActivityKind.MINING_REWARD,
-        "mining",
-        "miningReward",
-        'fromMiningPool {"block":42}',
-      ],
     ] as const;
 
     for (const [kind, type, title, subtitle] of cases) {

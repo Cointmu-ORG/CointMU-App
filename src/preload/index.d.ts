@@ -20,7 +20,6 @@ import type {
   JsonRpcEnvelope,
   MinerDistributionResult,
   MinerRange,
-  MiningAutoStartState,
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
@@ -128,7 +127,6 @@ interface CointmuAPI {
         timestamp: number;
         txCount: number;
       }[];
-      coinbase: string;
     }>;
     getGenesisConfig: () => Promise<{
       config?: { chainId?: number };
@@ -176,33 +174,6 @@ interface CointmuAPI {
     /** Opens the newer release's GitHub page (macOS notify-only updates). */
     openReleasePage: () => Promise<void>;
     onStateChange: (callback: (state: UpdaterEvent) => void) => () => void;
-  };
-  mining: {
-    toggle: (enabled: boolean) => Promise<void>;
-    setThreads: (cores: number) => Promise<void>;
-    setPoolAddress: (address: string) => Promise<void>;
-    getStats: () => Promise<{
-      isMining: boolean;
-      hashrate: number;
-      difficulty: number;
-      blockNumber: number;
-    }>;
-    getPowerStatus: () => Promise<string>;
-    getAutoStart: () => Promise<MiningAutoStartState>;
-    cancelAutoStart: () => Promise<void>;
-    onAutoStartChanged: (
-      callback: (state: MiningAutoStartState) => void,
-    ) => () => void;
-    onDagProgress: (callback: (progress: number) => void) => () => void;
-    onMiningStatusChanged: (callback: (status: string) => void) => () => void;
-    onMiningLog: (
-      callback: (log: {
-        id: string;
-        timestamp: string;
-        level: "INFO" | "OK" | "WARN" | "ERROR";
-        message: string;
-      }) => void,
-    ) => () => void;
   };
   dapp: {
     onSiteConnected: (callback: (origin: string) => void) => () => void;

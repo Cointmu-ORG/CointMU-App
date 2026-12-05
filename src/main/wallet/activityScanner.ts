@@ -4,7 +4,6 @@ import { callGethRpc, toHex, safeParseHex } from "../geth/rpc/rpcUtils";
 import { TRANSFER_SELECTOR, type TokenMeta } from "../tokens/erc20Calls";
 
 const ACTIVITY_BLOCK_SCAN_DEPTH = 500;
-const MINING_BLOCK_REWARD = "2.00";
 const INSIGHTS_BLOCK_WINDOW = 12;
 const BLOCK_TIME_REFERENCE_DEPTH = 100;
 const TOKEN_AMOUNT_FRACTION_DIGITS = 4;
@@ -37,7 +36,6 @@ interface NetworkInsights {
   activeAddresses: number;
   difficulty: number;
   blocks: InsightBlock[];
-  coinbase: string;
 }
 
 const OFFLINE_INSIGHTS: NetworkInsights = {
@@ -48,7 +46,6 @@ const OFFLINE_INSIGHTS: NetworkInsights = {
   activeAddresses: 0,
   difficulty: 0,
   blocks: [],
-  coinbase: "",
 };
 
 /** Block fields every activity row of that block shares. */
@@ -146,7 +143,7 @@ function classifyTransaction(
 /**
  * Scans the most recent blocks for wallet activity attributed to the given addresses.
  * Fetches up to ACTIVITY_BLOCK_SCAN_DEPTH blocks sequentially and classifies every
- * transaction and mining reward found. Results are sorted newest-first.
+ * transaction found. Results are sorted newest-first.
  * @param {number} rpcPort - The resolved RPC port of the running Geth node.
  * @param {string[]} addresses - The wallet addresses to scan activity for.
  * @param tokenMeta - Detected token metadata, to show token sends by symbol.
@@ -181,16 +178,6 @@ export async function scanWalletActivity(
         blockNumber: blockNum,
         confirmations: latest - blockNum + 1,
       };
-
-      if (block.miner && targets.has(block.miner.toLowerCase())) {
-        activities.push({
-          id: `block-${block.number}`,
-          kind: ActivityKind.MINING_REWARD,
-          amount: MINING_BLOCK_REWARD,
-          ...context,
-          to: block.miner,
-        });
-      }
 
       if (block.transactions && Array.isArray(block.transactions)) {
         for (const tx of block.transactions) {
@@ -257,7 +244,6 @@ export async function fetchNetworkInsights(
         activeAddresses: 0,
         difficulty: 0,
         blocks: [],
-        coinbase: "",
       };
     }
 
@@ -268,9 +254,6 @@ export async function fetchNetworkInsights(
             false,
           ])
         : null;
-
-    const coinbaseResult = await callGethRpc(rpcPort, "eth_coinbase");
-    const coinbase = coinbaseResult || "";
 
     let totalTxs = 0;
     const activeAddrs = new Set<string>();
@@ -347,7 +330,6 @@ export async function fetchNetworkInsights(
             ? b.transactions.length
             : 0,
       })),
-      coinbase,
     };
   } catch (err) {
     console.error("[insights] Fatal error:", err);

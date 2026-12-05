@@ -81,7 +81,7 @@ export function createQuitConfirmation(
       isEnabled: () => store.get(CONFIRM_SETTING_KEY) !== false,
       isBusy: async () => {
         const status = await readNodeStatus(rpcPort());
-        return status.isMining || status.syncPercent !== null;
+        return status.syncPercent !== null;
       },
       ask: () => askWithDialog(win),
       disable: () => store.set(CONFIRM_SETTING_KEY, false),
