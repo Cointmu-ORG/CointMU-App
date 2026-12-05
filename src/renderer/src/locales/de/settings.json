@@ -230,8 +230,6 @@
     "activeNetwork": "Aktives Netzwerk",
     "networkTitle": "Netzwerk",
     "networkDesc": "Mit welcher Kette CointMU verbunden ist",
-    "blockTimeTitle": "Blockzeit",
-    "blockTimeDesc": "Zielzeit zwischen Blöcken",
     "peers": "Peers",
     "maxPeersTitle": "Max. Peers",
     "maxPeersDesc": "Obergrenze für gleichzeitige Peer-Verbindungen",

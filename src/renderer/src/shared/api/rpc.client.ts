@@ -10,6 +10,7 @@ const BALANCE_LOCALE = "en-US";
 const MIN_BALANCE_DECIMAL_PLACES = 2;
 const CMU_DECIMALS = 18;
 const LATEST_BLOCK_TAG = "latest";
+const FINALIZED_BLOCK_TAG = "finalized";
 
 interface RpcResponse {
   result: any;
@@ -107,14 +108,17 @@ async function fetchGasPrice(): Promise<string | null> {
 }
 
 /**
- * Fetches the current network difficulty and converts the hex result
- * to a decimal integer.
- * @returns The difficulty as a number, or null on failure.
+ * Fetches the newest finalized block: under PoS it can no longer be reverted.
+ * @returns Its number, or null when the node has none (pre-merge, syncing).
  */
-async function fetchDifficulty(): Promise<number | null> {
-  const result = await call("eth_getBlockByNumber", [LATEST_BLOCK_TAG, false]);
-  if (result === null || result.difficulty === undefined) return null;
-  return parseInt(result.difficulty, HEX_RADIX);
+async function fetchFinalizedBlockNumber(): Promise<number | null> {
+  const result = await call("eth_getBlockByNumber", [
+    FINALIZED_BLOCK_TAG,
+    false,
+  ]);
+  if (result === null || typeof result.number !== "string") return null;
+  const number = parseInt(result.number, HEX_RADIX);
+  return Number.isFinite(number) ? number : null;
 }
 
 interface SyncingDto {
@@ -281,7 +285,7 @@ export {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchDifficulty,
+  fetchFinalizedBlockNumber,
   fetchSyncingStatus,
   fetchBalance,
   formatBalance,

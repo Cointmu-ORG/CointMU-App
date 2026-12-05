@@ -1,7 +1,5 @@
 import type { DerivedAccount } from "@/entities/account";
 import {
-  WEI_PER_CMU,
-  BLOCK_REWARD_CMU,
   EXPLORER_TX_PAGE_SIZE,
   EMPTY_STAT_LABEL,
   INSIGHTS_POLL_INTERVAL_MS,
@@ -46,26 +44,6 @@ type ViewState = "MAIN" | "BLOCK_DETAIL" | "TX_DETAIL" | "ADDRESS_DETAIL";
 interface TopAccount {
   address: string;
   balance: number;
-  percentage: number;
-}
-
-/**
- * Sums all genesis alloc balances (in Wei) and converts the total to a
- * floating-point CMU value. Uses BigInt to avoid precision loss on large
- * Wei strings that exceed Number.MAX_SAFE_INTEGER.
- * @param alloc - The genesis alloc map keyed by address.
- * @returns The total pre-mined supply expressed in CMU.
- */
-function sumGenesisAllocCmu(
-  alloc: Record<string, { balance: string }>,
-): number {
-  let totalWei = BigInt(0);
-  for (const entry of Object.values(alloc)) {
-    totalWei += BigInt(entry.balance);
-  }
-  const wholePart = totalWei / WEI_PER_CMU;
-  const fractionalWei = totalWei % WEI_PER_CMU;
-  return Number(wholePart) + Number(fractionalWei) / Number(WEI_PER_CMU);
 }
 
 /**
@@ -161,24 +139,6 @@ function ExplorerPage({
 
   const [topAccounts, setTopAccounts] = useState<TopAccount[]>([]);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
-  const [genesisAllocCmu, setGenesisAllocCmu] = useState<number>(0);
-
-  useEffect(() => {
-    let mounted = true;
-    async function loadGenesisAlloc(): Promise<void> {
-      try {
-        const genesis = await window.api.network.getGenesisConfig();
-        if (!mounted || !genesis || !genesis.alloc) return;
-        setGenesisAllocCmu(sumGenesisAllocCmu(genesis.alloc));
-      } catch (err) {
-        console.warn("Failed to fetch genesis alloc:", err);
-      }
-    }
-    loadGenesisAlloc();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
@@ -293,22 +253,14 @@ function ExplorerPage({
 
       balances.sort((a, b) => b.balance - a.balance);
 
-      const minedSupply = (blockHeight ?? 0) * BLOCK_REWARD_CMU;
-      const totalSupply = genesisAllocCmu + minedSupply;
-      const accountsWithPercentage = balances.map((b) => ({
-        ...b,
-        percentage:
-          totalSupply > 0 ? Math.min((b.balance / totalSupply) * 100, 100) : 0,
-      }));
-
-      setTopAccounts(accountsWithPercentage);
+      setTopAccounts(balances);
       setIsLoadingAccounts(false);
     }
 
     if (activeTab === "accounts") {
       loadAccounts();
     }
-  }, [activeTab, recentBlocks, isConnected, blockHeight, genesisAllocCmu]);
+  }, [activeTab, recentBlocks, isConnected, blockHeight]);
 
   const networkHeight = isConnected
     ? formatBlockNumber(blockHeight)

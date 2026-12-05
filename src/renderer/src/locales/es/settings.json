@@ -230,8 +230,6 @@
     "activeNetwork": "Red Activa",
     "networkTitle": "Red",
     "networkDesc": "A qué cadena está conectada CointMU",
-    "blockTimeTitle": "Tiempo de bloque",
-    "blockTimeDesc": "Tiempo objetivo entre bloques",
     "peers": "Pares",
     "maxPeersTitle": "Máx. pares",
     "maxPeersDesc": "Límite superior de conexiones de pares simultáneas",

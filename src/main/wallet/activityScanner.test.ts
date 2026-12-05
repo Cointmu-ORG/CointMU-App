@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ActivityKind } from "../../bridge/types";
-import { scanWalletActivity } from "./activityScanner";
+import { fetchNetworkInsights, scanWalletActivity } from "./activityScanner";
 import { callGethRpc } from "../geth/rpc/rpcUtils";
 
 vi.mock("../geth/rpc/rpcUtils", () => ({
@@ -87,5 +87,26 @@ describe("scanWalletActivity", () => {
         token: { address: TOKEN, symbol: "USD" },
       }),
     ]);
+  });
+});
+
+describe("fetchNetworkInsights", () => {
+  it("reports the finalized block, and null when the node has none", async () => {
+    const block = { number: "0x5", timestamp: "0x64", transactions: [] };
+    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
+      if (method === "eth_blockNumber") return "0x5";
+      const [tag] = params as unknown[];
+      if (tag === "finalized") return { ...block, number: "0x3" };
+      return block;
+    });
+
+    expect((await fetchNetworkInsights(8545)).finalizedBlock).toBe(3);
+
+    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
+      if (method === "eth_blockNumber") return "0x5";
+      return (params as unknown[])[0] === "finalized" ? null : block;
+    });
+
+    expect((await fetchNetworkInsights(8545)).finalizedBlock).toBeNull();
   });
 });

@@ -230,8 +230,6 @@
     "activeNetwork": "Active Network",
     "networkTitle": "Network",
     "networkDesc": "Which chain CointMU is connected to",
-    "blockTimeTitle": "Block time",
-    "blockTimeDesc": "Target time between blocks",
     "peers": "Peers",
     "maxPeersTitle": "Max peers",
     "maxPeersDesc": "Upper bound on simultaneous peer connections",

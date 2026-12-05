@@ -230,8 +230,6 @@
     "activeNetwork": "Jaringan Aktif",
     "networkTitle": "Jaringan",
     "networkDesc": "Chain yang terhubung dengan CointMU",
-    "blockTimeTitle": "Waktu blok",
-    "blockTimeDesc": "Target waktu antar blok",
     "peers": "Rekan",
     "maxPeersTitle": "Rekan maks",
     "maxPeersDesc": "Batas atas pada koneksi rekan bersamaan",

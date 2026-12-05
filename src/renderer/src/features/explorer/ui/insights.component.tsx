@@ -9,7 +9,7 @@ interface InsightsProps {
     blockTime: number;
     transactions: number;
     activeAddresses: number;
-    difficulty: number;
+    finalizedBlock: number | null;
   } | null;
 }
 
@@ -39,8 +39,10 @@ export function Insights({ insights }: InsightsProps): JSX.Element {
     isOnline && insights ? formatLargeNumber(insights.transactions) : "--";
   const addrs =
     isOnline && insights ? formatLargeNumber(insights.activeAddresses) : "--";
-  const diff =
-    isOnline && insights ? formatLargeNumber(insights.difficulty) : "--";
+  const finalized =
+    isOnline && insights?.finalizedBlock != null
+      ? insights.finalizedBlock.toLocaleString()
+      : "--";
 
   return (
     <div className="grid grid-cols-5 gap-4">
@@ -143,14 +145,14 @@ export function Insights({ insights }: InsightsProps): JSX.Element {
             />
           </div>
           <span className="text-xs font-semibold text-slate-600 dark:text-gray-300">
-            {t("explorer:insights.difficulty")}
+            {t("explorer:insights.finalizedBlock")}
           </span>
         </div>
         <p className="text-xl font-bold text-slate-800 dark:text-gray-100">
-          {diff}
+          {finalized}
         </p>
         <p className="text-[10px] text-slate-400 dark:text-gray-400 mt-0.5">
-          {t("explorer:insights.current")}
+          {t("explorer:insights.finalizedHint")}
         </p>
       </div>
     </div>

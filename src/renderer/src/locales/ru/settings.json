@@ -230,8 +230,6 @@
     "activeNetwork": "Активная сеть",
     "networkTitle": "Сеть",
     "networkDesc": "К какой цепи подключен CointMU",
-    "blockTimeTitle": "Время блока",
-    "blockTimeDesc": "Целевое время между блоками",
     "peers": "Узлы",
     "maxPeersTitle": "Макс. узлов",
     "maxPeersDesc": "Верхний предел одновременных подключений",

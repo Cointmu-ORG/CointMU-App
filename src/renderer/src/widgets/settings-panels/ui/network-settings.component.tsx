@@ -57,20 +57,6 @@ export function NetworkSettings({
                 {COINTMU_NETWORK.name} · chain ID {COINTMU_NETWORK.chainId}
               </span>
             </div>
-
-            <div className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-gray-800/30">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:networkSettings.blockTimeTitle")}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                  {t("settings:networkSettings.blockTimeDesc")}
-                </p>
-              </div>
-              <span className="text-sm font-bold font-mono text-slate-700 dark:text-gray-300">
-                30s
-              </span>
-            </div>
           </div>
         </section>
 

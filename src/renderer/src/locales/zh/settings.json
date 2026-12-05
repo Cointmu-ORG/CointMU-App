@@ -230,8 +230,6 @@
     "activeNetwork": "活动网络",
     "networkTitle": "网络",
     "networkDesc": "CointMU 连接到哪条链",
-    "blockTimeTitle": "出块时间",
-    "blockTimeDesc": "区块间目标时间",
     "peers": "节点",
     "maxPeersTitle": "最大节点数",
     "maxPeersDesc": "并发节点连接的上限",

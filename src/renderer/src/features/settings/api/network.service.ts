@@ -12,7 +12,7 @@ interface NetworkInsights {
   blockTime: number;
   transactions: number;
   activeAddresses: number;
-  difficulty: number;
+  finalizedBlock: number | null;
   blocks: NetworkInsightBlock[];
 }
 

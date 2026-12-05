@@ -23,12 +23,12 @@
     "latestBlock": "Blok terbaru",
     "peers": "Rekanan",
     "gossipConnected": "Gossip terhubung",
-    "difficulty": "Kesulitan",
-    "currentNetwork": "Jaringan saat ini",
     "gasAvg": "Gas (Rata-rata)",
     "suggestedPrice": "Harga yang disarankan",
-    "consensus": "PoW - Blok {{seconds}} dtk",
-    "recentTransactions_other": "Transaksi · {{count}} blok terakhir"
+    "recentTransactions_other": "Transaksi · {{count}} blok terakhir",
+    "finalizedBlock": "Blok final",
+    "finalizedHint": "Tidak dapat dibatalkan lagi",
+    "proofOfStake": "Proof of Stake"
   },
   "walletOverview": {
     "copy": "Salin",

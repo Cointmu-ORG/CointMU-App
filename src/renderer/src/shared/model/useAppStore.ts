@@ -3,7 +3,7 @@ import {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchDifficulty,
+  fetchFinalizedBlockNumber,
   fetchBalance,
   formatBalance,
 } from "@/shared/api/rpc.client";
@@ -29,7 +29,8 @@ interface AppState {
   blockHeight: number | null;
   peerCount: number | null;
   gasPriceGwei: string | null;
-  difficulty: number | null;
+  /** Null while the node knows no finalized block. */
+  finalizedBlock: number | null;
   isConnected: boolean;
   loading: boolean;
   activeAccount: string | null;
@@ -73,7 +74,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   blockHeight: null,
   peerCount: null,
   gasPriceGwei: null,
-  difficulty: null,
+  finalizedBlock: null,
   isConnected: false,
   loading: true,
   activeAccount: null,
@@ -102,7 +103,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           blockHeight: null,
           peerCount: null,
           gasPriceGwei: null,
-          difficulty: null,
+          finalizedBlock: null,
           isConnected: false,
           loading: false,
           balance: DISCONNECTED_BALANCE,
@@ -111,11 +112,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         return;
       }
 
-      const [peers, gas, diff, singleBalance, balanceEntries] =
+      const [peers, gas, finalized, singleBalance, balanceEntries] =
         await Promise.all([
           fetchPeerCount(),
           fetchGasPrice(),
-          fetchDifficulty(),
+          fetchFinalizedBlockNumber(),
           address !== null ? fetchBalance(address) : Promise.resolve(null),
           Promise.all(
             addresses.map(async (addr) => {
@@ -162,7 +163,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: blockResult,
         peerCount: peers,
         gasPriceGwei: gas,
-        difficulty: diff,
+        finalizedBlock: finalized,
         isConnected: true,
         loading: false,
         balance: displayBalance,
@@ -173,7 +174,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: null,
         peerCount: null,
         gasPriceGwei: null,
-        difficulty: null,
+        finalizedBlock: null,
         isConnected: false,
         loading: false,
         balance: DISCONNECTED_BALANCE,

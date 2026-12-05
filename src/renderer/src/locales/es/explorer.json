@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Hash Padre:",
     "merkleRoot": "Raíz de Merkle:",
-    "miner": "Minero:",
+    "miner": "Destinatario de comisiones:",
     "nonce": "Nonce:",
     "difficulty": "Dificultad:",
     "blockSize": "Tamaño del Bloque:",
@@ -51,7 +51,6 @@
     "extraData": "Datos Extra:",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "Ninguno",
-    "blockReward": "Recompensa del Bloque",
     "chainPosition": "Posición en la Cadena",
     "txsInBlock": "Transacciones en este bloque",
     "entriesCount": "{{count}} entradas",
@@ -70,9 +69,8 @@
     "live": "En vivo",
     "off": "Apagado",
     "tableBlock": "Bloque",
-    "tableMinerHash": "Minero / Hash",
+    "tableMinerHash": "Destinatario de comisiones / Hash",
     "tableTxs": "Txs",
-    "tableReward": "Recompensa",
     "tableAge": "Edad",
     "you": "Tú",
     "awaitingActivity": "Esperando actividad de la red",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "Aún no han ocurrido transacciones en la red",
     "tableNumber": "#",
     "tableAddress": "Dirección",
-    "tableTag": "Etiqueta",
     "tableBalance": "Saldo",
-    "tableSupply": "% Oferta",
-    "miner": "Minero",
     "accountDataRequires": "Los datos de la cuenta requieren un indexador o red activa"
   },
   "header": {
@@ -137,12 +132,12 @@
     "blockTime": "Tiempo de bloque",
     "transactions": "Transacciones",
     "activeAddrs": "Dirección activas",
-    "difficulty": "Dificultad",
     "latest": "Último",
     "past100": "Últimos 100 bloques",
     "estPast12": "Est. últimos 12 bloques",
-    "current": "Actual",
-    "offline": "Fuera de línea"
+    "offline": "Fuera de línea",
+    "finalizedBlock": "Bloque finalizado",
+    "finalizedHint": "Ya no se puede revertir"
   },
   "timeline": {
     "title": "Línea de tiempo de la cadena",
@@ -154,11 +149,11 @@
     "nodeOfflineHint": "Inicia el nodo o activa RPC en Ajustes para ver la actividad de la red."
   },
   "minerDistribution": {
-    "title": "Distribución de mineros",
+    "title": "Destinatarios de comisiones",
     "subtitle": {
-      "week": "Proporción de bloques minados · últimos 7 días",
-      "month": "Proporción de bloques minados · últimos 30 días",
-      "all": "Proporción de bloques minados · desde el inicio"
+      "week": "Proporción de bloques por destinatario · últimos 7 días",
+      "month": "Proporción de bloques por destinatario · últimos 30 días",
+      "all": "Proporción de bloques por destinatario · desde el inicio"
     },
     "range": {
       "label": "Periodo",
@@ -167,9 +162,9 @@
       "all": "Todo"
     },
     "empty": {
-      "week": "No se minaron bloques en los últimos 7 días",
-      "month": "No se minaron bloques en los últimos 30 días",
-      "all": "Aún no se han minado bloques"
+      "week": "No hubo bloques en los últimos 7 días",
+      "month": "No hubo bloques en los últimos 30 días",
+      "all": "Aún no hay bloques"
     },
     "emptyPartial": "Aún no hay bloques indexados en este periodo",
     "indexing": "Indexando bloques · {{percent}} % · datos parciales",

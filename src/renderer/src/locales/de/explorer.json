@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Eltern-Hash:",
     "merkleRoot": "Merkle-Wurzel:",
-    "miner": "Miner:",
+    "miner": "Gebührenempfänger:",
     "nonce": "Nonce:",
     "difficulty": "Schwierigkeit:",
     "blockSize": "Blockgröße:",
@@ -51,7 +51,6 @@
     "extraData": "Zusatzdaten:",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "Keine",
-    "blockReward": "Blockbelohnung",
     "chainPosition": "Kettenposition",
     "txsInBlock": "Transaktionen in diesem Block",
     "entriesCount": "{{count}} Einträge",
@@ -70,9 +69,8 @@
     "live": "Live",
     "off": "Aus",
     "tableBlock": "Block",
-    "tableMinerHash": "Miner / Hash",
+    "tableMinerHash": "Gebührenempfänger / Hash",
     "tableTxs": "Txs",
-    "tableReward": "Belohnung",
     "tableAge": "Alter",
     "you": "Sie",
     "awaitingActivity": "Warte auf Netzwerkaktivität",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "Im Netzwerk sind noch keine Transaktionen aufgetreten",
     "tableNumber": "#",
     "tableAddress": "Adresse",
-    "tableTag": "Tag",
     "tableBalance": "Guthaben",
-    "tableSupply": "% Angebot",
-    "miner": "Miner",
     "accountDataRequires": "Kontodaten erfordern einen Indexer oder aktives Netzwerk"
   },
   "header": {
@@ -136,12 +131,12 @@
     "blockTime": "Blockzeit",
     "transactions": "Transaktionen",
     "activeAddrs": "Aktive Adressen",
-    "difficulty": "Schwierigkeit",
     "latest": "Aktuell",
     "past100": "Letzte 100 Blöcke",
     "estPast12": "Gesch. letzte 12 Blöcke",
-    "current": "Gegenwärtig",
-    "offline": "Offline"
+    "offline": "Offline",
+    "finalizedBlock": "Finalisierter Block",
+    "finalizedHint": "Kann nicht mehr rückgängig gemacht werden"
   },
   "timeline": {
     "title": "Chain-Zeitleiste",
@@ -152,11 +147,11 @@
     "nodeOfflineHint": "Starte den Node oder aktiviere RPC in den Einstellungen, um die Netzwerkaktivität zu sehen."
   },
   "minerDistribution": {
-    "title": "Miner-Verteilung",
+    "title": "Gebührenempfänger",
     "subtitle": {
-      "week": "Anteil geschürfter Blöcke · letzte 7 Tage",
-      "month": "Anteil geschürfter Blöcke · letzte 30 Tage",
-      "all": "Anteil geschürfter Blöcke · gesamter Zeitraum"
+      "week": "Anteil der Blöcke je Gebührenempfänger · letzte 7 Tage",
+      "month": "Anteil der Blöcke je Gebührenempfänger · letzte 30 Tage",
+      "all": "Anteil der Blöcke je Gebührenempfänger · gesamter Zeitraum"
     },
     "range": {
       "label": "Zeitraum",
@@ -165,9 +160,9 @@
       "all": "Gesamt"
     },
     "empty": {
-      "week": "In den letzten 7 Tagen wurden keine Blöcke geschürft",
-      "month": "In den letzten 30 Tagen wurden keine Blöcke geschürft",
-      "all": "Noch keine Blöcke geschürft"
+      "week": "In den letzten 7 Tagen keine Blöcke",
+      "month": "In den letzten 30 Tagen keine Blöcke",
+      "all": "Noch keine Blöcke"
     },
     "emptyPartial": "In diesem Zeitraum sind noch keine Blöcke indexiert",
     "indexing": "Blöcke werden indexiert · {{percent}} % · Teildaten",

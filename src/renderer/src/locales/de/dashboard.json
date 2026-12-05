@@ -24,13 +24,13 @@
     "latestBlock": "Neuester Block",
     "peers": "Peers",
     "gossipConnected": "Gossip verbunden",
-    "difficulty": "Schwierigkeit",
-    "currentNetwork": "Aktuelles Netzwerk",
     "gasAvg": "Gas (Durchschn.)",
     "suggestedPrice": "Empfohlener Preis",
-    "consensus": "PoW - Block alle {{seconds}} s",
     "recentTransactions_one": "Transaktionen · letzter {{count}} Block",
-    "recentTransactions_other": "Transaktionen · letzte {{count}} Blöcke"
+    "recentTransactions_other": "Transaktionen · letzte {{count}} Blöcke",
+    "finalizedBlock": "Finalisierter Block",
+    "finalizedHint": "Kann nicht mehr rückgängig gemacht werden",
+    "proofOfStake": "Proof of Stake"
   },
   "walletOverview": {
     "copy": "Kopieren",

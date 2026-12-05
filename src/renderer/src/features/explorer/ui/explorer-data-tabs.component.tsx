@@ -17,7 +17,6 @@ type TabState = "blocks" | "transactions" | "accounts";
 interface TopAccount {
   address: string;
   balance: number;
-  percentage: number;
 }
 
 interface ExplorerDataTabsProps {
@@ -72,15 +71,15 @@ function ExplorerDataTabs({
   const { t, i18n } = useTranslation();
   const balances = useAppStore((s) => s.balances);
 
-  const checkIfMinedByMe = (
-    minerAddress: string,
+  const isOwnAddress = (
+    address: string,
     balancesMap: Record<string, string>,
   ): boolean => {
-    if (!minerAddress || !balancesMap) return false;
+    if (!address || !balancesMap) return false;
     const allMyAddresses = Object.keys(balancesMap).map((addr) =>
       addr.toLowerCase(),
     );
-    return allMyAddresses.includes(minerAddress.toLowerCase());
+    return allMyAddresses.includes(address.toLowerCase());
   };
 
   return (
@@ -142,9 +141,6 @@ function ExplorerDataTabs({
                   <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400">
                     {t("explorer:dataTabs.tableTxs")}
                   </th>
-                  <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400">
-                    {t("explorer:dataTabs.tableReward")}
-                  </th>
                   <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400 text-right">
                     {t("explorer:dataTabs.tableAge")}
                   </th>
@@ -183,7 +179,7 @@ function ExplorerDataTabs({
                               {block.hash.substring(0, 14)}...
                             </p>
                           </div>
-                          {checkIfMinedByMe(block.miner, balances) && (
+                          {isOwnAddress(block.miner, balances) && (
                             <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-accent/20 text-[9px] font-bold text-blue-600 dark:text-accent uppercase tracking-wider">
                               {t("explorer:dataTabs.you")}
                             </span>
@@ -195,16 +191,6 @@ function ExplorerDataTabs({
                           {block.txCount}
                         </p>
                       </td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs font-bold text-slate-800 dark:text-gray-100">
-                            2.00
-                          </p>
-                          <span className="text-[9px] font-semibold text-slate-400 dark:text-gray-400">
-                            CMU
-                          </span>
-                        </div>
-                      </td>
                       <td className="px-5 py-3.5 text-right">
                         <p className="text-[10px] text-slate-500 dark:text-gray-400">
                           {formatAge(block.timestamp, i18n.language)}
@@ -214,13 +200,13 @@ function ExplorerDataTabs({
                   ))
                 ) : isConnected ? (
                   <tr>
-                    <td colSpan={5} className="p-0">
-                      <SkeletonTable columns={5} rowCount={5} />
+                    <td colSpan={4} className="p-0">
+                      <SkeletonTable columns={4} rowCount={5} />
                     </td>
                   </tr>
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-5 py-12 text-center">
+                    <td colSpan={4} className="px-5 py-12 text-center">
                       <p className="text-sm font-medium text-slate-400 dark:text-gray-400">
                         {t("explorer:dataTabs.awaitingActivity")}
                       </p>
@@ -362,22 +348,16 @@ function ExplorerDataTabs({
                   <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400">
                     {t("explorer:dataTabs.tableAddress")}
                   </th>
-                  <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400">
-                    {t("explorer:dataTabs.tableTag")}
-                  </th>
                   <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400 text-right">
                     {t("explorer:dataTabs.tableBalance")}
-                  </th>
-                  <th className="px-5 py-3 text-[9px] font-semibold tracking-wider uppercase text-slate-400 dark:text-gray-400 text-right">
-                    {t("explorer:dataTabs.tableSupply")}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-gray-800">
                 {isLoadingAccounts ? (
                   <tr>
-                    <td colSpan={5} className="p-0">
-                      <SkeletonTable columns={5} rowCount={5} />
+                    <td colSpan={3} className="p-0">
+                      <SkeletonTable columns={3} rowCount={5} />
                     </td>
                   </tr>
                 ) : topAccounts.length > 0 ? (
@@ -403,26 +383,18 @@ function ExplorerDataTabs({
                             {acc.address.substring(0, 10)}...
                             {acc.address.substring(acc.address.length - 8)}
                           </p>
-                          {checkIfMinedByMe(acc.address, balances) && (
+                          {isOwnAddress(acc.address, balances) && (
                             <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-accent/20 text-[9px] font-bold text-blue-600 dark:text-accent uppercase tracking-wider">
                               {t("explorer:dataTabs.you")}
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-3.5">
-                        <span className="px-2 py-1 rounded bg-slate-100 dark:bg-gray-800 text-[10px] font-medium text-slate-500 dark:text-gray-400">
-                          {t("explorer:dataTabs.miner")}
-                        </span>
-                      </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <p className="text-xs font-bold text-slate-800 dark:text-gray-100">
                             <PrivateAmount
-                              isPrivate={checkIfMinedByMe(
-                                acc.address,
-                                balances,
-                              )}
+                              isPrivate={isOwnAddress(acc.address, balances)}
                             >
                               {acc.balance.toLocaleString(undefined, {
                                 minimumFractionDigits:
@@ -436,16 +408,11 @@ function ExplorerDataTabs({
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <p className="text-[10px] text-slate-500 dark:text-gray-400">
-                          {acc.percentage.toFixed(2)} %
-                        </p>
-                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={5} className="px-5 py-12 text-center">
+                    <td colSpan={3} className="px-5 py-12 text-center">
                       <p className="text-sm font-medium text-slate-400 dark:text-gray-400">
                         {t("explorer:dataTabs.awaitingActivity")}
                       </p>

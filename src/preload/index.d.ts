@@ -119,7 +119,7 @@ interface CointmuAPI {
       blockTime: number;
       transactions: number;
       activeAddresses: number;
-      difficulty: number;
+      finalizedBlock: number | null;
       blocks: {
         number: number;
         hash: string;

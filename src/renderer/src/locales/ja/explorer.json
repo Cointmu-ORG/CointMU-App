@@ -40,7 +40,7 @@
     "hash": "ハッシュ:",
     "parentHash": "親ハッシュ:",
     "merkleRoot": "マークルルート:",
-    "miner": "マイナー:",
+    "miner": "手数料受取人:",
     "nonce": "ナンス:",
     "difficulty": "難易度:",
     "blockSize": "ブロックサイズ:",
@@ -51,7 +51,6 @@
     "extraData": "追加データ:",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "なし",
-    "blockReward": "ブロック報酬",
     "chainPosition": "チェーン位置",
     "txsInBlock": "このブロックのトランザクション",
     "entriesCount": "{{count}} エントリ",
@@ -70,9 +69,8 @@
     "live": "ライブ",
     "off": "オフ",
     "tableBlock": "ブロック",
-    "tableMinerHash": "マイナー / ハッシュ",
+    "tableMinerHash": "手数料受取人 / ハッシュ",
     "tableTxs": "トランザクション数",
-    "tableReward": "報酬",
     "tableAge": "期間",
     "you": "あなた",
     "awaitingActivity": "ネットワークアクティビティを待機中",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "ネットワーク上でまだトランザクションは発生していません",
     "tableNumber": "#",
     "tableAddress": "アドレス",
-    "tableTag": "タグ",
     "tableBalance": "残高",
-    "tableSupply": "% 供給量",
-    "miner": "マイナー",
     "accountDataRequires": "アカウントデータにはインデクサーまたはアクティブなネットワークが必要です"
   },
   "header": {
@@ -135,12 +130,12 @@
     "blockTime": "ブロック時間",
     "transactions": "トランザクション数",
     "activeAddrs": "アクティブアドレス数",
-    "difficulty": "難易度",
     "latest": "最新",
     "past100": "過去100ブロック",
     "estPast12": "推定過去12ブロック",
-    "current": "現在",
-    "offline": "オフライン"
+    "offline": "オフライン",
+    "finalizedBlock": "ファイナライズ済みブロック",
+    "finalizedHint": "もう巻き戻せません"
   },
   "timeline": {
     "title": "チェーンタイムライン",
@@ -150,11 +145,11 @@
     "nodeOfflineHint": "ネットワークのアクティビティを表示するには、ノードを起動するか、設定で RPC を有効にしてください。"
   },
   "minerDistribution": {
-    "title": "マイナー分布",
+    "title": "手数料受取人",
     "subtitle": {
-      "week": "採掘されたブロックの割合 · 過去 7 日間",
-      "month": "採掘されたブロックの割合 · 過去 30 日間",
-      "all": "採掘されたブロックの割合 · 全期間"
+      "week": "手数料受取人ごとのブロックの割合 · 過去 7 日間",
+      "month": "手数料受取人ごとのブロックの割合 · 過去 30 日間",
+      "all": "手数料受取人ごとのブロックの割合 · 全期間"
     },
     "range": {
       "label": "期間",
@@ -163,9 +158,9 @@
       "all": "全期間"
     },
     "empty": {
-      "week": "過去 7 日間に採掘されたブロックはありません",
-      "month": "過去 30 日間に採掘されたブロックはありません",
-      "all": "まだ採掘されたブロックはありません"
+      "week": "過去 7 日間のブロックはありません",
+      "month": "過去 30 日間のブロックはありません",
+      "all": "まだブロックはありません"
     },
     "emptyPartial": "この期間のブロックはまだインデックスされていません",
     "indexing": "ブロックをインデックス中 · {{percent}}% · 部分データ",

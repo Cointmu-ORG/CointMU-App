@@ -23,12 +23,12 @@
     "latestBlock": "最新ブロック",
     "peers": "ピア",
     "gossipConnected": "ゴシップ接続済み",
-    "difficulty": "難易度",
-    "currentNetwork": "現在のネットワーク",
     "gasAvg": "ガス代（平均）",
     "suggestedPrice": "推奨価格",
-    "consensus": "PoW - ブロック {{seconds}} 秒",
-    "recentTransactions_other": "トランザクション · 直近 {{count}} ブロック"
+    "recentTransactions_other": "トランザクション · 直近 {{count}} ブロック",
+    "finalizedBlock": "ファイナライズ済みブロック",
+    "finalizedHint": "もう巻き戻せません",
+    "proofOfStake": "プルーフ・オブ・ステーク"
   },
   "walletOverview": {
     "copy": "コピー",

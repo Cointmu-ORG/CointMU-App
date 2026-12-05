@@ -230,8 +230,6 @@
     "activeNetwork": "アクティブなネットワーク",
     "networkTitle": "ネットワーク",
     "networkDesc": "CointMUが接続しているチェーン",
-    "blockTimeTitle": "ブロック時間",
-    "blockTimeDesc": "ブロック間のターゲット時間",
     "peers": "ピア",
     "maxPeersTitle": "最大ピア数",
     "maxPeersDesc": "同時ピア接続の上限",

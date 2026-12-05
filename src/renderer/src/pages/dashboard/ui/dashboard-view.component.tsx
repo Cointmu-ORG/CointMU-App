@@ -18,7 +18,7 @@ import { useAppStore } from "@/shared/model";
 import { useWalletUiStore } from "@/features/wallet";
 import { ActivityCacheService } from "@/features/wallet";
 import type { WalletActivity } from "@bridge/types";
-import { formatBlockNumber, formatDifficulty } from "@/shared/lib";
+import { formatBlockNumber } from "@/shared/lib";
 import { resolveHistoryAddresses } from "@/features/wallet";
 import { DashboardHeader } from "./dashboard-header.component";
 import { WalletOverviewCard } from "./wallet-overview-card.component";
@@ -54,7 +54,7 @@ function DashboardPage({
   const blockHeight = useAppStore((s) => s.blockHeight);
   const peerCount = useAppStore((s) => s.peerCount);
   const gasPriceGwei = useAppStore((s) => s.gasPriceGwei);
-  const difficulty = useAppStore((s) => s.difficulty);
+  const finalizedBlock = useAppStore((s) => s.finalizedBlock);
   const isConnected = useAppStore((s) => s.isConnected);
   const loading = useAppStore((s) => s.loading);
   const balance = useAppStore((s) => s.balance);
@@ -118,7 +118,9 @@ function DashboardPage({
   const recentTxCounts = txCountsOldestFirst(recentBlocks);
   const recentTxTotal = recentTxCounts.reduce((sum, count) => sum + count, 0);
 
-  const difficultyDisplay = isConnected ? formatDifficulty(difficulty) : "--";
+  const finalizedDisplay = isConnected
+    ? formatBlockNumber(finalizedBlock)
+    : "--";
   const gasDisplay = isConnected && gasPriceGwei !== null ? gasPriceGwei : "0";
   const blockDisplay = isConnected ? formatBlockNumber(blockHeight) : "--";
   const peerDisplay =
@@ -228,7 +230,7 @@ function DashboardPage({
             isConnected={isConnected}
             blockDisplay={blockDisplay}
             peerDisplay={peerDisplay}
-            difficultyDisplay={difficultyDisplay}
+            finalizedDisplay={finalizedDisplay}
             gasDisplay={gasDisplay}
             recentBlockCount={recentBlocks.length}
             recentTxTotal={recentTxTotal}

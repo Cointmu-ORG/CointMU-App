@@ -23,12 +23,12 @@
     "latestBlock": "最新区块",
     "peers": "节点",
     "gossipConnected": "Gossip 已连接",
-    "difficulty": "难度",
-    "currentNetwork": "当前网络",
     "gasAvg": "Gas（平均）",
     "suggestedPrice": "建议价格",
-    "consensus": "PoW - 出块 {{seconds}} 秒",
-    "recentTransactions_other": "交易 · 最近 {{count}} 个区块"
+    "recentTransactions_other": "交易 · 最近 {{count}} 个区块",
+    "finalizedBlock": "已最终确定区块",
+    "finalizedHint": "已无法回滚",
+    "proofOfStake": "权益证明"
   },
   "walletOverview": {
     "copy": "复制",

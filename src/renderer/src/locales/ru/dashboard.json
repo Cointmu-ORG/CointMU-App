@@ -26,15 +26,15 @@
     "latestBlock": "Последний блок",
     "peers": "Узлы",
     "gossipConnected": "Gossip подключён",
-    "difficulty": "Сложность",
-    "currentNetwork": "Текущая сеть",
     "gasAvg": "Gas (средн.)",
     "suggestedPrice": "Рекомендуемая цена",
-    "consensus": "PoW - блок {{seconds}} с",
     "recentTransactions_one": "Транзакции · последний {{count}} блок",
     "recentTransactions_other": "Транзакции · последние {{count}} блока",
     "recentTransactions_many": "Транзакции · последние {{count}} блоков",
-    "recentTransactions_few": "Транзакции · последние {{count}} блока"
+    "recentTransactions_few": "Транзакции · последние {{count}} блока",
+    "finalizedBlock": "Финализированный блок",
+    "finalizedHint": "Больше не может быть отменён",
+    "proofOfStake": "Proof of Stake"
   },
   "walletOverview": {
     "copy": "Копировать",
