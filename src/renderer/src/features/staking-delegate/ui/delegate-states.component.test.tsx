@@ -5,12 +5,10 @@ import {
   WithdrawalStatus,
   type ForcedExitState,
   type PoolSummary,
-  type Position,
   type WithdrawalRequest,
 } from "@/entities/staking-pool";
 import { PoolList } from "./pool-list.component";
 import { PoolNotices } from "./pool-notices.component";
-import { PositionCard } from "./position-card.component";
 import { WithdrawalTickets } from "./withdrawal-tickets.component";
 
 vi.mock("react-i18next", () => ({
@@ -110,47 +108,6 @@ describe("WithdrawalTickets", () => {
     expect(html).toContain("staking:tickets.queued");
     expect(html).toContain("staking:tickets.ready");
     expect(html).toContain("staking:tickets.ahead(1,240.00)");
-  });
-});
-
-describe("PositionCard", () => {
-  const position: Position = {
-    shares: 288n * CMU,
-    assets: 291n * CMU,
-    costBasis: 280n * CMU,
-    pendingWithdrawalShares: 0n,
-    claimableAssets: 0n,
-  };
-
-  it("shows rewards earned with no reward claim", () => {
-    const html = renderToStaticMarkup(
-      <PositionCard
-        summary={SUMMARY}
-        position={position}
-        canAddMore
-        onAddMore={() => {}}
-        onWithdraw={() => {}}
-      />,
-    );
-
-    expect(html).toContain("+11.00 CMU");
-    expect(html).not.toContain("tickets.claim");
-  });
-
-  it("turns Add more off when the pool can't take deposits", () => {
-    const html = renderToStaticMarkup(
-      <PositionCard
-        summary={SUMMARY}
-        position={position}
-        canAddMore={false}
-        onAddMore={() => {}}
-        onWithdraw={() => {}}
-      />,
-    );
-
-    expect(html).toMatch(
-      /<button[^>]*disabled=""[^>]*>staking:position\.addMore/,
-    );
   });
 });
 

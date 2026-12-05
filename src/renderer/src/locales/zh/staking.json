@@ -77,10 +77,11 @@
   },
   "position": {
     "title": "您在 {{pool}} 的质押",
-    "rewardsEarned": "已获奖励",
+    "earnedRecent": "近 30 天收益",
+    "totalEarned": "累计收益",
     "netDeposits": "净存入",
     "share": "池内份额",
-    "rewardsHint": "已获奖励等于您的质押价值减去您的投入，已经包含在您的质押中。",
+    "rewardsHint": "累计收益等于您的质押价值减去您的投入。近 30 天收益是这段时间内您份额价值的增长。两者都已包含在您的质押中。",
     "addMore": "追加",
     "withdraw": "提取"
   },

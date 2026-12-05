@@ -10,6 +10,7 @@ export {
   rewardsEarned,
 } from "./model/pool-display";
 export type { RewardRow } from "./model/pool-display";
+export { RECENT_REWARD_DAYS, recentRewardsEarned } from "./model/reward-period";
 export {
   PoolError,
   type ClaimRequest,

@@ -82,10 +82,11 @@
   },
   "position": {
     "title": "Your stake in {{pool}}",
-    "rewardsEarned": "Rewards earned",
+    "earnedRecent": "Earned last 30 days",
+    "totalEarned": "Total earned",
     "netDeposits": "Net deposits",
     "share": "Pool share",
-    "rewardsHint": "Rewards earned is your stake value minus what you put in. It is already part of your stake.",
+    "rewardsHint": "Total earned is your stake value minus what you put in. Earned last 30 days is how much your shares gained in value over that time. Both are already part of your stake.",
     "addMore": "Add more",
     "withdraw": "Withdraw"
   },
