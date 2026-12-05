@@ -190,7 +190,9 @@
       "exiting": "Saliendo",
       "slashed": "Con slashing",
       "ejected": "Expulsado",
-      "exited": "Salido"
+      "exited": "Salido",
+      "activeOffline": "Activo · Desconectado",
+      "exitingOffline": "Saliendo · Desconectado"
     },
     "tracked": "Validadores seguidos",
     "trackLabel": "Índice del validador",

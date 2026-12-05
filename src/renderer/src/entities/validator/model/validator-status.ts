@@ -1,4 +1,5 @@
 import type { BeaconChainSpec, BeaconValidator } from "@bridge/beacon";
+import type { ValidatorPerformance } from "./validator-performance";
 
 /** What the staking view shows for a validator's lifecycle. */
 export const ValidatorState = {
@@ -125,4 +126,25 @@ export function toValidatorView(
     liveness,
     isLowBalance: isActive && balanceGwei <= ejection + LOW_BALANCE_MARGIN_GWEI,
   };
+}
+
+/**
+ * Whether a validator with duties (active or exiting) is missing them: the
+ * beacon node reports it not live in the last completed epoch, or it missed
+ * attestations in the epochs its performance covers (REWARD_EPOCHS). Both
+ * signals count, because liveness can read true again after the client
+ * restarts while the missed epochs still show the loss.
+ * @param view - Its lifecycle state and liveness.
+ * @param performance - Its recent attestation results.
+ * @returns True when the hero, the pill and the banner should show it offline.
+ */
+export function isValidatorOffline(
+  view: Pick<ValidatorView, "state" | "liveness">,
+  performance: Pick<ValidatorPerformance, "missedCount">,
+): boolean {
+  const hasDuties =
+    view.state === ValidatorState.ACTIVE ||
+    view.state === ValidatorState.EXITING;
+  if (!hasDuties) return false;
+  return view.liveness === Liveness.OFFLINE || performance.missedCount > 0;
 }

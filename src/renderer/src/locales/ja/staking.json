@@ -178,7 +178,9 @@
       "exiting": "退出中",
       "slashed": "スラッシュ済み",
       "ejected": "強制退出",
-      "exited": "退出済み"
+      "exited": "退出済み",
+      "activeOffline": "稼働中 · オフライン",
+      "exitingOffline": "退出中 · オフライン"
     },
     "tracked": "追跡中のバリデーター",
     "trackLabel": "バリデーターのインデックス",

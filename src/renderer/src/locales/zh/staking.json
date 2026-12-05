@@ -178,7 +178,9 @@
       "exiting": "退出中",
       "slashed": "已罚没",
       "ejected": "已驱逐",
-      "exited": "已退出"
+      "exited": "已退出",
+      "activeOffline": "活跃 · 离线",
+      "exitingOffline": "退出中 · 离线"
     },
     "tracked": "跟踪的验证者",
     "trackLabel": "验证者索引",

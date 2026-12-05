@@ -3,20 +3,16 @@ export const CMU_DECIMALS = 18;
 export const WEI_PER_GWEI = 10n ** 9n;
 const DEFAULT_FRACTION_DIGITS = 2;
 const WEI_PER_CMU = 10n ** BigInt(CMU_DECIMALS);
+/** Under 0.01 CMU, the default 2 decimals would read "0.00". */
+const SMALL_AMOUNT_WEI = WEI_PER_CMU / 100n;
+const SMALL_FRACTION_DIGITS = 6;
+const SMALLEST_SHOWN = "0.000001";
 const AMOUNT_INPUT = /^\d+(\.\d+)?$/;
 const GROUPING = /\B(?=(\d{3})+(?!\d))/g;
+const TRAILING_ZEROS = /0+$/;
 
-/**
- * Formats a wei amount as CMU with grouped thousands, rounded half up.
- * Exact: no floating point.
- * @param wei - The amount in wei; negative values keep their sign.
- * @param fractionDigits - Decimals to show (default 2).
- * @returns For example "1,024.18".
- */
-export function formatCmu(
-  wei: bigint,
-  fractionDigits: number = DEFAULT_FRACTION_DIGITS,
-): string {
+/** Rounds half up to exactly `fractionDigits` decimals; no floating point. */
+function formatFixed(wei: bigint, fractionDigits: number): string {
   const isNegative = wei < 0n;
   const scale = 10n ** BigInt(fractionDigits);
   const absolute = isNegative ? -wei : wei;
@@ -27,16 +23,45 @@ export function formatCmu(
   return isNegative && scaled !== 0n ? `-${body}` : body;
 }
 
+/** A non-zero amount under 0.01 CMU: up to 6 decimals, or a bound below that. */
+function formatSmall(wei: bigint): string {
+  const precise = formatFixed(wei, SMALL_FRACTION_DIGITS);
+  if (/^-?0\.0+$/.test(precise)) {
+    return wei < 0n ? `> -${SMALLEST_SHOWN}` : `< ${SMALLEST_SHOWN}`;
+  }
+  const [whole, fraction] = precise.split(".");
+  const trimmed = fraction
+    .replace(TRAILING_ZEROS, "")
+    .padEnd(DEFAULT_FRACTION_DIGITS, "0");
+  return `${whole}.${trimmed}`;
+}
+
+/**
+ * Formats a wei amount as CMU with grouped thousands, rounded half up.
+ * Exact: no floating point.
+ * @param wei - The amount in wei; negative values keep their sign.
+ * @param fractionDigits - Exact decimals to show. Without it: 2, except a
+ *   non-zero amount under 0.01 CMU, which shows up to 6 ("-0.000894"), or
+ *   "< 0.000001" / "> -0.000001" when even 6 would round it to zero.
+ * @returns For example "1,024.18".
+ */
+export function formatCmu(wei: bigint, fractionDigits?: number): string {
+  if (fractionDigits !== undefined) return formatFixed(wei, fractionDigits);
+  const absolute = wei < 0n ? -wei : wei;
+  if (absolute === 0n || absolute >= SMALL_AMOUNT_WEI) {
+    return formatFixed(wei, DEFAULT_FRACTION_DIGITS);
+  }
+  return formatSmall(wei);
+}
+
 /**
  * Like formatCmu, with an explicit + for gains.
- * @returns For example "+0.42" or "-0.19".
+ * @returns For example "+0.42", "-0.19" or "< +0.000001".
  */
-export function formatSignedCmu(
-  wei: bigint,
-  fractionDigits: number = DEFAULT_FRACTION_DIGITS,
-): string {
+export function formatSignedCmu(wei: bigint, fractionDigits?: number): string {
   const text = formatCmu(wei, fractionDigits);
-  return wei > 0n ? `+${text}` : text;
+  if (wei <= 0n) return text;
+  return text.startsWith("<") ? text.replace("< ", "< +") : `+${text}`;
 }
 
 /** @returns A gwei amount (beacon API) as formatted CMU. */
