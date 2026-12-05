@@ -2,12 +2,20 @@ import {
   PoolErrorName,
   WithdrawalStatus,
   type Address,
-  type PoolEvent,
   type PoolInfo,
   type Position,
-  type WithdrawalRequest,
 } from "../model/staking-pool.types";
 import type { MockPoolState } from "./mock-fixtures";
+import {
+  assertCanDeposit,
+  findPool,
+  newTicket,
+  positionFrom,
+  recordEvent,
+  toAssets,
+  toPoolInfo,
+  toShares,
+} from "./mock-pool-state";
 import { createMockState } from "./mock-scenario";
 import {
   PoolError,
@@ -21,9 +29,6 @@ import {
 /** Largest page getPools accepts, like the registry's maxPageSize. */
 export const MOCK_MAX_PAGE_SIZE = 50;
 const MS_PER_SECOND = 1000;
-
-const sum = (values: readonly bigint[]): bigint =>
-  values.reduce((total, value) => total + value, 0n);
 
 /**
  * In-memory StakingPoolService for the app until the pool contracts ship.
@@ -47,11 +52,11 @@ export class MockStakingPoolService implements StakingPoolService {
       throw new PoolError(PoolErrorName.PAGE_LIMIT_TOO_LARGE, [limit]);
     }
     const page = this.pools.slice(offset, offset + limit);
-    return { pools: page.map((p) => this.info(p)), total: this.pools.length };
+    return { pools: page.map(toPoolInfo), total: this.pools.length };
   }
 
   async getPool(pool: Address): Promise<PoolInfo> {
-    return this.info(this.find(pool));
+    return toPoolInfo(this.find(pool));
   }
 
   async poolSummary(pool: Address) {
@@ -59,22 +64,7 @@ export class MockStakingPoolService implements StakingPoolService {
   }
 
   async positionOf(pool: Address, _account: Address): Promise<Position> {
-    const state = this.find(pool);
-    const shares = state.position?.shares ?? 0n;
-    const tickets = state.tickets;
-    const withStatus = (status: WithdrawalStatus) =>
-      tickets.filter((t) => t.status === status);
-    return {
-      shares,
-      assets: this.toAssets(state, shares),
-      costBasis: state.position?.costBasis ?? 0n,
-      pendingWithdrawalShares: sum(
-        withStatus(WithdrawalStatus.PENDING).map((t) => t.shares),
-      ),
-      claimableAssets: sum(
-        withStatus(WithdrawalStatus.FINALIZED).map((t) => t.assets),
-      ),
-    };
+    return positionFrom(this.find(pool));
   }
 
   async withdrawalRequestsOf(pool: Address, account: Address) {
@@ -96,8 +86,7 @@ export class MockStakingPoolService implements StakingPoolService {
   }
 
   async convertToShares(pool: Address, assets: bigint) {
-    const { totalAssets, totalShares } = this.find(pool).summary;
-    return totalAssets === 0n ? assets : (assets * totalShares) / totalAssets;
+    return toShares(this.find(pool), assets);
   }
 
   async eventsOf(pool: Address, _account: Address) {
@@ -109,21 +98,7 @@ export class MockStakingPoolService implements StakingPoolService {
   async deposit({ pool, assets }: DepositRequest) {
     const state = this.find(pool);
     const { summary } = state;
-    if (assets === 0n) throw new PoolError(PoolErrorName.ZERO_AMOUNT);
-    if (summary.depositsPaused) {
-      throw new PoolError(PoolErrorName.DEPOSITS_PAUSED);
-    }
-    if (summary.isReportHeld) {
-      throw new PoolError(PoolErrorName.REPORT_IS_HELD, [
-        state.heldReport?.refSlot,
-      ]);
-    }
-    if (assets < summary.minDeposit) {
-      throw new PoolError(PoolErrorName.DEPOSIT_TOO_SMALL, [
-        assets,
-        summary.minDeposit,
-      ]);
-    }
+    assertCanDeposit(state, assets);
     const shares = await this.convertToShares(pool, assets);
     state.summary = {
       ...summary,
@@ -136,7 +111,11 @@ export class MockStakingPoolService implements StakingPoolService {
       shares: position.shares + shares,
       costBasis: position.costBasis + assets,
     };
-    this.record(state, { kind: "Deposited", assets, shares });
+    recordEvent(
+      state,
+      { kind: "Deposited", assets, shares },
+      this.nowSeconds(),
+    );
     return { shares };
   }
 
@@ -147,11 +126,7 @@ export class MockStakingPoolService implements StakingPoolService {
     if (!state.position || shares > held) {
       throw new PoolError(PoolErrorName.INSUFFICIENT_SHARES, [held, shares]);
     }
-    const maxAssets = this.toAssets(state, shares);
-    const queueEnd = state.tickets.reduce(
-      (end, t) => (t.cumulativeMaxAssets > end ? t.cumulativeMaxAssets : end),
-      state.lastFinalizedCumulativeMaxAssets,
-    );
+    const maxAssets = toAssets(state, shares);
     const requestId = state.nextRequestId;
     state.nextRequestId += 1n;
     state.position = {
@@ -159,18 +134,29 @@ export class MockStakingPoolService implements StakingPoolService {
       costBasis:
         state.position.costBasis - (state.position.costBasis * shares) / held,
     };
-    state.tickets.push(this.newTicket(requestId, shares, maxAssets, queueEnd));
+    state.tickets.push(
+      newTicket(state, {
+        id: requestId,
+        shares,
+        maxAssets,
+        requestedAt: this.nowSeconds(),
+      }),
+    );
     state.summary = {
       ...state.summary,
       pendingWithdrawalAssets:
         state.summary.pendingWithdrawalAssets + maxAssets,
     };
-    this.record(state, {
-      kind: "WithdrawalRequested",
-      requestId,
-      shares,
-      maxAssets,
-    });
+    recordEvent(
+      state,
+      {
+        kind: "WithdrawalRequested",
+        requestId,
+        shares,
+        maxAssets,
+      },
+      this.nowSeconds(),
+    );
     return { requestId };
   }
 
@@ -192,62 +178,19 @@ export class MockStakingPoolService implements StakingPoolService {
       ...state.summary,
       reservedAssets: state.summary.reservedAssets - found.assets,
     };
-    this.record(state, {
-      kind: "WithdrawalClaimed",
-      requestId,
-      assets: found.assets,
-    });
+    recordEvent(
+      state,
+      {
+        kind: "WithdrawalClaimed",
+        requestId,
+        assets: found.assets,
+      },
+      this.nowSeconds(),
+    );
     return { assets: found.assets };
   }
 
   private find(pool: Address): MockPoolState {
-    const state = this.pools.find(
-      (p) => p.info.pool.toLowerCase() === pool.toLowerCase(),
-    );
-    if (!state) throw new PoolError(PoolErrorName.UNKNOWN_POOL, [pool]);
-    return state;
-  }
-
-  private info({ info, summary }: MockPoolState): PoolInfo {
-    return {
-      ...info,
-      commissionBps: summary.commissionBps,
-      totalAssets: summary.totalAssets,
-      totalShares: summary.totalShares,
-      isDepositsPaused: summary.depositsPaused,
-      stakedValidators: summary.stakedValidators,
-    };
-  }
-
-  private toAssets({ summary }: MockPoolState, shares: bigint): bigint {
-    if (summary.totalShares === 0n) return shares;
-    return (shares * summary.totalAssets) / summary.totalShares;
-  }
-
-  private newTicket(
-    id: bigint,
-    shares: bigint,
-    maxAssets: bigint,
-    queueEnd: bigint,
-  ): WithdrawalRequest {
-    return {
-      id,
-      owner: `0x${"0".repeat(40)}`,
-      status: WithdrawalStatus.PENDING,
-      shares,
-      maxAssets,
-      assets: 0n,
-      cumulativeMaxAssets: queueEnd + maxAssets,
-      requestedAt: this.nowSeconds(),
-      finalizedAt: 0,
-    };
-  }
-
-  private record(state: MockPoolState, event: PoolEvent): void {
-    state.events.push({
-      ...event,
-      pool: state.info.pool,
-      timestamp: this.nowSeconds(),
-    });
+    return findPool(this.pools, pool);
   }
 }
