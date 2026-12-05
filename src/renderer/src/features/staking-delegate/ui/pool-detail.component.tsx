@@ -6,6 +6,7 @@ import {
   PoolStatusBadge,
   canDeposit,
   poolBadgeOf,
+  recentRewardsEarned,
   stakingPoolService,
   type Address,
   type WithdrawalRequest,
@@ -99,6 +100,11 @@ export function PoolDetail({
         <PositionCard
           summary={summary}
           position={position}
+          recentEarned={recentRewardsEarned(
+            state.data.events,
+            position,
+            state.data.readAtSeconds,
+          )}
           canAddMore={isOpen}
           onAddMore={() => setFlow({ kind: "deposit" })}
           onWithdraw={() => setFlow({ kind: "withdraw" })}

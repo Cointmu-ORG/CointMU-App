@@ -29,7 +29,11 @@ export interface PoolDetail {
   readonly heldReport: HeldReport | null;
   readonly forcedExits: ForcedExitState;
   readonly events: readonly PoolEventRecord[];
+  /** When this was read, in unix seconds; the clock for period figures. */
+  readonly readAtSeconds: number;
 }
+
+const MS_PER_SECOND = 1000;
 
 const detailOf = (err: unknown): string =>
   err instanceof Error ? err.message : String(err);
@@ -88,6 +92,7 @@ export async function readPoolDetail(
   service: StakingPoolService,
   pool: Address,
   account: Address,
+  nowSeconds: () => number = () => Math.floor(Date.now() / MS_PER_SECOND),
 ): Promise<PoolDetail> {
   const [info, summary, position, tickets, lastFinalized, held, exits, events] =
     await Promise.all([
@@ -109,6 +114,7 @@ export async function readPoolDetail(
     heldReport: held,
     forcedExits: exits,
     events,
+    readAtSeconds: nowSeconds(),
   };
 }
 

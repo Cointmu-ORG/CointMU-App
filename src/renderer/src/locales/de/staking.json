@@ -82,10 +82,11 @@
   },
   "position": {
     "title": "Ihr Stake in {{pool}}",
-    "rewardsEarned": "Verdiente Belohnungen",
+    "earnedRecent": "Verdient in den letzten 30 Tagen",
+    "totalEarned": "Insgesamt verdient",
     "netDeposits": "Netto-Einzahlungen",
     "share": "Pool-Anteil",
-    "rewardsHint": "Verdiente Belohnungen sind der Wert Ihres Stakes abzüglich Ihrer Einzahlungen. Sie sind bereits Teil Ihres Stakes.",
+    "rewardsHint": "Insgesamt verdient ist der Wert Ihres Stakes abzüglich Ihrer Einzahlungen. Verdient in den letzten 30 Tagen ist der Wertzuwachs Ihrer Anteile in diesem Zeitraum. Beides ist bereits Teil Ihres Stakes.",
     "addMore": "Mehr hinzufügen",
     "withdraw": "Auszahlen"
   },
