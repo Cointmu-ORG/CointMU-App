@@ -1,30 +1,28 @@
-export const MINING_VIEW = "miner";
+export const DASHBOARD_VIEW = "dashboard";
 export const STAKING_VIEW = "staking";
 
 /**
- * Which item fills the Mining slot of the sidebar. Staking exists only in a
- * dev-only devnet session (chain 19129, PoS); every other session keeps
- * Mining exactly as it was.
+ * Whether the Staking item is shown. Staking reads a beacon API, and only a
+ * dev-only devnet session (chain 19129, PoS) has one until the node
+ * architecture is decided.
  * @param devnetChainId - readDevnetChainId(): set by main from getDevnetConfig().
- * @returns "staking" in devnet mode, else "miner".
+ * @returns True in devnet mode.
  */
-export function stakeOrMineView(
-  devnetChainId: number | null,
-): typeof MINING_VIEW | typeof STAKING_VIEW {
-  return devnetChainId === null ? MINING_VIEW : STAKING_VIEW;
+export function isStakingAvailable(devnetChainId: number | null): boolean {
+  return devnetChainId !== null;
 }
 
 /**
- * Route guard: a staking view requested outside devnet mode (stale state,
- * a stray navigate call) falls back to Mining.
+ * Route guard: a staking view requested where Staking is not available
+ * (stale state, a stray navigate call) falls back to the dashboard.
  * @returns The view to render.
  */
 export function routableView(
   view: string,
   devnetChainId: number | null,
 ): string {
-  if (view === STAKING_VIEW || view === MINING_VIEW) {
-    return stakeOrMineView(devnetChainId);
+  if (view === STAKING_VIEW && !isStakingAvailable(devnetChainId)) {
+    return DASHBOARD_VIEW;
   }
   return view;
 }

@@ -7,6 +7,7 @@ import { useAppStore } from "@/shared/model";
 import { CustomDropdown } from "@/shared/ui";
 import { BootnodeSettings } from "./bootnode-settings.component";
 import { ListenPortRow } from "./listen-port-row.component";
+import { NodePrioritySetting } from "./node-priority-setting.component";
 
 interface NetworkSettingsProps {
   config: SettingsStore["network"];
@@ -129,6 +130,8 @@ export function NetworkSettings({
             </div>
           </div>
         </section>
+
+        <NodePrioritySetting />
       </div>
     </div>
   );

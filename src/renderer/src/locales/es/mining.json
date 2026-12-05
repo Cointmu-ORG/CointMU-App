@@ -1,89 +1,9 @@
 {
-  "activity": {
-    "noBlocks": "Aún no se han encontrado bloques",
-    "startMining": "Empieza a minar para encontrar bloques",
-    "acceptedSharesLastMin": "Shares aceptados · último {{count}} minuto",
-    "acceptedSharesLastMins": "Shares aceptados · últimos {{count}} minutos",
-    "acceptedSharesNoActivity": "Shares aceptados · sin actividad en los últimos 30 días",
-    "sharesAccepted": " shares aceptados · ",
-    "rejected": " rechazados",
-    "less": "Menos",
-    "more": "Más",
-    "title": "Actividad de minería",
-    "subtitle": "Bloques que encontraste y lo que la red pagó",
-    "logAwaiting": "Esperando actividad del nodo...",
-    "tabFound": "Encontrado",
-    "tabLog": "Registro",
-    "tabActivity": "Actividad",
-    "logSealed": "Bloque #{{number}} sellado - {{reward}} de recompensa",
-    "logSynced_one": "Bloque #{{number}} sincronizado - {{count}} tx",
-    "logSynced_many": "Bloque #{{number}} sincronizado - {{count}} txs",
-    "logSynced_other": "Bloque #{{number}} sincronizado - {{count}} txs"
-  },
-  "header": {
-    "workspace": "Espacio de Trabajo",
-    "title": "Minería",
-    "statusMining": "Minando",
-    "statusStopped": "Detenido",
-    "preferences": "Preferencias",
-    "pausedBattery": "En pausa (batería)",
-    "pausedUserActive": "En pausa: estás usando el equipo",
-    "pausedSchedule": "En pausa: fuera de horario"
-  },
   "hero": {
-    "rewardsToday": "Recompensas de hoy",
-    "miningWithThreads_one": "Minando con {{count}} hilo",
-    "miningWithThreads_many": "Minando con {{count}} hilos",
-    "miningWithThreads_other": "Minando con {{count}} hilos",
-    "stopping": "Deteniendo...",
-    "targetDifficulty": "Dificultad objetivo",
-    "blockReward": "Recompensa de bloque",
-    "initializing": "Inicializando",
-    "generatingDag": "Generando el Gráfico Acíclico Dirigido (DAG) para verificación...",
-    "generatingDagBtn": "Generando DAG...",
-    "idle": "Inactivo",
     "syncingNetwork": "Sincronizando de la red...",
-    "pressStart": "Presiona Iniciar para unirte al consenso. Gana",
-    "perBlock": "por bloque encontrado.",
-    "waitingForNode": "Esperando conexión del nodo...",
-    "waitingForNodeTooltip": "Esperando conexión del nodo",
-    "nodeSyncingTooltip": "El nodo está sincronizando bloques",
     "syncingBlocks": "Sincronizando bloque {{current}} / {{highest}} ({{percent}}%)",
     "syncEta": "Quedan ~{{time}}",
-    "noPeers": "No hay pares conectados. Revisa tu red o VPN.",
-    "noPeersTooltip": "No hay pares conectados",
-    "starting": "Iniciando...",
-    "startMiningBtn": "Iniciar minería",
-    "stopMiningbtn": "Detener la minería",
-    "difficultyLoading": "Cargando..."
-  },
-  "stats": {
-    "sessionTime": "Tiempo de Sesión",
-    "active": "Activo",
-    "idle": "Inactivo",
-    "blocksFound": "Bloques Encontrados",
-    "past24Hours": "últimas 24 horas",
-    "totalEarned": "Total Ganado",
-    "acrossThisWallet": "en toda esta billetera",
-    "hashrate5Min": "Hashrate - 5 min",
-    "stable": "Estable"
-  },
-  "nonce": {
-    "solvingCandidate": "Resolviendo candidato #{{candidate}} - {{nonces}} nonces probados"
-  },
-  "worker": {
-    "title": "Configuración del trabajador",
-    "subtitle": "Configuración actual del nodo interno",
-    "workerThreads": "Hilos de trabajo",
-    "ofCores_one": "{{threads}} de {{count}} núcleo",
-    "ofCores_many": "{{threads}} de {{count}} núcleos",
-    "ofCores_other": "{{threads}} de {{count}} núcleos",
-    "rewardAddressTitle": "Dirección de recompensa",
-    "blockRewardsCreditedHere": "Las recompensas de bloque se acreditan aquí",
-    "setInMiningSettings": "Establecido en Ajustes de Minería",
-    "threadTitle_one": "{{count}} hilo",
-    "threadTitle_many": "{{count}} hilos",
-    "threadTitle_other": "{{count}} hilos"
+    "noPeers": "No hay pares conectados. Revisa tu red o VPN."
   },
   "peerHint": {
     "BOOTNODE_UNREACHABLE": "Bootnode inaccesible: asegúrate de estar conectado a la red del campus o a la VPN.",
@@ -113,18 +33,6 @@
     },
     "retry": "Reintentar",
     "retrying": "Reintentando..."
-  },
-  "controls": {
-    "toggleFailed": "No se pudo cambiar el estado del minero"
-  },
-  "notification": {
-    "blockMinedTitle": "Bloque minado",
-    "blockMinedMessage": "Has sellado el bloque #{{number}}"
-  },
-  "autoStart": {
-    "title": "La minería empieza en {{seconds}} s",
-    "body": "«Minar al iniciar» está activado. La minería usa CPU, memoria y batería. Cancelar solo afecta a esta sesión.",
-    "cancel": "Cancelar"
   },
   "syncStall": {
     "recovering": "Sincronización detenida, intentando recuperar…",

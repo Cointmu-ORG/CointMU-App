@@ -121,15 +121,10 @@
     "eventCategories": "Ereigniskategorien",
     "txTitle": "Transaktionsereignisse",
     "txDesc": "Sendungen, Bestätigungen und fehlgeschlagene Transaktionen",
-    "miningTitle": "Mining-Ereignisse",
-    "miningDesc": "Gefundene Blöcke und Mining-Meilensteine",
     "title": "Benachrichtigungen"
   },
   "network": {
     "title": "Netzwerk"
-  },
-  "mining": {
-    "title": "Mining"
   },
   "security": {
     "recoveryPhraseTitle": "Wiederherstellungsphrase",
@@ -163,27 +158,6 @@
     "download": "ZIP herunterladen",
     "saving": "Speichern...",
     "exportFailed": "Das Erweiterungs-ZIP konnte nicht gespeichert werden. Versuche einen anderen Ordner; wenn es weiter fehlschlägt, melde ein Problem mit den Logs."
-  },
-  "otherConnections": {
-    "title": "Weitere Verbindungen",
-    "description": "Programme auf diesem Computer, die sich neben der Browsererweiterung mit Ihrem Node verbinden.",
-    "fairnessWarning": "Eine GPU schürft weitaus schneller als eine CPU. Ein einzelner GPU-Miner kann die meisten Blockbelohnungen erhalten und erhöht die Schwierigkeit für alle, die mit der CPU schürfen. Verwenden Sie ihn nur, wenn das so vereinbart ist.",
-    "gpuMiner": "Externer GPU-Miner",
-    "externalTitle": "Externen Miner verwenden",
-    "externalDesc": "Der integrierte CPU-Miner bleibt aus. Starten Sie das Mining auf der Mining-Seite, damit Ihr Node Arbeit ausgibt. CointMU installiert und startet das Miner-Programm nicht; das tun Sie selbst.",
-    "endpointTitle": "getWork-Endpunkt",
-    "endpointDesc": "Nur von diesem Computer aus erreichbar. Andere Geräte im Netzwerk können sich nicht verbinden.",
-    "rewardTitle": "Belohnungsadresse",
-    "rewardMissing": "Nicht festgelegt. Wählen Sie eine unter Einstellungen → Mining.",
-    "statusTitle": "Status",
-    "statusOff": "Aus. Der integrierte CPU-Miner wird verwendet.",
-    "statusIdle": "Das Mining ist gestoppt. Starten Sie es auf der Mining-Seite, um Arbeit auszugeben.",
-    "statusWaiting": "Arbeit wird ausgegeben. Noch meldet kein externer Miner eine Hashrate.",
-    "statusReporting": "Externer Miner meldet {{hashrate}}",
-    "commandTitle": "Beispielbefehl (ethminer)",
-    "commandDesc": "Fügen Sie -G für OpenCL oder -U für CUDA hinzu. Jeder Miner, der getWork über HTTP unterstützt, verbindet sich auf dieselbe Weise; ein reiner Stratum-Miner nicht.",
-    "copy": "Kopieren",
-    "copied": "Kopiert"
   },
   "advanced": {
     "subtitle": "Entwickler-APIs, lokaler Speicher und Diagnose",
@@ -315,42 +289,10 @@
         "saved": "Knotenliste gespeichert.",
         "reset": "Standardknoten wiederhergestellt."
       }
-    }
-  },
-  "miningSettings": {
-    "subtitle": "Internes Node-Mining-Verhalten verwalten",
-    "mining": "Mining",
-    "enableTitle": "Mining aktivieren",
-    "enableDesc": "Diesem Client erlauben, Block-Hashes zu lösen",
-    "worker": "Worker",
-    "cpuThreadsTitle": "CPU-Threads",
-    "cpuThreadsDesc": "Maximale Kerne, die für das Hashing verwendet werden ({{count}}/{{max}} zugewiesen)",
-    "coreCount_one": "{{count}} Kern",
-    "coreCount_other": "{{count}} Kerne",
-    "pauseTitle": "Im Akkubetrieb pausieren",
-    "pauseDesc": "Mining stoppen, wenn der Laptop vom Stromnetz getrennt ist",
-    "rewards": "Belohnungen",
-    "rewardAddressTitle": "Belohnungsadresse",
-    "rewardAddressDesc": "Wohin Coinbase-Belohnungen gesendet werden (Standard ist Haupt-Wallet)",
-    "customAddress": "Benutzerdefinierte Adresse...",
-    "selectWallet": "Wallet auswählen...",
-    "customAddressPlaceholder": "0x...",
-    "whenToMine": "Wann minen",
-    "idleOnlyTitle": "Nur im Leerlauf minen",
-    "idleOnlyDesc": "Pausiert das Mining, während du den Computer benutzt, und setzt es fort, wenn er eine Weile untätig war.",
-    "idleAfterTitle": "Leerlauf nach",
-    "minutes_one": "{{count}} Min.",
-    "minutes_other": "{{count}} Min.",
+    },
     "resourceUse": "Ressourcennutzung",
     "lowPriorityTitle": "Niedrige Priorität",
-    "lowPriorityDesc": "Den Node mit CPU-Priorität unter normal ausführen, damit andere Apps flüssig bleiben. Das Ausschalten kann den Node neu starten.",
-    "scheduleTitle": "Nach Zeitplan minen",
-    "scheduleDesc": "Mining außerhalb dieser Zeiten pausieren (Ortszeit). Das Ende darf nach Mitternacht liegen.",
-    "scheduleWindow": "Zeiten",
-    "scheduleStart": "Startzeit",
-    "scheduleEnd": "Endzeit",
-    "autoStartTitle": "Mining beim Start",
-    "autoStartDesc": "Startet das Mining 30 Sekunden, nachdem der Knoten einen Peer hat, synchronisiert ist und eine Belohnungsadresse gesetzt ist; bis dahin kannst du es abbrechen. Mining belastet die CPU, belegt etwa 2 GB Arbeitsspeicher für den DAG und verbraucht Akku. „Im Akkubetrieb pausieren“, „Nach Zeitplan minen“ und „Nur im Leerlauf minen“ gelten weiterhin."
+    "lowPriorityDesc": "Den Node mit CPU-Priorität unter normal ausführen, damit andere Apps flüssig bleiben. Das Ausschalten kann den Node neu starten."
   },
   "securitySettings": {
     "subtitle": "Verwalten Sie die Sicherheitseinstellungen für Ihr Wallet",

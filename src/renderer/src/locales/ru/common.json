@@ -6,7 +6,6 @@
     "peers": "узлов",
     "workspace": "Рабочая область",
     "dashboard": "Панель управления",
-    "mining": "Майнинг",
     "staking": "Стейкинг",
     "wallet": "Кошелёк",
     "explorer": "Обозреватель",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "Неизвестная ошибка RPC",
     "nodeUnreachable": "Узел недоступен",
-    "setEtherbaseFailed": "Не удалось задать адрес etherbase на узле",
-    "startMinerFailed": "Не удалось запустить майнер на узле",
-    "stopMinerFailed": "Не удалось остановить майнер на узле",
     "txReverted": "Транзакция отменена в сети (revert).",
     "confirmationTimeout": "Истекло время ожидания подтверждения."
   },

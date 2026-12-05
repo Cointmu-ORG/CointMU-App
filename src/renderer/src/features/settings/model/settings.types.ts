@@ -2,7 +2,6 @@ import type {
   CloseAction,
   DisplayCurrency,
   LogLevel,
-  MiningIntensity,
   SyncMode,
 } from "@bridge/setting-values";
 
@@ -31,16 +30,6 @@ export interface SettingsStore {
     listenPort: number;
     syncMode: SyncMode;
     pruneOldState: boolean;
-  };
-  mining: {
-    isMiningEnabled: boolean;
-    autoStartAtLaunch: boolean;
-    externalMiner: boolean;
-    cpuThreads: number;
-    intensity: MiningIntensity;
-    pauseOnBattery: boolean;
-    miningMode: string;
-    poolAddress: string;
   };
   security: {
     autoLockMinutes: number;

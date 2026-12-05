@@ -121,15 +121,10 @@
     "eventCategories": "Event categories",
     "txTitle": "Transaction events",
     "txDesc": "Sends, confirmations, and failed transactions",
-    "miningTitle": "Mining events",
-    "miningDesc": "Blocks you seal and mining milestones",
     "title": "Notifications"
   },
   "network": {
     "title": "Network"
-  },
-  "mining": {
-    "title": "Mining"
   },
   "security": {
     "recoveryPhraseTitle": "Recovery phrase",
@@ -163,27 +158,6 @@
     "download": "Download ZIP",
     "saving": "Saving...",
     "exportFailed": "Could not save the extension ZIP. Try another folder; if it keeps failing, report an issue with the logs."
-  },
-  "otherConnections": {
-    "title": "Other Connections",
-    "description": "Programs on this computer that connect to your node, besides the browser extension.",
-    "fairnessWarning": "A GPU mines far faster than a CPU. A single GPU miner can take most block rewards and raises the difficulty for everyone mining on a CPU. Use one only where that is agreed.",
-    "gpuMiner": "External GPU miner",
-    "externalTitle": "Use an external miner",
-    "externalDesc": "The built-in CPU miner stays off. Start mining on the Mining page so your node hands out work. CointMU does not install or run the miner program; you do.",
-    "endpointTitle": "getWork endpoint",
-    "endpointDesc": "Reachable from this computer only. Other machines on the network cannot connect.",
-    "rewardTitle": "Reward address",
-    "rewardMissing": "Not set. Choose one in Settings → Mining.",
-    "statusTitle": "Status",
-    "statusOff": "Off. The built-in CPU miner is in use.",
-    "statusIdle": "Mining is stopped. Start it on the Mining page to hand out work.",
-    "statusWaiting": "Handing out work. No external miner is reporting a hashrate yet.",
-    "statusReporting": "External miner reporting {{hashrate}}",
-    "commandTitle": "Example command (ethminer)",
-    "commandDesc": "Add -G for OpenCL or -U for CUDA. Any miner that speaks getWork over HTTP connects the same way; a Stratum-only miner does not.",
-    "copy": "Copy",
-    "copied": "Copied"
   },
   "advanced": {
     "subtitle": "Developer APIs, local storage, and diagnostics",
@@ -315,42 +289,10 @@
         "saved": "Node list saved.",
         "reset": "Default nodes restored."
       }
-    }
-  },
-  "miningSettings": {
-    "subtitle": "Manage internal node mining behavior",
-    "mining": "Mining",
-    "enableTitle": "Enable Mining",
-    "enableDesc": "Allow this client to solve block hashes",
-    "worker": "Worker",
-    "cpuThreadsTitle": "CPU threads",
-    "cpuThreadsDesc": "Maximum cores used for hashing ({{count}}/{{max}} allocated)",
-    "coreCount_one": "{{count}} core",
-    "coreCount_other": "{{count}} cores",
-    "pauseTitle": "Pause on battery",
-    "pauseDesc": "Stop mining when laptop is disconnected from power",
-    "rewards": "Rewards",
-    "rewardAddressTitle": "Reward address",
-    "rewardAddressDesc": "Where coinbase rewards are sent (defaults to main wallet)",
-    "customAddress": "Custom address...",
-    "selectWallet": "Select a wallet...",
-    "customAddressPlaceholder": "0x...",
-    "whenToMine": "When to mine",
-    "idleOnlyTitle": "Mine only when idle",
-    "idleOnlyDesc": "Pause mining while you use the computer and resume once it has been idle for a while.",
-    "idleAfterTitle": "Idle after",
-    "minutes_one": "{{count}} min",
-    "minutes_other": "{{count}} min",
+    },
     "resourceUse": "Resource use",
     "lowPriorityTitle": "Low priority",
-    "lowPriorityDesc": "Run the node at below-normal CPU priority so other apps stay responsive. Turning it off may restart the node.",
-    "scheduleTitle": "Mine on a schedule",
-    "scheduleDesc": "Pause mining outside these hours (local time). The end may be after midnight.",
-    "scheduleWindow": "Hours",
-    "scheduleStart": "Start time",
-    "scheduleEnd": "End time",
-    "autoStartTitle": "Start mining at launch",
-    "autoStartDesc": "Starts mining 30 seconds after the node has a peer, is synced and a reward address is set; you can cancel it then. Mining uses your CPU, about 2 GB of memory for the DAG, and battery. Pause on battery, Mine on a schedule and Mine only when idle still apply."
+    "lowPriorityDesc": "Run the node at below-normal CPU priority so other apps stay responsive. Turning it off may restart the node."
   },
   "securitySettings": {
     "subtitle": "Manage security settings for your wallet",

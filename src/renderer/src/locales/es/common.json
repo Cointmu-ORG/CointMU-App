@@ -6,7 +6,6 @@
     "peers": "pares",
     "workspace": "Espacio de Trabajo",
     "dashboard": "Panel",
-    "mining": "Minería",
     "staking": "Staking",
     "wallet": "Billetera",
     "explorer": "Explorador",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "Error de RPC desconocido",
     "nodeUnreachable": "Nodo inaccesible",
-    "setEtherbaseFailed": "No se pudo establecer la dirección etherbase en el nodo",
-    "startMinerFailed": "No se pudo iniciar el minero en el nodo",
-    "stopMinerFailed": "No se pudo detener el minero en el nodo",
     "txReverted": "La transacción fue revertida en la cadena.",
     "confirmationTimeout": "Se agotó el tiempo de espera de la confirmación."
   },

@@ -121,15 +121,10 @@
     "eventCategories": "Categorías de eventos",
     "txTitle": "Eventos de transacciones",
     "txDesc": "Envíos, confirmaciones y transacciones fallidas",
-    "miningTitle": "Eventos de minería",
-    "miningDesc": "Bloques que sellas e hitos de minería",
     "title": "Notificaciones"
   },
   "network": {
     "title": "Red"
-  },
-  "mining": {
-    "title": "Minería"
   },
   "security": {
     "recoveryPhraseTitle": "Frase de recuperación",
@@ -163,27 +158,6 @@
     "download": "Descargar ZIP",
     "saving": "Guardando...",
     "exportFailed": "No se pudo guardar el ZIP de la extensión. Prueba otra carpeta; si sigue fallando, informa del problema con los registros."
-  },
-  "otherConnections": {
-    "title": "Otras conexiones",
-    "description": "Programas de este equipo que se conectan a su nodo, además de la extensión del navegador.",
-    "fairnessWarning": "Una GPU mina mucho más rápido que una CPU. Un solo minero con GPU puede llevarse la mayoría de las recompensas de bloque y aumenta la dificultad para todos los que minan con CPU. Úselo solo donde esté acordado.",
-    "gpuMiner": "Minero GPU externo",
-    "externalTitle": "Usar un minero externo",
-    "externalDesc": "El minero de CPU integrado permanece apagado. Inicie la minería en la página Minería para que su nodo reparta trabajo. CointMU no instala ni ejecuta el programa minero; lo hace usted.",
-    "endpointTitle": "Endpoint getWork",
-    "endpointDesc": "Accesible solo desde este equipo. Otras máquinas de la red no pueden conectarse.",
-    "rewardTitle": "Dirección de recompensa",
-    "rewardMissing": "Sin definir. Elija una en Configuración → Minería.",
-    "statusTitle": "Estado",
-    "statusOff": "Apagado. Se usa el minero de CPU integrado.",
-    "statusIdle": "La minería está detenida. Iníciela en la página Minería para repartir trabajo.",
-    "statusWaiting": "Repartiendo trabajo. Ningún minero externo informa aún de su hashrate.",
-    "statusReporting": "El minero externo informa {{hashrate}}",
-    "commandTitle": "Comando de ejemplo (ethminer)",
-    "commandDesc": "Añada -G para OpenCL o -U para CUDA. Cualquier minero compatible con getWork sobre HTTP se conecta igual; un minero solo Stratum no.",
-    "copy": "Copiar",
-    "copied": "Copiado"
   },
   "advanced": {
     "subtitle": "APIs de desarrollo, almacenamiento local y diagnósticos",
@@ -316,44 +290,10 @@
         "saved": "Lista de nodos guardada.",
         "reset": "Nodos predeterminados restablecidos."
       }
-    }
-  },
-  "miningSettings": {
-    "subtitle": "Gestionar el comportamiento de minería del nodo interno",
-    "mining": "Minería",
-    "enableTitle": "Habilitar Minería",
-    "enableDesc": "Permitir que este cliente resuelva hashes de bloque",
-    "worker": "Trabajador",
-    "cpuThreadsTitle": "Hilos de CPU",
-    "cpuThreadsDesc": "Núcleos máximos usados para hashing ({{count}}/{{max}} asignados)",
-    "coreCount_one": "{{count}} núcleo",
-    "coreCount_many": "{{count}} núcleos",
-    "coreCount_other": "{{count}} núcleos",
-    "pauseTitle": "Pausar con batería",
-    "pauseDesc": "Detener minería cuando la laptop se desconecta de la corriente",
-    "rewards": "Recompensas",
-    "rewardAddressTitle": "Dirección de recompensa",
-    "rewardAddressDesc": "A dónde se envían las recompensas coinbase (por defecto billetera principal)",
-    "customAddress": "Dirección personalizada...",
-    "selectWallet": "Seleccionar billetera...",
-    "customAddressPlaceholder": "0x...",
-    "whenToMine": "Cuándo minar",
-    "idleOnlyTitle": "Minar solo en reposo",
-    "idleOnlyDesc": "Pausa la minería mientras usas el equipo y la reanuda cuando lleva un rato inactivo.",
-    "idleAfterTitle": "Inactivo tras",
-    "minutes_one": "{{count}} min",
-    "minutes_many": "{{count}} min",
-    "minutes_other": "{{count}} min",
+    },
     "resourceUse": "Uso de recursos",
     "lowPriorityTitle": "Prioridad baja",
-    "lowPriorityDesc": "Ejecuta el nodo con prioridad de CPU inferior a la normal para que las demás apps sigan respondiendo. Desactivarla puede reiniciar el nodo.",
-    "scheduleTitle": "Minar según un horario",
-    "scheduleDesc": "Pausa la minería fuera de este horario (hora local). El final puede ser después de medianoche.",
-    "scheduleWindow": "Horario",
-    "scheduleStart": "Hora de inicio",
-    "scheduleEnd": "Hora de fin",
-    "autoStartTitle": "Minar al iniciar",
-    "autoStartDesc": "Empieza a minar 30 segundos después de que el nodo tenga un par, esté sincronizado y haya una dirección de recompensa; hasta entonces puedes cancelarlo. La minería usa la CPU, unos 2 GB de memoria para el DAG y batería. «Pausar con batería», «Minar según un horario» y «Minar solo en reposo» se siguen aplicando."
+    "lowPriorityDesc": "Ejecuta el nodo con prioridad de CPU inferior a la normal para que las demás apps sigan respondiendo. Desactivarla puede reiniciar el nodo."
   },
   "securitySettings": {
     "subtitle": "Gestionar los ajustes de seguridad de tu billetera",

@@ -26,7 +26,7 @@ const RPC_SUCCESS_NO_ERROR: Pick<RpcResponse, "hasError" | "errorMessage"> = {
  * Performs a single JSON-RPC 2.0 call to the local Core-geth node through the
  * main process (the node's HTTP endpoint sends no CORS headers). Returns the
  * full RPC response including error state.
- * For read-only queries that return null on success (like miner_start),
+ * For queries that return null on success,
  * callers must check hasError rather than the result value.
  * @param method - The JSON-RPC method name (e.g. 'eth_blockNumber').
  * @param params - The ordered parameter array for the method.
@@ -104,25 +104,6 @@ async function fetchGasPrice(): Promise<string | null> {
   const wei = parseInt(result, HEX_RADIX);
   const gwei = Math.round(wei / WEI_PER_GWEI);
   return gwei.toString();
-}
-
-/**
- * Queries the node to check whether the internal miner is active.
- * @returns True if mining, false if idle, or null on failure.
- */
-async function fetchMiningStatus(): Promise<boolean | null> {
-  return await call("eth_mining");
-}
-
-/**
- * Fetches the current mining hashrate and converts the hex result to a
- * decimal integer representing hashes per second.
- * @returns The hashrate in H/s, or null on failure.
- */
-async function fetchHashrate(): Promise<number | null> {
-  const result = await call("eth_hashrate");
-  if (result === null) return null;
-  return parseInt(result, HEX_RADIX);
 }
 
 /**
@@ -225,54 +206,6 @@ async function fetchBalance(address: string): Promise<string | null> {
 }
 
 /**
- * Sets the etherbase (coinbase) address on the remote node. This determines
- * which address receives mining rewards. Must be called before starting
- * the miner to ensure rewards are credited to the correct wallet.
- * Sends params as: [{address}]
- * @param address - The wallet address to set as the etherbase.
- * @throws Error if the RPC call fails or the node rejects the address.
- */
-async function setEtherbase(address: string): Promise<void> {
-  const response = await callRaw("miner_setEtherbase", [address]);
-  if (response.hasError) {
-    throw new Error(
-      response.errorMessage || i18next.t("common:rpc.setEtherbaseFailed"),
-    );
-  }
-}
-
-/**
- * Starts the internal miner on the remote node with the specified number
- * of mining threads. Core-geth miner_start returns null on success, so
- * we must check for RPC-level errors rather than the result value.
- * Sends params as: [{threads}] where threads is a strict integer.
- * @param threads - The number of CPU threads to allocate for mining.
- * @throws Error if the RPC call fails or the node rejects the start command.
- */
-async function startMiner(threads: number): Promise<void> {
-  const response = await callRaw("miner_start", [Math.floor(threads)]);
-  if (response.hasError) {
-    throw new Error(
-      response.errorMessage || i18next.t("common:rpc.startMinerFailed"),
-    );
-  }
-}
-
-/**
- * Stops the internal miner on the remote node. Core-geth miner_stop
- * returns null on success, so we check for RPC-level errors only.
- * @throws Error if the RPC call fails or the node rejects the stop command.
- */
-async function stopMiner(): Promise<void> {
-  const response = await callRaw("miner_stop");
-  if (response.hasError) {
-    throw new Error(
-      response.errorMessage || i18next.t("common:rpc.stopMinerFailed"),
-    );
-  }
-}
-
-/**
  * Resolves after the given number of milliseconds. Used to pace receipt polling.
  * @param ms - The delay duration in milliseconds.
  * @returns A promise that resolves once the delay elapses.
@@ -348,16 +281,11 @@ export {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchMiningStatus,
-  fetchHashrate,
   fetchDifficulty,
   fetchSyncingStatus,
   fetchBalance,
   formatBalance,
   formatWeiBalance,
   waitForTransactionReceipt,
-  setEtherbase,
-  startMiner,
-  stopMiner,
 };
 export type { SyncingDto };

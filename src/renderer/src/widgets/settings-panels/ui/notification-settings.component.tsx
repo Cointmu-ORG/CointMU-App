@@ -100,12 +100,6 @@ export function NotificationSettings(): JSX.Element {
                 updateSettings({ transactions: !settings.transactions })
               }
             />
-            <ToggleRow
-              title={t("settings:notifications.miningTitle")}
-              description={t("settings:notifications.miningDesc")}
-              value={settings.mining}
-              onChange={() => updateSettings({ mining: !settings.mining })}
-            />
             {/* No security toggle until something sends security events (#104). */}
           </div>
         </section>

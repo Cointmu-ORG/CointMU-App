@@ -6,7 +6,6 @@
     "peers": "个节点",
     "workspace": "工作区",
     "dashboard": "仪表盘",
-    "mining": "挖矿",
     "staking": "质押",
     "wallet": "钱包",
     "explorer": "浏览器",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "未知 RPC 错误",
     "nodeUnreachable": "无法连接节点",
-    "setEtherbaseFailed": "无法在节点上设置 etherbase 地址",
-    "startMinerFailed": "无法在节点上启动矿工",
-    "stopMinerFailed": "无法在节点上停止矿工",
     "txReverted": "交易已在链上回滚。",
     "confirmationTimeout": "等待确认超时。"
   },

@@ -6,7 +6,6 @@
     "peers": "rekanan",
     "workspace": "Ruang Kerja",
     "dashboard": "Dasbor",
-    "mining": "Penambangan",
     "staking": "Staking",
     "wallet": "Dompet",
     "explorer": "Penjelajah",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "Galat RPC tidak dikenal",
     "nodeUnreachable": "Node tidak dapat dijangkau",
-    "setEtherbaseFailed": "Gagal mengatur alamat etherbase di node",
-    "startMinerFailed": "Gagal memulai miner di node",
-    "stopMinerFailed": "Gagal menghentikan miner di node",
     "txReverted": "Transaksi dibatalkan (revert) di on-chain.",
     "confirmationTimeout": "Waktu habis saat menunggu konfirmasi."
   },

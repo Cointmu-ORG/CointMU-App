@@ -6,7 +6,6 @@
     "peers": "Peers",
     "workspace": "Arbeitsbereich",
     "dashboard": "Dashboard",
-    "mining": "Mining",
     "staking": "Staking",
     "wallet": "Wallet",
     "explorer": "Explorer",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "Unbekannter RPC-Fehler",
     "nodeUnreachable": "Node nicht erreichbar",
-    "setEtherbaseFailed": "Etherbase-Adresse konnte auf dem Node nicht gesetzt werden",
-    "startMinerFailed": "Miner konnte auf dem Node nicht gestartet werden",
-    "stopMinerFailed": "Miner konnte auf dem Node nicht gestoppt werden",
     "txReverted": "Transaktion wurde on-chain rückgängig gemacht.",
     "confirmationTimeout": "Zeitüberschreitung beim Warten auf die Bestätigung."
   },

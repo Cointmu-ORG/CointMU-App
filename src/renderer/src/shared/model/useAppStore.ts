@@ -3,8 +3,6 @@ import {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchMiningStatus,
-  fetchHashrate,
   fetchDifficulty,
   fetchBalance,
   formatBalance,
@@ -31,8 +29,6 @@ interface AppState {
   blockHeight: number | null;
   peerCount: number | null;
   gasPriceGwei: string | null;
-  isMining: boolean | null;
-  hashrate: number | null;
   difficulty: number | null;
   isConnected: boolean;
   loading: boolean;
@@ -77,8 +73,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   blockHeight: null,
   peerCount: null,
   gasPriceGwei: null,
-  isMining: null,
-  hashrate: null,
   difficulty: null,
   isConnected: false,
   loading: true,
@@ -108,8 +102,6 @@ export const useAppStore = create<AppState>((set, get) => ({
           blockHeight: null,
           peerCount: null,
           gasPriceGwei: null,
-          isMining: null,
-          hashrate: null,
           difficulty: null,
           isConnected: false,
           loading: false,
@@ -119,12 +111,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         return;
       }
 
-      const [peers, gas, mining, hash, diff, singleBalance, balanceEntries] =
+      const [peers, gas, diff, singleBalance, balanceEntries] =
         await Promise.all([
           fetchPeerCount(),
           fetchGasPrice(),
-          fetchMiningStatus(),
-          fetchHashrate(),
           fetchDifficulty(),
           address !== null ? fetchBalance(address) : Promise.resolve(null),
           Promise.all(
@@ -172,8 +162,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: blockResult,
         peerCount: peers,
         gasPriceGwei: gas,
-        isMining: mining,
-        hashrate: hash,
         difficulty: diff,
         isConnected: true,
         loading: false,
@@ -185,8 +173,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: null,
         peerCount: null,
         gasPriceGwei: null,
-        isMining: null,
-        hashrate: null,
         difficulty: null,
         isConnected: false,
         loading: false,

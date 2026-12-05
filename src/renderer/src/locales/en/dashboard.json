@@ -8,14 +8,14 @@
     "send": "Send"
   },
   "statsGrid": {
-    "yourMining": "Your mining",
-    "open": "Open",
-    "minedBlocks": "Mined blocks (24h)",
-    "rewards": "rewards",
-    "networkHashrate": "Network hashrate",
     "realTimeRpc": "Real-time via RPC",
     "smartContracts": "Smart contracts",
-    "deployedByYou": "deployed by you"
+    "deployedByYou": "deployed by you",
+    "blockTime": "Block time",
+    "blockTimeHint_one": "Measured over the last {{count}} block",
+    "blockTimeHint_other": "Measured over the last {{count}} blocks",
+    "seconds": "{{value}} s",
+    "peers": "Peers"
   },
   "networkHealth": {
     "healthy": "Network is healthy",
@@ -28,33 +28,29 @@
     "currentNetwork": "Current network",
     "gasAvg": "Gas (Avg)",
     "suggestedPrice": "Suggested price",
-    "blocksPastHour": "Blocks past hour",
-    "consensus": "PoW - Block {{seconds}}s"
+    "consensus": "PoW - Block {{seconds}}s",
+    "recentTransactions_one": "Transactions · last {{count}} block",
+    "recentTransactions_other": "Transactions · last {{count}} blocks"
   },
   "walletOverview": {
     "copy": "Copy",
     "balanceFromNode": "Balance from node",
     "send": "Send",
-    "receive": "Receive",
-    "miningLive": "Mining live"
+    "receive": "Receive"
   },
   "activityFeed": {
     "yourActivity": "Your activity",
     "export": "Export",
     "aggregatedHistory": "Aggregated transaction history",
     "noActivity": "No activity yet",
-    "startMining": "Start mining to see rewards"
+    "receiveToStart": "Receive CMU to get started"
   },
   "latestBlocks": {
     "title": "Latest blocks",
     "viewAll": "View all",
-    "minedAcrossNetwork": "Mined across the network",
-    "mined": "mined",
     "txs": "txs",
-    "awaitingBlocks": "Awaiting network blocks"
-  },
-  "index": {
-    "activelyMining": "Actively mining",
-    "minerIdle": "Miner idle"
+    "awaitingBlocks": "Awaiting network blocks",
+    "proposedAcrossNetwork": "Proposed across the network",
+    "yourFeeRecipient": "Your fee recipient"
   }
 }

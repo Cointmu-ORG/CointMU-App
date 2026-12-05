@@ -6,7 +6,6 @@
     "peers": "ピア",
     "workspace": "ワークスペース",
     "dashboard": "ダッシュボード",
-    "mining": "マイニング",
     "staking": "ステーキング",
     "wallet": "ウォレット",
     "explorer": "エクスプローラー",
@@ -36,9 +35,6 @@
   "rpc": {
     "unknownError": "不明な RPC エラー",
     "nodeUnreachable": "ノードに接続できません",
-    "setEtherbaseFailed": "ノードで etherbase アドレスを設定できませんでした",
-    "startMinerFailed": "ノードでマイナーを開始できませんでした",
-    "stopMinerFailed": "ノードでマイナーを停止できませんでした",
     "txReverted": "トランザクションはオンチェーンでリバートされました。",
     "confirmationTimeout": "承認の待機中にタイムアウトしました。"
   },

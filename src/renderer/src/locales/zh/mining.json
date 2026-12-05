@@ -1,81 +1,9 @@
 {
-  "activity": {
-    "noBlocks": "尚未找到区块",
-    "startMining": "开始挖矿以寻找区块",
-    "acceptedSharesLastMin": "已接受的 Share · 最近 {{count}} 分钟",
-    "acceptedSharesLastMins": "已接受的 Share · 最近 {{count}} 分钟",
-    "acceptedSharesNoActivity": "已接受的 Share · 过去30天内无活动",
-    "sharesAccepted": " 个 Share 已接受 · ",
-    "rejected": " 被拒绝",
-    "less": "较少",
-    "more": "较多",
-    "title": "挖矿活动",
-    "subtitle": "你找到的区块及网络支付的奖励",
-    "logAwaiting": "等待节点活动...",
-    "tabFound": "已找到",
-    "tabLog": "日志",
-    "tabActivity": "活动",
-    "logSealed": "区块 #{{number}} 已封装 - 获得 {{reward}} 奖励",
-    "logSynced_other": "已同步区块 #{{number}} - {{count}} 笔交易"
-  },
-  "header": {
-    "workspace": "工作区",
-    "title": "挖矿",
-    "statusMining": "挖矿中",
-    "statusStopped": "已停止",
-    "preferences": "偏好设置",
-    "pausedBattery": "已暂停（电池）",
-    "pausedUserActive": "已暂停：你正在使用电脑",
-    "pausedSchedule": "已暂停：不在时间表内"
-  },
   "hero": {
-    "rewardsToday": "今日奖励",
-    "miningWithThreads_other": "正在使用 {{count}} 个线程挖矿",
-    "stopping": "正在停止...",
-    "targetDifficulty": "目标难度",
-    "blockReward": "区块奖励",
-    "initializing": "正在初始化",
-    "generatingDag": "正在生成有向无环图（DAG）用于验证...",
-    "generatingDagBtn": "正在生成 DAG...",
-    "idle": "空闲",
     "syncingNetwork": "正在从网络同步...",
-    "pressStart": "按下开始加入共识。获得",
-    "perBlock": "每个找到的区块。",
-    "waitingForNode": "等待节点连接...",
-    "waitingForNodeTooltip": "等待节点连接",
-    "nodeSyncingTooltip": "节点正在同步区块",
     "syncingBlocks": "正在同步区块 {{current}} / {{highest}} ({{percent}}%)",
     "syncEta": "剩余约 {{time}}",
-    "noPeers": "未连接到任何节点。请检查网络或 VPN。",
-    "noPeersTooltip": "未连接到任何节点",
-    "starting": "正在启动...",
-    "startMiningBtn": "开始挖矿",
-    "stopMiningbtn": "停止挖矿",
-    "difficultyLoading": "加载中..."
-  },
-  "stats": {
-    "sessionTime": "会话时间",
-    "active": "活跃",
-    "idle": "空闲",
-    "blocksFound": "找到的区块",
-    "past24Hours": "过去24小时",
-    "totalEarned": "总收益",
-    "acrossThisWallet": "此钱包累计",
-    "hashrate5Min": "算力 - 5分钟",
-    "stable": "稳定"
-  },
-  "nonce": {
-    "solvingCandidate": "正在求解候选 #{{candidate}} - 已尝试 {{nonces}} 个 Nonce"
-  },
-  "worker": {
-    "title": "矿工配置",
-    "subtitle": "当前内部节点配置",
-    "workerThreads": "工作线程",
-    "ofCores_other": "{{count}} 个核心中的 {{threads}} 个",
-    "rewardAddressTitle": "奖励地址",
-    "blockRewardsCreditedHere": "区块奖励将发送到此地址",
-    "setInMiningSettings": "在挖矿设置中配置",
-    "threadTitle_other": "{{count}} 个线程"
+    "noPeers": "未连接到任何节点。请检查网络或 VPN。"
   },
   "peerHint": {
     "BOOTNODE_UNREACHABLE": "无法连接到引导节点——请确认已连接到校园网络或 VPN。",
@@ -105,18 +33,6 @@
     },
     "retry": "重试",
     "retrying": "正在重试..."
-  },
-  "controls": {
-    "toggleFailed": "无法切换矿工状态"
-  },
-  "notification": {
-    "blockMinedTitle": "已挖出区块",
-    "blockMinedMessage": "你封装了区块 #{{number}}"
-  },
-  "autoStart": {
-    "title": "{{seconds}} 秒后开始挖矿",
-    "body": "已开启“启动时开始挖矿”。挖矿会占用 CPU、内存和电池。取消仅对本次会话有效。",
-    "cancel": "取消"
   },
   "syncStall": {
     "recovering": "同步停滞，正在尝试恢复…",

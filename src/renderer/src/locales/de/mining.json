@@ -1,85 +1,9 @@
 {
-  "activity": {
-    "noBlocks": "Noch keine Blöcke gefunden",
-    "startMining": "Starten Sie das Mining, um Blöcke zu finden",
-    "acceptedSharesLastMin": "Akzeptierte Shares · letzte {{count}} Minute",
-    "acceptedSharesLastMins": "Akzeptierte Shares · letzte {{count}} Minuten",
-    "acceptedSharesNoActivity": "Akzeptierte Shares · keine Aktivität in den letzten 30 Tagen",
-    "sharesAccepted": " Shares akzeptiert · ",
-    "rejected": " abgelehnt",
-    "less": "Weniger",
-    "more": "Mehr",
-    "title": "Mining-Aktivität",
-    "subtitle": "Gefundene Blöcke und Netzwerkvergütung",
-    "logAwaiting": "Warte auf Node-Aktivität...",
-    "tabFound": "Gefunden",
-    "tabLog": "Protokoll",
-    "tabActivity": "Aktivität",
-    "logSealed": "Block #{{number}} versiegelt - {{reward}} erhalten",
-    "logSynced_one": "Block #{{number}} synchronisiert - {{count}} Tx",
-    "logSynced_other": "Block #{{number}} synchronisiert - {{count}} Tx"
-  },
-  "header": {
-    "workspace": "Arbeitsbereich",
-    "title": "Mining",
-    "statusMining": "Mining",
-    "statusStopped": "Gestoppt",
-    "preferences": "Einstellungen",
-    "pausedBattery": "Pausiert (Akku)",
-    "pausedUserActive": "Pausiert: du bist aktiv",
-    "pausedSchedule": "Pausiert: außerhalb des Zeitplans"
-  },
   "hero": {
-    "rewardsToday": "Heutige Belohnungen",
-    "miningWithThreads_one": "Mining mit {{count}} Thread",
-    "miningWithThreads_other": "Mining mit {{count}} Threads",
-    "stopping": "Wird gestoppt...",
-    "targetDifficulty": "Zielschwierigkeit",
-    "blockReward": "Blockbelohnung",
-    "initializing": "Initialisierung",
-    "generatingDag": "Gerichteter azyklischer Graph (DAG) wird zur Verifizierung generiert...",
-    "generatingDagBtn": "DAG wird generiert...",
-    "idle": "Inaktiv",
     "syncingNetwork": "Synchronisierung vom Netzwerk...",
-    "pressStart": "Drücken Sie Start, um am Konsensus teilzunehmen. Verdienen Sie",
-    "perBlock": "pro gefundenem Block.",
-    "waitingForNode": "Warte auf Node-Verbindung...",
-    "waitingForNodeTooltip": "Warte auf Node-Verbindung",
-    "nodeSyncingTooltip": "Node synchronisiert Blöcke",
     "syncingBlocks": "Synchronisiere Block {{current}} / {{highest}} ({{percent}}%)",
     "syncEta": "Noch ~{{time}}",
-    "noPeers": "Keine Peers verbunden. Prüfen Sie Ihr Netzwerk oder VPN.",
-    "noPeersTooltip": "Keine Peers verbunden",
-    "starting": "Wird gestartet...",
-    "startMiningBtn": "Mining starten",
-    "stopMiningbtn": "Mining stoppen",
-    "difficultyLoading": "Wird geladen..."
-  },
-  "stats": {
-    "sessionTime": "Sitzungszeit",
-    "active": "Aktiv",
-    "idle": "Inaktiv",
-    "blocksFound": "Gefundene Blöcke",
-    "past24Hours": "letzte 24 Stunden",
-    "totalEarned": "Gesamt verdient",
-    "acrossThisWallet": "über dieses Wallet",
-    "hashrate5Min": "Hashrate - 5 Min",
-    "stable": "Stabil"
-  },
-  "nonce": {
-    "solvingCandidate": "Löse Kandidat #{{candidate}} - {{nonces}} Nonces getestet"
-  },
-  "worker": {
-    "title": "Worker-Konfiguration",
-    "subtitle": "Aktuelle interne Node-Konfiguration",
-    "workerThreads": "Worker-Threads",
-    "ofCores_one": "{{threads}} von {{count}} Kern",
-    "ofCores_other": "{{threads}} von {{count}} Kernen",
-    "rewardAddressTitle": "Belohnungsadresse",
-    "blockRewardsCreditedHere": "Blockbelohnungen werden hier gutgeschrieben",
-    "setInMiningSettings": "In Mining-Einstellungen festgelegt",
-    "threadTitle_one": "{{count}} Thread",
-    "threadTitle_other": "{{count}} Threads"
+    "noPeers": "Keine Peers verbunden. Prüfen Sie Ihr Netzwerk oder VPN."
   },
   "peerHint": {
     "BOOTNODE_UNREACHABLE": "Bootnode nicht erreichbar – stellen Sie sicher, dass Sie mit dem Campusnetz oder dem VPN verbunden sind.",
@@ -109,18 +33,6 @@
     },
     "retry": "Erneut versuchen",
     "retrying": "Wird erneut versucht..."
-  },
-  "controls": {
-    "toggleFailed": "Miner konnte nicht umgeschaltet werden"
-  },
-  "notification": {
-    "blockMinedTitle": "Block gemint",
-    "blockMinedMessage": "Du hast Block #{{number}} versiegelt"
-  },
-  "autoStart": {
-    "title": "Mining startet in {{seconds}} s",
-    "body": "„Mining beim Start“ ist an. Mining belastet CPU, Arbeitsspeicher und Akku. Abbrechen gilt nur für diese Sitzung.",
-    "cancel": "Abbrechen"
   },
   "syncStall": {
     "recovering": "Synchronisierung hängt, Wiederherstellung läuft…",

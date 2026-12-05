@@ -121,15 +121,10 @@
     "eventCategories": "Kategori acara",
     "txTitle": "Acara transaksi",
     "txDesc": "Pengiriman, konfirmasi, dan transaksi gagal",
-    "miningTitle": "Acara penambangan",
-    "miningDesc": "Blok yang Anda temukan dan pencapaian penambangan",
     "title": "Notifikasi"
   },
   "network": {
     "title": "Jaringan"
-  },
-  "mining": {
-    "title": "Penambangan"
   },
   "security": {
     "recoveryPhraseTitle": "Frasa pemulihan",
@@ -163,27 +158,6 @@
     "download": "Unduh ZIP",
     "saving": "Menyimpan...",
     "exportFailed": "ZIP ekstensi tidak dapat disimpan. Coba folder lain; jika masih gagal, laporkan masalah beserta log-nya."
-  },
-  "otherConnections": {
-    "title": "Koneksi Lain",
-    "description": "Program di komputer ini yang terhubung ke node Anda, selain ekstensi peramban.",
-    "fairnessWarning": "GPU menambang jauh lebih cepat daripada CPU. Satu penambang GPU dapat mengambil sebagian besar hadiah blok dan menaikkan tingkat kesulitan bagi semua yang menambang dengan CPU. Gunakan hanya jika hal itu sudah disepakati.",
-    "gpuMiner": "Penambang GPU eksternal",
-    "externalTitle": "Gunakan penambang eksternal",
-    "externalDesc": "Penambang CPU bawaan tetap mati. Mulai penambangan di halaman Mining agar node Anda membagikan pekerjaan. CointMU tidak memasang atau menjalankan program penambang; Anda sendiri yang melakukannya.",
-    "endpointTitle": "Endpoint getWork",
-    "endpointDesc": "Hanya dapat dijangkau dari komputer ini. Mesin lain di jaringan tidak dapat terhubung.",
-    "rewardTitle": "Alamat hadiah",
-    "rewardMissing": "Belum diatur. Pilih di Pengaturan → Mining.",
-    "statusTitle": "Status",
-    "statusOff": "Mati. Penambang CPU bawaan sedang digunakan.",
-    "statusIdle": "Penambangan berhenti. Mulai di halaman Mining untuk membagikan pekerjaan.",
-    "statusWaiting": "Membagikan pekerjaan. Belum ada penambang eksternal yang melaporkan hashrate.",
-    "statusReporting": "Penambang eksternal melaporkan {{hashrate}}",
-    "commandTitle": "Contoh perintah (ethminer)",
-    "commandDesc": "Tambahkan -G untuk OpenCL atau -U untuk CUDA. Penambang apa pun yang mendukung getWork lewat HTTP terhubung dengan cara yang sama; penambang yang hanya mendukung Stratum tidak bisa.",
-    "copy": "Salin",
-    "copied": "Tersalin"
   },
   "advanced": {
     "subtitle": "API Pengembang, penyimpanan lokal, dan diagnostik",
@@ -314,40 +288,10 @@
         "saved": "Daftar node disimpan.",
         "reset": "Node default dipulihkan."
       }
-    }
-  },
-  "miningSettings": {
-    "subtitle": "Kelola perilaku penambangan node internal",
-    "mining": "Penambangan",
-    "enableTitle": "Aktifkan Penambangan",
-    "enableDesc": "Izinkan klien ini menyelesaikan hash blok",
-    "worker": "Pekerja",
-    "cpuThreadsTitle": "Utas CPU",
-    "cpuThreadsDesc": "Core maksimum yang digunakan untuk hashing ({{count}}/{{max}} dialokasikan)",
-    "coreCount_other": "{{count}} core",
-    "pauseTitle": "Jeda pada baterai",
-    "pauseDesc": "Hentikan penambangan saat laptop dicabut dari daya",
-    "rewards": "Hadiah",
-    "rewardAddressTitle": "Alamat hadiah",
-    "rewardAddressDesc": "Ke mana hadiah coinbase dikirim (bawaannya adalah dompet utama)",
-    "customAddress": "Alamat khusus...",
-    "selectWallet": "Pilih dompet...",
-    "customAddressPlaceholder": "0x...",
-    "whenToMine": "Kapan mining",
-    "idleOnlyTitle": "Mining hanya saat idle",
-    "idleOnlyDesc": "Jeda mining saat kamu memakai komputer, lalu lanjut setelah komputer idle beberapa saat.",
-    "idleAfterTitle": "Idle setelah",
-    "minutes_other": "{{count}} mnt",
+    },
     "resourceUse": "Pemakaian sumber daya",
     "lowPriorityTitle": "Prioritas rendah",
-    "lowPriorityDesc": "Jalankan node dengan prioritas CPU di bawah normal agar aplikasi lain tetap responsif. Mematikannya bisa membuat node dimulai ulang.",
-    "scheduleTitle": "Mining sesuai jadwal",
-    "scheduleDesc": "Jeda mining di luar jam ini (waktu lokal). Jam selesai boleh melewati tengah malam.",
-    "scheduleWindow": "Jam",
-    "scheduleStart": "Jam mulai",
-    "scheduleEnd": "Jam selesai",
-    "autoStartTitle": "Mulai mining saat dibuka",
-    "autoStartDesc": "Mining dimulai 30 detik setelah node punya peer, sinkronisasi selesai, dan alamat reward sudah diatur; sebelum itu Anda bisa membatalkannya. Mining memakai CPU, sekitar 2 GB RAM untuk DAG, dan baterai. Jeda pada baterai, Mining sesuai jadwal, dan Mining hanya saat idle tetap berlaku."
+    "lowPriorityDesc": "Jalankan node dengan prioritas CPU di bawah normal agar aplikasi lain tetap responsif. Mematikannya bisa membuat node dimulai ulang."
   },
   "securitySettings": {
     "subtitle": "Kelola pengaturan keamanan dompet Anda",

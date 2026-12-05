@@ -1,81 +1,9 @@
 {
-  "activity": {
-    "noBlocks": "Belum ada blok yang ditemukan",
-    "startMining": "Mulai menambang untuk menemukan blok",
-    "acceptedSharesLastMin": "Share diterima · {{count}} menit terakhir",
-    "acceptedSharesLastMins": "Share diterima · {{count}} menit terakhir",
-    "acceptedSharesNoActivity": "Share diterima · tidak ada aktivitas dalam 30 hari terakhir",
-    "sharesAccepted": " share diterima · ",
-    "rejected": " ditolak",
-    "less": "Sedikit",
-    "more": "Banyak",
-    "title": "Aktivitas penambangan",
-    "subtitle": "Blok yang Anda temukan dan bayaran jaringan",
-    "logAwaiting": "Menunggu aktivitas node...",
-    "tabFound": "Ditemukan",
-    "tabLog": "Log",
-    "tabActivity": "Aktivitas",
-    "logSealed": "Blok #{{number}} disegel - hadiah {{reward}}",
-    "logSynced_other": "Blok #{{number}} tersinkron - {{count}} tx"
-  },
-  "header": {
-    "workspace": "Ruang Kerja",
-    "title": "Penambangan",
-    "statusMining": "Menambang",
-    "statusStopped": "Berhenti",
-    "preferences": "Preferensi",
-    "pausedBattery": "Dijeda (baterai)",
-    "pausedUserActive": "Dijeda: Anda sedang aktif",
-    "pausedSchedule": "Dijeda: di luar jadwal"
-  },
   "hero": {
-    "rewardsToday": "Hadiah hari ini",
-    "miningWithThreads_other": "Menambang dengan {{count}} thread",
-    "stopping": "Menghentikan...",
-    "targetDifficulty": "Target kesulitan",
-    "blockReward": "Hadiah blok",
-    "initializing": "Menginisialisasi",
-    "generatingDag": "Membuat Directed Acyclic Graph (DAG) untuk verifikasi...",
-    "generatingDagBtn": "Membuat DAG...",
-    "idle": "Menganggur",
     "syncingNetwork": "Menyinkronkan dari jaringan...",
-    "pressStart": "Tekan Mulai untuk bergabung dengan konsensus. Dapatkan",
-    "perBlock": "per blok yang ditemukan.",
-    "waitingForNode": "Menunggu koneksi node...",
-    "waitingForNodeTooltip": "Menunggu koneksi node",
-    "nodeSyncingTooltip": "Node sedang menyinkronkan blok",
     "syncingBlocks": "Menyinkronkan blok {{current}} / {{highest}} ({{percent}}%)",
     "syncEta": "Sisa ~{{time}}",
-    "noPeers": "Tidak ada peer yang terhubung. Periksa jaringan atau VPN Anda.",
-    "noPeersTooltip": "Tidak ada peer yang terhubung",
-    "starting": "Memulai...",
-    "startMiningBtn": "Mulai menambang",
-    "stopMiningbtn": "Berhenti menambang",
-    "difficultyLoading": "Memuat..."
-  },
-  "stats": {
-    "sessionTime": "Waktu Sesi",
-    "active": "Aktif",
-    "idle": "Menganggur",
-    "blocksFound": "Blok Ditemukan",
-    "past24Hours": "24 jam terakhir",
-    "totalEarned": "Total Pendapatan",
-    "acrossThisWallet": "di seluruh dompet ini",
-    "hashrate5Min": "Hashrate - 5 mnt",
-    "stable": "Stabil"
-  },
-  "nonce": {
-    "solvingCandidate": "Menyelesaikan kandidat #{{candidate}} - {{nonces}} nonce dicoba"
-  },
-  "worker": {
-    "title": "Konfigurasi pekerja",
-    "subtitle": "Konfigurasi internal node saat ini",
-    "workerThreads": "Thread pekerja",
-    "ofCores_other": "{{threads}} dari {{count}} core",
-    "rewardAddressTitle": "Alamat hadiah",
-    "blockRewardsCreditedHere": "Hadiah blok dikirimkan ke sini",
-    "setInMiningSettings": "Atur di Pengaturan Penambangan",
-    "threadTitle_other": "{{count}} thread"
+    "noPeers": "Tidak ada peer yang terhubung. Periksa jaringan atau VPN Anda."
   },
   "peerHint": {
     "BOOTNODE_UNREACHABLE": "Bootnode tidak terjangkau — pastikan terhubung ke jaringan kampus atau VPN.",
@@ -105,18 +33,6 @@
     },
     "retry": "Coba lagi",
     "retrying": "Mencoba lagi..."
-  },
-  "controls": {
-    "toggleFailed": "Gagal mengubah status miner"
-  },
-  "notification": {
-    "blockMinedTitle": "Blok ditambang",
-    "blockMinedMessage": "Anda menyegel blok #{{number}}"
-  },
-  "autoStart": {
-    "title": "Mining akan dimulai dalam {{seconds}} detik",
-    "body": "Mulai mining saat dibuka sedang aktif. Mining memakai CPU, RAM, dan baterai. Batalkan hanya berlaku untuk sesi ini.",
-    "cancel": "Batalkan"
   },
   "syncStall": {
     "recovering": "Sinkronisasi macet, mencoba memulihkan…",

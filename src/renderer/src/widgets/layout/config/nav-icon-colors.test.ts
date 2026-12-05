@@ -92,7 +92,7 @@ describe("navIconClass", () => {
   });
 
   it("colors the inactive items and keeps the active one white", () => {
-    expect(navIconClass("miner", "dashboard", true)).toBe("text-nav-mining");
+    expect(navIconClass("wallet", "dashboard", true)).toBe("text-nav-wallet");
     expect(navIconClass("dashboard", "dashboard", true)).toBeUndefined();
   });
 });

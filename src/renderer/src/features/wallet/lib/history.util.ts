@@ -25,20 +25,4 @@ function resolveHistoryAddresses(
   return owned.includes(selected) ? [selected] : owned;
 }
 
-/**
- * Filters a list of mined blocks down to those whose miner is within the given
- * set of addresses. Used to scope found-block history and counts to the active
- * history filter selection.
- * @param {any} blocks - The mined blocks to filter.
- * @param {any} addresses - The lowercased addresses to keep.
- * @returns {any} The blocks mined by one of the supplied addresses.
- */
-function filterFoundBlocks<T extends { miner: string }>(
-  blocks: T[],
-  addresses: string[],
-): T[] {
-  const targets = new Set(addresses.map((address) => address.toLowerCase()));
-  return blocks.filter((block) => targets.has(block.miner.toLowerCase()));
-}
-
-export { resolveHistoryAddresses, filterFoundBlocks };
+export { resolveHistoryAddresses };

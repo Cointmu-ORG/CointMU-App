@@ -8,14 +8,16 @@
     "send": "Отправить"
   },
   "statsGrid": {
-    "yourMining": "Ваш майнинг",
-    "open": "Открыть",
-    "minedBlocks": "Добытые блоки (24ч)",
-    "rewards": "награды",
-    "networkHashrate": "Хешрейт сети",
     "realTimeRpc": "В реальном времени через RPC",
     "smartContracts": "Смарт-контракты",
-    "deployedByYou": "развёрнуты вами"
+    "deployedByYou": "развёрнуты вами",
+    "blockTime": "Время блока",
+    "blockTimeHint_one": "Измерено по последнему {{count}} блоку",
+    "blockTimeHint_other": "Измерено по последним {{count}} блокам",
+    "blockTimeHint_many": "Измерено по последним {{count}} блокам",
+    "blockTimeHint_few": "Измерено по последним {{count}} блокам",
+    "seconds": "{{value}} с",
+    "peers": "Узлы"
   },
   "networkHealth": {
     "healthy": "Сеть работает нормально",
@@ -28,33 +30,31 @@
     "currentNetwork": "Текущая сеть",
     "gasAvg": "Gas (средн.)",
     "suggestedPrice": "Рекомендуемая цена",
-    "blocksPastHour": "Блоков за последний час",
-    "consensus": "PoW - блок {{seconds}} с"
+    "consensus": "PoW - блок {{seconds}} с",
+    "recentTransactions_one": "Транзакции · последний {{count}} блок",
+    "recentTransactions_other": "Транзакции · последние {{count}} блока",
+    "recentTransactions_many": "Транзакции · последние {{count}} блоков",
+    "recentTransactions_few": "Транзакции · последние {{count}} блока"
   },
   "walletOverview": {
     "copy": "Копировать",
     "balanceFromNode": "Баланс с узла",
     "send": "Отправить",
-    "receive": "Получить",
-    "miningLive": "Майнинг активен"
+    "receive": "Получить"
   },
   "activityFeed": {
     "yourActivity": "Ваша активность",
     "export": "Экспорт",
     "aggregatedHistory": "Агрегированная история транзакций",
     "noActivity": "Пока нет активности",
-    "startMining": "Начните майнить, чтобы увидеть награды"
+    "receiveToStart": "Получите CMU, чтобы начать"
   },
   "latestBlocks": {
     "title": "Последние блоки",
     "viewAll": "Показать все",
-    "minedAcrossNetwork": "Добыто в сети",
-    "mined": "добыто",
     "txs": "транзакций",
-    "awaitingBlocks": "Ожидание сетевых блоков"
-  },
-  "index": {
-    "activelyMining": "Активный майнинг",
-    "minerIdle": "Майнер простаивает"
+    "awaitingBlocks": "Ожидание сетевых блоков",
+    "proposedAcrossNetwork": "Предложены в сети",
+    "yourFeeRecipient": "Ваш получатель комиссий"
   }
 }

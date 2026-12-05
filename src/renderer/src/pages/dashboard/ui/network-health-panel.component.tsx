@@ -9,13 +9,16 @@ interface NetworkHealthPanelProps {
   peerDisplay: string;
   difficultyDisplay: string;
   gasDisplay: string;
-  blocksPastHour: number;
-  sparklineData: number[];
+  /** How many recent blocks the transaction figures cover. */
+  recentBlockCount: number;
+  recentTxTotal: number;
+  /** Transactions per recent block, oldest first. */
+  recentTxCounts: number[];
 }
 
 /**
  * Network health panel summarizing chain height, peers, difficulty, suggested
- * gas, and a recent block-rate sparkbar derived from the recent block count.
+ * gas, and the transactions in the recent blocks with a per-block sparkline.
  * @param props - Connection state and the formatted network metric strings.
  * @returns The rendered network health panel.
  */
@@ -25,8 +28,9 @@ function NetworkHealthPanel({
   peerDisplay,
   difficultyDisplay,
   gasDisplay,
-  blocksPastHour,
-  sparklineData,
+  recentBlockCount,
+  recentTxTotal,
+  recentTxCounts,
 }: NetworkHealthPanelProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -101,15 +105,17 @@ function NetworkHealthPanel({
       <div className="mt-6 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 p-4 flex items-center justify-between">
         <div>
           <p className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 mb-0.5">
-            {t("dashboard:networkHealth.blocksPastHour")}
+            {t("dashboard:networkHealth.recentTransactions", {
+              count: recentBlockCount,
+            })}
           </p>
           <p className="text-2xl font-bold text-slate-800 dark:text-gray-100 font-mono">
-            {isConnected ? blocksPastHour.toString() : "--"}
+            {isConnected ? recentTxTotal.toString() : "--"}
           </p>
         </div>
         <div className="flex items-end h-10 w-24">
           <Sparkline
-            data={sparklineData}
+            data={recentTxCounts}
             className="w-full h-full opacity-80"
             color="#94a3b8"
             strokeWidth={2}

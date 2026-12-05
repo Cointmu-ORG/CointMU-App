@@ -48,9 +48,15 @@ describe("resetAllSettings", () => {
       theme: "light",
       density: "comfortable",
     });
-    expect(written["mining"]).toMatchObject({ intensity: "balanced" });
     expect(written["advanced"]).toMatchObject({ logLevel: "info" });
     expect(written["network.syncMode"]).toBe("snap");
+  });
+
+  it("writes no mining section: 2.0 has no mining", async () => {
+    await resetAllSettings();
+
+    const keys = set.mock.calls.map(([key]) => String(key));
+    expect(keys.filter((key) => key.startsWith("mining"))).toEqual([]);
   });
 
   it("clears the bootnodes through the bootnode channel, after the other writes", async () => {
