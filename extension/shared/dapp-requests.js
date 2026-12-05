@@ -36,7 +36,7 @@ import { getPrivateKey, hasPlaintextKeys, isUnlocked } from "./wallet-vault.js";
 
 const { ACCOUNTS_METHOD, CONNECT_METHOD, ErrorCode } =
   globalThis.CointMUProtocol;
-/** Methods that reveal the user's address; desktop mining uses it as coinbase. */
+/** Methods that reveal the user's address. */
 const ACCOUNT_LOOKUP_METHODS = [ACCOUNTS_METHOD, "eth_coinbase"];
 
 const TOP_FRAME_ID = 0;

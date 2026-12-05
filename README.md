@@ -2,7 +2,7 @@
 
 <div align="center">
 
-<img src="docs/assets/banner.svg" alt="CointMU Desktop Client: run a Proof-of-Work node, mine, and manage your wallet in one app" width="100%">
+<img src="docs/assets/banner.svg" alt="CointMU Desktop Client: run a Proof-of-Stake node and manage your wallet in one app" width="100%">
 
 <br>
 
@@ -15,8 +15,8 @@
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![macOS](<https://img.shields.io/badge/macOS_(Apple_Silicon)-000000?style=flat-square&logo=apple&logoColor=white>)
 
-**A Proof-of-Work blockchain node bundled in a secure, fast Electron app.**<br>
-Monitor your node, control the miner, and use the CointMU network from one dashboard.
+**A Proof-of-Stake blockchain node and wallet in a secure, fast Electron app.**<br>
+Monitor your node, manage your wallet, and use the CointMU network from one dashboard.
 
 [**Download**](https://github.com/Cointmu-ORG/CointMU-App/releases/latest) ·
 [Quick Start](#-quick-start) ·
@@ -37,8 +37,8 @@ Monitor your node, control the miner, and use the CointMU network from one dashb
       Ships with geth and runs a full CointMU node for you. Sync progress, peers and recovery are on the dashboard.
     </td>
     <td width="33%" valign="top">
-      <h3>⛏️ Miner control</h3>
-      Start and stop mining from the app and watch your hash rate and rewards.
+      <h3>📊 Network dashboard</h3>
+      Block time measured over recent blocks, the finalized block, peers and recent transactions, all read from the chain.
     </td>
     <td width="33%" valign="top">
       <h3>👛 Wallet</h3>
@@ -48,7 +48,7 @@ Monitor your node, control the miner, and use the CointMU network from one dashb
   <tr>
     <td width="33%" valign="top">
       <h3>🔎 Block explorer</h3>
-      Browse blocks and transactions, with a local index that shows how mining is spread across miners.
+      Browse blocks and transactions, with a local index that shows how blocks are spread across fee recipients.
     </td>
     <td width="33%" valign="top">
       <h3>🧩 Browser extension</h3>
@@ -277,7 +277,7 @@ npm run dev
 
 - **Dev runs only.** A packaged build ignores all three variables, even if they were set when it was built. There is no setting in the app to change the URLs, and no default URL: devnet mode stops with an error if either URL is missing or is not a bare `http(s)://host:port`.
 - **Chain check.** At startup the app asks the RPC for `eth_chainId`. If the answer is not 19129, or the RPC cannot be reached, the app shows an error and quits.
-- **No local node.** The bundled geth, the orphan-geth stop, the geth supervisor and the mining controller do not run. Wallet, explorer, token scanner and the renderer's RPC calls all go to the devnet RPC.
+- **No local node.** The bundled geth, the orphan-geth stop and the geth supervisor do not run. Wallet, explorer, token scanner and the renderer's RPC calls all go to the devnet RPC.
 - **No extension bridge.** The extension sync server (port 8765) does not start, so the Chrome extension, which only knows chain 1912, never receives devnet data.
 - **Separate profile.** User data lives in a folder named after the usual one with `-devnet` added (on Linux, `~/.config/CointMU-devnet`). Keystores, settings and caches never mix with mainnet data.
 - **Marker.** The title bar shows `DEVNET 19129`, and the sidebar names the devnet instead of CointMU Mainnet.

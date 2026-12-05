@@ -4,7 +4,7 @@ Electron main process (Node context). One folder per domain; there is no `servic
 
 | Folder           | What lives here                                                                                                   | What does NOT go here                                                      |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `app/`           | Entry point (`index.ts`), bootstrap order, window, session, system info, updater, app-level fs helpers            | Domain logic (geth, wallet, mining); it only wires domains together        |
+| `app/`           | Entry point (`index.ts`), bootstrap order, window, session, system info, updater, app-level fs helpers            | Domain logic (geth, wallet); it only wires domains together                |
 | `geth/process/`  | Spawning and stopping geth: args, init, ports, IPC endpoint, network config/genesis, supervisor, watcher, orphans | Recovery decisions, RPC calls, bootnode selection                          |
 | `geth/bootnode/` | Bootnode parsing, the bootnode setting, and the watcher that applies it                                           | Peer health (that is `geth/recovery/peerWatchdog`), generic network config |
 | `geth/recovery/` | Classifying geth failures, parsing its log, quarantining chaindata, recovery path guards, the peer watchdog       | Spawning geth (call into `geth/process/`), UI dialogs                      |
