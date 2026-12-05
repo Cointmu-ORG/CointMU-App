@@ -385,7 +385,6 @@ export interface ChainResyncInfo {
   readonly backupSizeBytes: number;
 }
 
-/** The mining DAG shown next to "Delete mining DAG". */
 /** The ethash DAG files 1.x mining left; 0 bytes when there are none. */
 export interface DagInfo {
   readonly sizeBytes: number;

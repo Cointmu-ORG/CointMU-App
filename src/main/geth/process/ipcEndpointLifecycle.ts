@@ -17,7 +17,7 @@ export function getGethIpcPath(): string | null {
 
 /**
  * Prepares the private geth IPC endpoint. On failure geth starts with IPC
- * disabled, so mining controls fail visibly instead of using an unsafe path.
+ * disabled, so node controls fail visibly instead of using an unsafe path.
  * @param {AppStore} store - The electron-store instance holding the install id.
  * @returns {Promise<void>}
  */

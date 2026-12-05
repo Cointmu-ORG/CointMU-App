@@ -6,8 +6,7 @@ import {
 } from "../wallet/activityScanner";
 
 /**
- * Registers the wallet activity and network insight reads. They live apart
- * from the mining controller so devnet mode, which runs no miner, has them.
+ * Registers the wallet activity and network insight reads.
  * @param getRpcPort - Returns the current geth HTTP port.
  */
 export function registerActivityHandlers(getRpcPort: () => number): void {

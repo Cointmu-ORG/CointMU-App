@@ -64,7 +64,7 @@ function buildEmptyBalances(addresses: string[]): Record<string, string> {
 
 /**
  * Single source of truth for all network and wallet data that is shared across
- * the Dashboard, Miner, Explorer, Wallet, and Settings views. A single polling
+ * the Dashboard, Explorer, Wallet, and Settings views. A single polling
  * loop in the App orchestrator drives fetchGlobalStats, so every view renders
  * from the exact same snapshot and the per-view data drift described in Issue #8
  * is eliminated. Values are null while unknown or when the node is unreachable,

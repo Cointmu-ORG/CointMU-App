@@ -17,7 +17,7 @@ import { LeftoverMiningDataRow } from "./leftover-mining-data-row.component";
 /**
  * Settings → Advanced → Data maintenance: resync the chain from genesis,
  * delete the backup a resync (or a recovery) left behind, clear the caches
- * and delete the mining DAG.
+ * and remove the mining data 1.x left.
  * @returns The section.
  */
 export function DataMaintenanceSettings(): JSX.Element {
