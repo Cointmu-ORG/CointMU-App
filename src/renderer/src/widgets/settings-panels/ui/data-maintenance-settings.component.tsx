@@ -12,7 +12,7 @@ import {
   SettingsGroup,
 } from "./setting-controls.component";
 import { ClearCacheRow } from "./clear-cache-row.component";
-import { MiningDagRow } from "./mining-dag-row.component";
+import { LeftoverMiningDataRow } from "./leftover-mining-data-row.component";
 
 /**
  * Settings → Advanced → Data maintenance: resync the chain from genesis,
@@ -79,7 +79,7 @@ export function DataMaintenanceSettings(): JSX.Element {
         </SettingRow>
       )}
       <ClearCacheRow isNodeStarting={isNodeStarting} />
-      <MiningDagRow isNodeStarting={isNodeStarting} />
+      <LeftoverMiningDataRow isNodeStarting={isNodeStarting} />
       <ChainResyncDialogs resync={resync} />
     </SettingsGroup>
   );

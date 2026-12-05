@@ -465,13 +465,12 @@
     "cacheRebuildNote": "削除したものはすべてノードから自動で再構築されます。しばらくはエクスプローラーやトークン一覧が不完全な場合があります。",
     "cacheDone": "キャッシュを消去しました。再構築中です。",
     "cacheFailed": "キャッシュを消去できませんでした。",
-    "dagTitle": "マイニングDAG",
-    "dagDesc": "geth がマイニング用に生成するデータ（{{size}}）。",
-    "dagMining": "削除するにはマイニングを停止してください。",
-    "dagButton": "DAGを削除…",
-    "dagConfirmTitle": "マイニングDAGを削除しますか？",
-    "dagConfirmBody": "{{size}} のDAGファイルを削除します。次にマイニングを開始すると geth が再生成します（数分かかります）。",
-    "dagConfirm": "DAGを削除",
-    "dagFailed": "DAGを削除できませんでした。"
+    "dagTitle": "残っているマイニングデータを削除 (1.x)",
+    "dagDesc": "CointMU 1.x がマイニング用に残した Ethash DAG ファイル（{{size}}）。2.0 では使用しません。",
+    "dagButton": "削除…",
+    "dagConfirmTitle": "残っているマイニングデータを削除しますか？",
+    "dagConfirmBody": "1.x のマイニングで作成された {{size}} の DAG ファイルを削除します。ウォレット、アカウント、チェーンデータはそのまま残ります。",
+    "dagConfirm": "削除",
+    "dagFailed": "残っているマイニングデータを削除できませんでした。"
   }
 }

@@ -55,13 +55,13 @@ export async function dagSizeBytes(dagDir: string): Promise<number> {
 }
 
 /**
- * Deletes the DAG files; geth generates them again the next time mining
- * starts. The folder and anything else in it stay.
+ * Deletes the DAG files 1.x mining left; 2.0 never creates them again. The
+ * folder and anything else in it stay.
  * @param dagDir - The absolute DAG folder.
  */
 export async function deleteDagFiles(dagDir: string): Promise<void> {
   for (const file of await listDagFiles(dagDir)) {
     await rm(file, { force: true });
   }
-  console.warn(`[mining] Deleted the DAG files in ${dagDir}`);
+  console.warn(`[maintenance] Deleted the leftover DAG files in ${dagDir}`);
 }

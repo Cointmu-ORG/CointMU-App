@@ -11,16 +11,17 @@ import { DIALOG_BUTTON_CLASS, SettingsDialog } from "@/shared/ui";
 import { SettingButton, SettingRow } from "./setting-controls.component";
 
 /**
- * Settings → Advanced → Data maintenance → Mining DAG: its size and a
- * delete, disabled while mining (geth regenerates it on the next start).
+ * Settings → Advanced → Data maintenance → Remove leftover mining data (1.x):
+ * the ethash DAG files 1.x mining left. Shown only while there are some;
+ * nothing is deleted without the confirmation.
  * @param props.isNodeStarting - True while the node starts; main refuses then.
- * @returns The row and its confirmation.
+ * @returns The row and its confirmation, or null when no DAG files are left.
  */
-export function MiningDagRow({
+export function LeftoverMiningDataRow({
   isNodeStarting,
 }: {
   readonly isNodeStarting: boolean;
-}): JSX.Element {
+}): JSX.Element | null {
   const { t } = useTranslation();
   const [info, setInfo] = useState<DagInfo | null>(null);
 
@@ -34,13 +35,9 @@ export function MiningDagRow({
   useEffect(refresh, [refresh]);
   const action = useConfirmedAction(deleteDag, refresh);
 
-  const size = formatBytes(info?.sizeBytes ?? 0);
-  const isDisabled =
-    !info ||
-    info.isMining ||
-    info.sizeBytes === 0 ||
-    action.status === "busy" ||
-    isNodeStarting;
+  if (!info || info.sizeBytes === 0) return null;
+  const size = formatBytes(info.sizeBytes);
+  const isDisabled = action.status === "busy" || isNodeStarting;
 
   return (
     <>
@@ -49,11 +46,6 @@ export function MiningDagRow({
         description={
           <>
             {t("settings:maintenance.dagDesc", { size })}
-            {info?.isMining && (
-              <span className="block mt-1">
-                {t("settings:maintenance.dagMining")}
-              </span>
-            )}
             {action.status === "failed" && (
               <span
                 role="status"

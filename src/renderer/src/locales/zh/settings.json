@@ -465,13 +465,12 @@
     "cacheRebuildNote": "删除的内容会自动从节点重建；浏览器和代币列表可能暂时不完整。",
     "cacheDone": "缓存已清除，正在重建。",
     "cacheFailed": "无法清除缓存。",
-    "dagTitle": "挖矿 DAG",
-    "dagDesc": "geth 为挖矿生成的数据（{{size}}）。",
-    "dagMining": "停止挖矿后才能删除。",
-    "dagButton": "删除 DAG…",
-    "dagConfirmTitle": "删除挖矿 DAG？",
-    "dagConfirmBody": "将删除 {{size}} 的 DAG 文件。下次开始挖矿时 geth 会重新生成，需要几分钟。",
-    "dagConfirm": "删除 DAG",
-    "dagFailed": "无法删除 DAG。"
+    "dagTitle": "删除残留的挖矿数据 (1.x)",
+    "dagDesc": "CointMU 1.x 为挖矿留下的 Ethash DAG 文件（{{size}}）。2.0 不再使用它们。",
+    "dagButton": "删除…",
+    "dagConfirmTitle": "删除残留的挖矿数据？",
+    "dagConfirmBody": "将删除 1.x 挖矿留下的 {{size}} DAG 文件。钱包、账户和链数据保持不变。",
+    "dagConfirm": "删除",
+    "dagFailed": "无法删除残留的挖矿数据。"
   }
 }

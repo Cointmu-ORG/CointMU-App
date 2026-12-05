@@ -468,13 +468,12 @@
     "cacheRebuildNote": "Everything removed is rebuilt automatically from the node; the explorer and token lists may be incomplete for a while.",
     "cacheDone": "Cache cleared. It is being rebuilt.",
     "cacheFailed": "Could not clear the cache.",
-    "dagTitle": "Mining DAG",
-    "dagDesc": "Data geth generates for mining ({{size}}).",
-    "dagMining": "Stop mining to delete it.",
-    "dagButton": "Delete DAG…",
-    "dagConfirmTitle": "Delete the mining DAG?",
-    "dagConfirmBody": "{{size}} of DAG files are deleted. Geth generates them again the next time you start mining, which takes a few minutes.",
-    "dagConfirm": "Delete DAG",
-    "dagFailed": "Could not delete the DAG."
+    "dagTitle": "Remove leftover mining data (1.x)",
+    "dagDesc": "Ethash DAG files CointMU 1.x left behind for mining ({{size}}). 2.0 does not use them.",
+    "dagButton": "Remove…",
+    "dagConfirmTitle": "Remove leftover mining data?",
+    "dagConfirmBody": "{{size}} of DAG files from 1.x mining are deleted. Wallets, accounts and chain data stay as they are.",
+    "dagConfirm": "Remove",
+    "dagFailed": "Could not remove the leftover mining data."
   }
 }

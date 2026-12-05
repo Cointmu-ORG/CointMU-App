@@ -3,9 +3,7 @@ import { MAINTENANCE_CHANNELS } from "../../bridge/ipc-channels";
 import type { DagInfo } from "../../bridge/types";
 import { clearAppCache } from "../app/appCache";
 import { requestIndexRebuild } from "../explorerIndex/explorerIndexService";
-import { getRpcPort } from "../geth/process/ports";
 import { assertNodeStarted } from "../geth/process/nodeStartup";
-import { callGethRpc } from "../geth/rpc/rpcUtils";
 import {
   dagSizeBytes,
   deleteDagFiles,
@@ -13,8 +11,6 @@ import {
 } from "../mining/dagFiles";
 import { resetTokenScan } from "../tokens/tokenScanService";
 import { clearNftMediaCache } from "../tokens/nftMedia";
-
-const MINING_RPC_TIMEOUT_MS = 2_000;
 
 function dagDir(): string {
   return resolveDagDir(
@@ -24,24 +20,14 @@ function dagDir(): string {
   );
 }
 
-async function isMining(): Promise<boolean> {
-  const mining = await callGethRpc(
-    getRpcPort(),
-    "eth_mining",
-    [],
-    MINING_RPC_TIMEOUT_MS,
-  );
-  return mining === true;
-}
-
 /** Every channel here takes no arguments; anything sent along is refused. */
 function assertNoArgs(channel: string, args: unknown[]): void {
   if (args.length > 0) throw new TypeError(`${channel} takes no arguments`);
 }
 
 /**
- * Registers "Clear cache" and "Delete mining DAG". The renderer never names
- * a path; main resolves the DAG folder and refuses while geth mines.
+ * Registers "Clear cache" and "Remove leftover mining data (1.x)". The
+ * renderer never names a path; main resolves the DAG folder.
  */
 export function registerMaintenanceHandlers(): void {
   ipcMain.handle(
@@ -61,11 +47,7 @@ export function registerMaintenanceHandlers(): void {
     MAINTENANCE_CHANNELS.GET_DAG_INFO,
     async (_, ...args: unknown[]): Promise<DagInfo> => {
       assertNoArgs(MAINTENANCE_CHANNELS.GET_DAG_INFO, args);
-      const [sizeBytes, mining] = await Promise.all([
-        dagSizeBytes(dagDir()),
-        isMining(),
-      ]);
-      return { sizeBytes, isMining: mining };
+      return { sizeBytes: await dagSizeBytes(dagDir()) };
     },
   );
 
@@ -74,8 +56,6 @@ export function registerMaintenanceHandlers(): void {
     async (_, ...args: unknown[]): Promise<void> => {
       assertNoArgs(MAINTENANCE_CHANNELS.DELETE_DAG, args);
       assertNodeStarted();
-      if (await isMining())
-        throw new Error("Stop mining before deleting the DAG");
       await deleteDagFiles(dagDir());
     },
   );

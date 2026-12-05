@@ -471,13 +471,12 @@
     "cacheRebuildNote": "Todo lo eliminado se reconstruye automáticamente desde el nodo; el explorador y las listas de tokens pueden estar incompletos un rato.",
     "cacheDone": "Caché borrada. Se está reconstruyendo.",
     "cacheFailed": "No se pudo borrar la caché.",
-    "dagTitle": "DAG de minería",
-    "dagDesc": "Datos que geth genera para minar ({{size}}).",
-    "dagMining": "Detén la minería para eliminarlo.",
-    "dagButton": "Eliminar DAG…",
-    "dagConfirmTitle": "¿Eliminar el DAG de minería?",
-    "dagConfirmBody": "Se eliminan {{size}} de archivos DAG. Geth los genera de nuevo la próxima vez que empieces a minar, lo que tarda unos minutos.",
-    "dagConfirm": "Eliminar DAG",
-    "dagFailed": "No se pudo eliminar el DAG."
+    "dagTitle": "Eliminar datos de minería sobrantes (1.x)",
+    "dagDesc": "Archivos DAG de Ethash que CointMU 1.x dejó para minar ({{size}}). La versión 2.0 no los usa.",
+    "dagButton": "Eliminar…",
+    "dagConfirmTitle": "¿Eliminar los datos de minería sobrantes?",
+    "dagConfirmBody": "Se eliminan {{size}} de archivos DAG de la minería de 1.x. Las billeteras, las cuentas y los datos de la cadena no cambian.",
+    "dagConfirm": "Eliminar",
+    "dagFailed": "No se pudieron eliminar los datos de minería sobrantes."
   }
 }

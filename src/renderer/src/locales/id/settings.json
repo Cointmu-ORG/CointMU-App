@@ -465,13 +465,12 @@
     "cacheRebuildNote": "Semua yang dihapus dibangun ulang otomatis dari node; explorer dan daftar token mungkin belum lengkap untuk sementara.",
     "cacheDone": "Cache dibersihkan dan sedang dibangun ulang.",
     "cacheFailed": "Cache tidak dapat dibersihkan.",
-    "dagTitle": "DAG mining",
-    "dagDesc": "Data yang dibuat geth untuk mining ({{size}}).",
-    "dagMining": "Hentikan mining untuk menghapusnya.",
-    "dagButton": "Hapus DAG…",
-    "dagConfirmTitle": "Hapus DAG mining?",
-    "dagConfirmBody": "File DAG sebesar {{size}} dihapus. Geth membuatnya lagi saat mining dimulai berikutnya, yang memakan beberapa menit.",
-    "dagConfirm": "Hapus DAG",
-    "dagFailed": "DAG tidak dapat dihapus."
+    "dagTitle": "Hapus data mining sisa (1.x)",
+    "dagDesc": "File DAG Ethash yang ditinggalkan CointMU 1.x untuk mining ({{size}}). Versi 2.0 tidak menggunakannya.",
+    "dagButton": "Hapus…",
+    "dagConfirmTitle": "Hapus data mining sisa?",
+    "dagConfirmBody": "File DAG sebesar {{size}} dari mining 1.x akan dihapus. Dompet, akun, dan data chain Anda tetap utuh.",
+    "dagConfirm": "Hapus",
+    "dagFailed": "Data mining sisa tidak dapat dihapus."
   }
 }

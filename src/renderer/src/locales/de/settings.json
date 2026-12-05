@@ -468,13 +468,12 @@
     "cacheRebuildNote": "Alles Entfernte wird automatisch vom Node neu aufgebaut; Explorer und Token-Listen können eine Weile unvollständig sein.",
     "cacheDone": "Cache geleert. Er wird neu aufgebaut.",
     "cacheFailed": "Der Cache konnte nicht geleert werden.",
-    "dagTitle": "Mining-DAG",
-    "dagDesc": "Daten, die geth fürs Mining erzeugt ({{size}}).",
-    "dagMining": "Beende das Mining, um sie zu löschen.",
-    "dagButton": "DAG löschen…",
-    "dagConfirmTitle": "Mining-DAG löschen?",
-    "dagConfirmBody": "{{size}} an DAG-Dateien werden gelöscht. Geth erzeugt sie beim nächsten Mining-Start neu, was einige Minuten dauert.",
-    "dagConfirm": "DAG löschen",
-    "dagFailed": "Der DAG konnte nicht gelöscht werden."
+    "dagTitle": "Übrig gebliebene Mining-Daten entfernen (1.x)",
+    "dagDesc": "Ethash-DAG-Dateien, die CointMU 1.x fürs Mining hinterlassen hat ({{size}}). 2.0 verwendet sie nicht.",
+    "dagButton": "Entfernen…",
+    "dagConfirmTitle": "Übrig gebliebene Mining-Daten entfernen?",
+    "dagConfirmBody": "{{size}} an DAG-Dateien aus dem Mining von 1.x werden gelöscht. Wallets, Konten und Chain-Daten bleiben unverändert.",
+    "dagConfirm": "Entfernen",
+    "dagFailed": "Die übrig gebliebenen Mining-Daten konnten nicht entfernt werden."
   }
 }
