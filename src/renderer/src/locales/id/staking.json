@@ -77,10 +77,11 @@
   },
   "position": {
     "title": "Stake Anda di {{pool}}",
-    "rewardsEarned": "Imbalan diperoleh",
+    "earnedRecent": "Diperoleh 30 hari terakhir",
+    "totalEarned": "Total diperoleh",
     "netDeposits": "Setoran bersih",
     "share": "Porsi pool",
-    "rewardsHint": "Imbalan diperoleh adalah nilai stake Anda dikurangi jumlah yang Anda setorkan. Imbalan itu sudah termasuk dalam stake Anda.",
+    "rewardsHint": "Total diperoleh adalah nilai stake Anda dikurangi jumlah yang Anda setorkan. Diperoleh 30 hari terakhir adalah kenaikan nilai bagian Anda selama periode itu. Keduanya sudah termasuk dalam stake Anda.",
     "addMore": "Tambah",
     "withdraw": "Tarik"
   },

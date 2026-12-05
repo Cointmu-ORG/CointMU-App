@@ -87,10 +87,11 @@
   },
   "position": {
     "title": "Tu stake en {{pool}}",
-    "rewardsEarned": "Recompensas ganadas",
+    "earnedRecent": "Ganado en los últimos 30 días",
+    "totalEarned": "Total ganado",
     "netDeposits": "Depósitos netos",
     "share": "Participación en el pool",
-    "rewardsHint": "Las recompensas ganadas son el valor de tu stake menos lo que aportaste. Ya forman parte de tu stake.",
+    "rewardsHint": "El total ganado es el valor de tu stake menos lo que aportaste. Lo ganado en los últimos 30 días es cuánto subió el valor de tus participaciones en ese tiempo. Ambos ya forman parte de tu stake.",
     "addMore": "Añadir más",
     "withdraw": "Retirar"
   },
