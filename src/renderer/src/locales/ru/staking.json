@@ -196,7 +196,9 @@
       "exiting": "Выходит",
       "slashed": "Слэшинг",
       "ejected": "Исключён",
-      "exited": "Вышел"
+      "exited": "Вышел",
+      "activeOffline": "Активен · Офлайн",
+      "exitingOffline": "Выходит · Офлайн"
     },
     "tracked": "Отслеживаемые валидаторы",
     "trackLabel": "Индекс валидатора",

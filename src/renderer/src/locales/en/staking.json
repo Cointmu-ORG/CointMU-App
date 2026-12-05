@@ -184,7 +184,9 @@
       "exiting": "Exiting",
       "slashed": "Slashed",
       "ejected": "Ejected",
-      "exited": "Exited"
+      "exited": "Exited",
+      "activeOffline": "Active · Offline",
+      "exitingOffline": "Exiting · Offline"
     },
     "tracked": "Followed validators",
     "trackLabel": "Validator index",

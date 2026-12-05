@@ -4,6 +4,7 @@ export {
   Liveness,
   ValidatorState,
   credentialTypeOf,
+  isValidatorOffline,
   toValidatorView,
   validatorStateOf,
 } from "./model/validator-status";

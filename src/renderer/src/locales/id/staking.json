@@ -178,7 +178,9 @@
       "exiting": "Sedang keluar",
       "slashed": "Terkena slashing",
       "ejected": "Dikeluarkan",
-      "exited": "Sudah keluar"
+      "exited": "Sudah keluar",
+      "activeOffline": "Aktif · Offline",
+      "exitingOffline": "Sedang keluar · Offline"
     },
     "tracked": "Validator yang dipantau",
     "trackLabel": "Indeks validator",

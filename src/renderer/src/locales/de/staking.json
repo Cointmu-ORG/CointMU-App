@@ -184,7 +184,9 @@
       "exiting": "Im Austritt",
       "slashed": "Geslasht",
       "ejected": "Ausgeschlossen",
-      "exited": "Ausgetreten"
+      "exited": "Ausgetreten",
+      "activeOffline": "Aktiv · Offline",
+      "exitingOffline": "Im Austritt · Offline"
     },
     "tracked": "Verfolgte Validatoren",
     "trackLabel": "Validator-Index",

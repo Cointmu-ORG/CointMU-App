@@ -18,7 +18,20 @@ vi.mock("react-i18next", () => ({
 
 const EJECTION_GWEI = "16000000000";
 
-function snapshot(view: Partial<ValidatorSnapshot["view"]>): ValidatorSnapshot {
+const ATTESTED: ValidatorSnapshot["performance"] = {
+  epochs: [
+    { epoch: 259, rewardGwei: 1_150_167n, isMissed: false },
+    { epoch: 258, rewardGwei: 1_150_167n, isMissed: false },
+  ],
+  missedCount: 0,
+  totalRewardGwei: 2_300_334n,
+  idealRewardGwei: 1_150_167n,
+};
+
+function snapshot(
+  view: Partial<ValidatorSnapshot["view"]>,
+  performance?: ValidatorSnapshot["performance"],
+): ValidatorSnapshot {
   return {
     view: {
       index: "58",
@@ -31,7 +44,7 @@ function snapshot(view: Partial<ValidatorSnapshot["view"]>): ValidatorSnapshot {
       isLowBalance: false,
       ...view,
     },
-    performance: {
+    performance: performance ?? {
       epochs: [
         { epoch: 259, rewardGwei: -8n, isMissed: true },
         { epoch: 258, rewardGwei: -8n, isMissed: true },
@@ -45,10 +58,13 @@ function snapshot(view: Partial<ValidatorSnapshot["view"]>): ValidatorSnapshot {
   };
 }
 
-const warnings = (view: Partial<ValidatorSnapshot["view"]>): string =>
+const warnings = (
+  view: Partial<ValidatorSnapshot["view"]>,
+  performance: ValidatorSnapshot["performance"] = ATTESTED,
+): string =>
   renderToStaticMarkup(
     <ValidatorWarnings
-      snapshot={snapshot(view)}
+      snapshot={snapshot(view, performance)}
       ejectionBalanceGwei={EJECTION_GWEI}
       onSwitchToDelegation={() => {}}
     />,
@@ -59,11 +75,35 @@ describe("ValidatorWarnings", () => {
     expect(warnings({})).toBe("");
   });
 
-  it("shows the offline impact for validator 58", () => {
-    const html = warnings({ liveness: Liveness.OFFLINE });
+  it("shows the offline impact for validator 58 in the warning tone", () => {
+    const html = warnings(
+      { liveness: Liveness.OFFLINE },
+      snapshot({}).performance,
+    );
 
     expect(html).toContain("staking:validator.offlineTitle");
     expect(html).toContain("staking:validator.offlineBody(2|2|");
+    expect(html).toContain("bg-amber-50");
+  });
+
+  it("shows the banner for missed attestations even while liveness is true", () => {
+    const html = warnings({}, snapshot({}).performance);
+
+    expect(html).toContain("staking:validator.offlineTitle");
+  });
+
+  it("keeps a small loss visible instead of rounding it to 0.00", () => {
+    const html = warnings(
+      { liveness: Liveness.OFFLINE },
+      {
+        epochs: [{ epoch: 365, rewardGwei: -894_420n, isMissed: true }],
+        missedCount: 1,
+        totalRewardGwei: -894_420n,
+        idealRewardGwei: null,
+      },
+    );
+
+    expect(html).toContain("staking:validator.offlineBody(1|1|0.000894)");
   });
 
   it("warns about a low balance with the chain's ejection limit", () => {
@@ -88,17 +128,48 @@ describe("ValidatorWarnings", () => {
   });
 });
 
-describe("ValidatorHero", () => {
-  it("switches to the offline variant", () => {
-    const online = renderToStaticMarkup(
-      <ValidatorHero snapshot={snapshot({})} />,
-    );
-    const offline = renderToStaticMarkup(
-      <ValidatorHero snapshot={snapshot({ liveness: Liveness.OFFLINE })} />,
-    );
+const hero = (
+  view: Partial<ValidatorSnapshot["view"]>,
+  performance?: ValidatorSnapshot["performance"],
+): string =>
+  renderToStaticMarkup(
+    <ValidatorHero snapshot={snapshot(view, performance)} />,
+  );
 
-    expect(online).not.toContain("staking:validator.offlineFor");
-    expect(offline).toContain("staking:validator.offlineFor(2)");
-    expect(offline).toContain("staking:validator.state.active");
+describe("ValidatorHero", () => {
+  it("shows an active, online validator as Active", () => {
+    const html = hero({}, ATTESTED);
+
+    expect(html).toContain("staking:validator.state.active<");
+    expect(html).not.toContain("staking:validator.offlineFor");
+    expect(html).not.toContain("from-amber-950");
+  });
+
+  it("shows an active validator that is not live as Active · Offline", () => {
+    const html = hero({ liveness: Liveness.OFFLINE });
+
+    expect(html).toContain("staking:validator.state.activeOffline");
+    expect(html).toContain("staking:validator.offlineFor(2)");
+    expect(html).toContain("from-amber-950");
+  });
+
+  it("treats missed attestations as offline even while liveness is true", () => {
+    expect(hero({})).toContain("staking:validator.state.activeOffline");
+  });
+
+  it("hides the missed-epochs count when none were missed yet", () => {
+    const html = hero({ liveness: Liveness.OFFLINE }, ATTESTED);
+
+    expect(html).toContain("staking:validator.state.activeOffline");
+    expect(html).not.toContain("staking:validator.offlineFor");
+  });
+
+  it("shows exiting and slashed validators by their state", () => {
+    expect(hero({ state: ValidatorState.EXITING }, ATTESTED)).toContain(
+      "staking:validator.state.exiting<",
+    );
+    expect(
+      hero({ state: ValidatorState.SLASHED, liveness: Liveness.UNKNOWN }),
+    ).toContain("staking:validator.state.slashed<");
   });
 });

@@ -2,8 +2,8 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CredentialType,
-  Liveness,
   ValidatorState,
+  isValidatorOffline,
   offlineCostGwei,
   type ValidatorSnapshot,
 } from "@/entities/validator";
@@ -51,11 +51,11 @@ export function ValidatorWarnings({
       </Notice>,
     );
   }
-  if (view.liveness === Liveness.OFFLINE) {
+  if (isValidatorOffline(view, performance)) {
     notices.push(
       <Notice
         key="offline"
-        tone="danger"
+        tone="warning"
         title={t("staking:validator.offlineTitle")}
       >
         {t("staking:validator.offlineBody", {

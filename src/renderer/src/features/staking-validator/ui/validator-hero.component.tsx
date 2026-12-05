@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Liveness,
   ValidatorStatusPill,
+  isValidatorOffline,
   type ValidatorSnapshot,
 } from "@/entities/validator";
 import { formatGweiAsCmu } from "@/shared/lib";
@@ -14,8 +14,9 @@ const shortKey = (pubkey: string): string =>
   `${pubkey.slice(0, PUBKEY_HEAD)}…${pubkey.slice(-PUBKEY_TAIL)}`;
 
 /**
- * Validator hero: status, balance and key. Offline turns it into the
- * "Offline" variant from Penpot with the epochs missed so far.
+ * Validator hero: status, balance and key. Offline (isValidatorOffline) turns
+ * it into the "Offline" variant from Penpot, in the warning tone, with the
+ * epochs missed so far.
  * @param props - The validator snapshot.
  * @returns The hero card.
  */
@@ -26,15 +27,15 @@ export function ValidatorHero({
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
   const { view, performance } = snapshot;
-  const isOffline = view.liveness === Liveness.OFFLINE;
+  const isOffline = isValidatorOffline(view, performance);
   return (
     <section
-      className={`rounded-2xl p-7 text-white ${isOffline ? "bg-gradient-to-br from-red-950 to-slate-950" : "bg-gradient-to-br from-slate-800 to-slate-950"}`}
+      className={`rounded-2xl p-7 text-white ${isOffline ? "bg-gradient-to-br from-amber-950 to-slate-950" : "bg-gradient-to-br from-slate-800 to-slate-950"}`}
     >
       <div className="flex items-center gap-3">
-        <ValidatorStatusPill state={view.state} />
-        {isOffline && (
-          <span className="text-[10px] font-bold tracking-wider uppercase text-red-300">
+        <ValidatorStatusPill state={view.state} isOffline={isOffline} />
+        {isOffline && performance.missedCount > 0 && (
+          <span className="text-[10px] font-bold tracking-wider uppercase text-amber-300">
             {t("staking:validator.offlineFor", {
               count: performance.missedCount,
             })}
