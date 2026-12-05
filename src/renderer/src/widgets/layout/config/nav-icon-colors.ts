@@ -4,7 +4,6 @@
  */
 export const NAV_ICON_COLOR_CLASS: Readonly<Record<string, string>> = {
   dashboard: "text-nav-dashboard",
-  miner: "text-nav-mining",
   staking: "text-nav-staking",
   wallet: "text-nav-wallet",
   explorer: "text-nav-explorer",

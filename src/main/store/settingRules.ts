@@ -6,8 +6,6 @@ import {
   CLIPBOARD_CLEAR_SECOND_OPTIONS,
 } from "../../bridge/setting-values";
 import { ADDRESS_NAMES_KEY, isAddressNames } from "../../bridge/address-names";
-import { isStoredPosSwitch } from "../announcements/posSwitch";
-import { POS_SWITCH_KEY } from "../announcements/posScheduleService";
 
 /** Where the chain data lives; "" is the default folder. Only the move writes it. */
 export const CHAIN_DATA_ROOT_KEY = "chainDataRoot";
@@ -19,19 +17,6 @@ interface SettingRule {
 }
 
 const isBoolean = (value: unknown): boolean => typeof value === "boolean";
-
-const TIME_OF_DAY_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** "HH:MM", 24-hour local time. */
-const isTimeOfDay = (value: unknown): boolean =>
-  typeof value === "string" && TIME_OF_DAY_PATTERN.test(value);
-
-const isIntegerIn =
-  (min: number, max: number) =>
-  (value: unknown): boolean =>
-    Number.isInteger(value) &&
-    (value as number) >= min &&
-    (value as number) <= max;
 
 const isOneOf =
   (codes: readonly unknown[]) =>
@@ -56,18 +41,9 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     fallback: UpdateInstallMode.ON_QUIT,
     isValid: isOneOf(Object.values(UpdateInstallMode)),
   },
-  "mining.idleOnly": { fallback: false, isValid: isBoolean },
-  // Replaces mining.startAtLaunch, which settingsMigration drops.
-  "mining.autoStartAtLaunch": { fallback: false, isValid: isBoolean },
+  // Runs geth at low OS priority. Keeps its 1.x key until the node decision;
+  // every other mining key is retired (settingsMigration).
   "mining.lowPriority": { fallback: false, isValid: isBoolean },
-  "mining.externalMiner": { fallback: false, isValid: isBoolean },
-  "mining.schedule.enabled": { fallback: false, isValid: isBoolean },
-  "mining.schedule.start": { fallback: "22:00", isValid: isTimeOfDay },
-  "mining.schedule.end": { fallback: "07:00", isValid: isTimeOfDay },
-  "mining.idleThresholdMinutes": {
-    fallback: 2,
-    isValid: isIntegerIn(1, 60),
-  },
   "security.confirmPasswordOnSend": { fallback: true, isValid: isBoolean },
   "security.clipboardClearSeconds": {
     fallback: 30,
@@ -85,11 +61,6 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   [CHAIN_DATA_ROOT_KEY]: {
     fallback: "",
     isValid: (value) => typeof value === "string",
-  },
-  // Written only by the verified announcement feed (posScheduleService).
-  [POS_SWITCH_KEY]: {
-    fallback: null,
-    isValid: (value) => value === null || isStoredPosSwitch(value),
   },
 };
 

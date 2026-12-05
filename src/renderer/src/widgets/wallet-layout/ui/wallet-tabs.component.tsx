@@ -84,8 +84,7 @@ function mapPendingToActivity(
 /**
  * Filters a raw list of activity records so that only entries belonging to the
  * given wallet address are retained. Standard transactions are kept when either
- * the sender or recipient matches. Mining rewards are kept when the `to` field
- * (set to `block.miner` by the IPC handler) matches. All comparisons are
+ * the sender or recipient matches. All comparisons are
  * case-insensitive.
  * @param activities - The raw activity array returned by the IPC handler.
  * @param walletAddress - The active wallet address to filter against.
@@ -97,9 +96,6 @@ function filterActivitiesForAddress(
 ): WalletActivity[] {
   const target = walletAddress.toLowerCase();
   return activities.filter((activity) => {
-    if (activity.kind === ActivityKind.MINING_REWARD) {
-      return activity.to?.toLowerCase() === target;
-    }
     return (
       activity.from?.toLowerCase() === target ||
       activity.to?.toLowerCase() === target

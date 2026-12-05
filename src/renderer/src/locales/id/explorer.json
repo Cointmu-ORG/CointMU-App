@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Hash Induk:",
     "merkleRoot": "Akar Merkle:",
-    "miner": "Penambang:",
+    "miner": "Penerima biaya:",
     "nonce": "Nonce:",
     "difficulty": "Kesulitan:",
     "blockSize": "Ukuran Blok:",
@@ -51,7 +51,6 @@
     "extraData": "Data Ekstra:",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "Tidak ada",
-    "blockReward": "Hadiah Blok",
     "chainPosition": "Posisi Rantai",
     "txsInBlock": "Transaksi di blok ini",
     "entriesCount": "{{count}} entri",
@@ -70,9 +69,8 @@
     "live": "Langsung",
     "off": "Mati",
     "tableBlock": "Blok",
-    "tableMinerHash": "Penambang / Hash",
+    "tableMinerHash": "Penerima biaya / Hash",
     "tableTxs": "Tx",
-    "tableReward": "Hadiah",
     "tableAge": "Umur",
     "you": "Anda",
     "awaitingActivity": "Menunggu aktivitas jaringan",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "Belum ada transaksi di jaringan ini",
     "tableNumber": "#",
     "tableAddress": "Alamat",
-    "tableTag": "Tanda",
     "tableBalance": "Saldo",
-    "tableSupply": "% Pasokan",
-    "miner": "Penambang",
     "accountDataRequires": "Data akun memerlukan pengindeks atau jaringan aktif"
   },
   "header": {
@@ -135,12 +130,12 @@
     "blockTime": "Waktu blok",
     "transactions": "Transaksi",
     "activeAddrs": "Alamat aktif",
-    "difficulty": "Kesulitan",
     "latest": "Terbaru",
     "past100": "100 blok terakhir",
     "estPast12": "Est. 12 blok terakhir",
-    "current": "Saat ini",
-    "offline": "Luring"
+    "offline": "Luring",
+    "finalizedBlock": "Blok final",
+    "finalizedHint": "Tidak dapat dibatalkan lagi"
   },
   "timeline": {
     "title": "Linimasa chain",
@@ -150,11 +145,11 @@
     "nodeOfflineHint": "Jalankan node atau aktifkan RPC di Pengaturan untuk melihat aktivitas jaringan."
   },
   "minerDistribution": {
-    "title": "Distribusi miner",
+    "title": "Penerima biaya",
     "subtitle": {
-      "week": "Porsi blok yang ditambang · 7 hari terakhir",
-      "month": "Porsi blok yang ditambang · 30 hari terakhir",
-      "all": "Porsi blok yang ditambang · sepanjang waktu"
+      "week": "Porsi blok per penerima biaya · 7 hari terakhir",
+      "month": "Porsi blok per penerima biaya · 30 hari terakhir",
+      "all": "Porsi blok per penerima biaya · sepanjang waktu"
     },
     "range": {
       "label": "Rentang waktu",
@@ -163,9 +158,9 @@
       "all": "Semua"
     },
     "empty": {
-      "week": "Tidak ada blok yang ditambang dalam 7 hari terakhir",
-      "month": "Tidak ada blok yang ditambang dalam 30 hari terakhir",
-      "all": "Belum ada blok yang ditambang"
+      "week": "Tidak ada blok dalam 7 hari terakhir",
+      "month": "Tidak ada blok dalam 30 hari terakhir",
+      "all": "Belum ada blok"
     },
     "emptyPartial": "Belum ada blok terindeks di rentang ini",
     "indexing": "Mengindeks blok · {{percent}}% · data parsial",

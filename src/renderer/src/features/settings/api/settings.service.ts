@@ -3,7 +3,6 @@ import {
   DisplayCurrency,
   LayoutDensity,
   LogLevel,
-  MiningIntensity,
   SyncMode,
   ThemeMode,
 } from "@bridge/setting-values";
@@ -48,15 +47,6 @@ async function resetAllSettings(): Promise<void> {
     ...Object.entries(NETWORK_DEFAULTS).map(([key, value]) =>
       setSetting(`network.${key}`, value),
     ),
-    setSetting("mining", {
-      isMiningEnabled: false,
-      autoStartAtLaunch: false,
-      cpuThreads: 4,
-      intensity: MiningIntensity.BALANCED,
-      pauseOnBattery: true,
-      miningMode: "Solo",
-      poolAddress: "",
-    }),
     setSetting("security", {
       autoLockMinutes: 15,
       confirmPasswordOnSend: true,
@@ -72,7 +62,6 @@ async function resetAllSettings(): Promise<void> {
     setSetting("notifications", {
       global: true,
       transactions: true,
-      mining: true,
       security: true,
       desktopOs: true,
       sound: false,

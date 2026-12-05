@@ -3,9 +3,7 @@ import {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchMiningStatus,
-  fetchHashrate,
-  fetchDifficulty,
+  fetchFinalizedBlockNumber,
   fetchBalance,
   formatBalance,
 } from "@/shared/api/rpc.client";
@@ -31,9 +29,8 @@ interface AppState {
   blockHeight: number | null;
   peerCount: number | null;
   gasPriceGwei: string | null;
-  isMining: boolean | null;
-  hashrate: number | null;
-  difficulty: number | null;
+  /** Null while the node knows no finalized block. */
+  finalizedBlock: number | null;
   isConnected: boolean;
   loading: boolean;
   activeAccount: string | null;
@@ -67,7 +64,7 @@ function buildEmptyBalances(addresses: string[]): Record<string, string> {
 
 /**
  * Single source of truth for all network and wallet data that is shared across
- * the Dashboard, Miner, Explorer, Wallet, and Settings views. A single polling
+ * the Dashboard, Explorer, Wallet, and Settings views. A single polling
  * loop in the App orchestrator drives fetchGlobalStats, so every view renders
  * from the exact same snapshot and the per-view data drift described in Issue #8
  * is eliminated. Values are null while unknown or when the node is unreachable,
@@ -77,9 +74,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   blockHeight: null,
   peerCount: null,
   gasPriceGwei: null,
-  isMining: null,
-  hashrate: null,
-  difficulty: null,
+  finalizedBlock: null,
   isConnected: false,
   loading: true,
   activeAccount: null,
@@ -108,9 +103,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           blockHeight: null,
           peerCount: null,
           gasPriceGwei: null,
-          isMining: null,
-          hashrate: null,
-          difficulty: null,
+          finalizedBlock: null,
           isConnected: false,
           loading: false,
           balance: DISCONNECTED_BALANCE,
@@ -119,13 +112,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         return;
       }
 
-      const [peers, gas, mining, hash, diff, singleBalance, balanceEntries] =
+      const [peers, gas, finalized, singleBalance, balanceEntries] =
         await Promise.all([
           fetchPeerCount(),
           fetchGasPrice(),
-          fetchMiningStatus(),
-          fetchHashrate(),
-          fetchDifficulty(),
+          fetchFinalizedBlockNumber(),
           address !== null ? fetchBalance(address) : Promise.resolve(null),
           Promise.all(
             addresses.map(async (addr) => {
@@ -172,9 +163,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: blockResult,
         peerCount: peers,
         gasPriceGwei: gas,
-        isMining: mining,
-        hashrate: hash,
-        difficulty: diff,
+        finalizedBlock: finalized,
         isConnected: true,
         loading: false,
         balance: displayBalance,
@@ -185,9 +174,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: null,
         peerCount: null,
         gasPriceGwei: null,
-        isMining: null,
-        hashrate: null,
-        difficulty: null,
+        finalizedBlock: null,
         isConnected: false,
         loading: false,
         balance: DISCONNECTED_BALANCE,

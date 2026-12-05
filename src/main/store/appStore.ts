@@ -2,7 +2,6 @@ import {
   DisplayCurrency,
   LayoutDensity,
   LogLevel,
-  MiningIntensity,
   SyncMode,
   ThemeMode,
 } from "../../bridge/setting-values";
@@ -53,14 +52,6 @@ export async function createAppStore() {
         // Nodes the user added and default nodes turned off (BootnodeSettings).
         bootnodes: { custom: [], disabled: [] },
       },
-      mining: {
-        isMiningEnabled: false,
-        cpuThreads: 4,
-        intensity: MiningIntensity.BALANCED,
-        pauseOnBattery: true,
-        miningMode: "Solo",
-        poolAddress: "",
-      },
       security: {
         requireBiometrics: false,
       },
@@ -73,7 +64,6 @@ export async function createAppStore() {
       notifications: {
         global: true,
         transactions: true,
-        mining: true,
         security: true,
         desktopOs: true,
         sound: false,

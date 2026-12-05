@@ -1,4 +1,3 @@
-import { BrowserWindow } from "electron";
 import { existsSync } from "fs";
 import { spawn, ChildProcess } from "child_process";
 import { isListenPort } from "../../../bridge/network";
@@ -30,7 +29,6 @@ import {
 import { stopProcess } from "./gethStop";
 import { applyPriorityOnSpawn } from "./gethPrioritySetup";
 import { gethLaunchCommand } from "./gethSupervisor";
-import { parseGethLogChunk } from "../recovery/gethLogParser";
 import { gethLog } from "../../diagnostics/logging";
 import { recordGethLine } from "../../diagnostics/gethReporting";
 import type { GethRecovery } from "../recovery/gethRecovery";
@@ -92,7 +90,7 @@ function scheduleGethRestart(store: AppStore): void {
  * setting, build value or fallback) are pre-resolved so a DNS outage cannot
  * fatally abort startup: unresolved ones are left out and a watcher re-attaches
  * them once DNS recovers. Unexpected exits trigger an
- * automatic restart and mining is auto-resumed when previously enabled.
+ * automatic restart.
  * @param {AppStore} store - The electron-store instance containing user preferences.
  * @returns {Promise<void>}
  */
@@ -184,25 +182,12 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
       applyPriorityOnSpawn(store, spawnedPid);
     }
 
-    /**
-     * Broadcasts a parsed mining log object to every renderer window.
-     * @param {object} log - The normalized mining log entry.
-     * @returns {void}
-     */
-    const broadcastMiningLog = (
-      log: ReturnType<typeof parseGethLogChunk>[number],
-    ): void => {
-      BrowserWindow.getAllWindows().forEach((win) => {
-        win.webContents.send("mining:log-event", log);
-      });
-    };
-
     let stdoutBuffer = "";
     let stderrBuffer = "";
 
     /**
-     * Accumulates a raw output chunk, parses only the complete lines into mining
-     * log events and the recovery classifier, and retains any trailing partial
+     * Accumulates a raw output chunk, passes only the complete lines to the
+     * log, the readiness check and the recovery classifier, and retains any trailing partial
      * line so a regex match is never broken across chunk boundaries.
      * @param {string} buffer - The current residual buffer for the stream.
      * @param {Buffer} data - The newly received raw output chunk.
@@ -221,7 +206,6 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
         recordGethLine(line);
         nodeRecovery?.handleLogLine(line);
       });
-      parseGethLogChunk(complete).forEach(broadcastMiningLog);
       return combined.slice(newlineIndex + 1);
     };
 
@@ -229,24 +213,9 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
       stdoutBuffer = consumeStream(stdoutBuffer, data);
     });
 
-    /**
-     * Parses Geth standard error output to stream DAG generation progress and
-     * mining log events to the renderer.
-     * @param {Buffer} data - The raw output chunk from the Geth process.
-     * @returns {void}
-     */
-    const handleGethStderr = (data: Buffer): void => {
-      const output = data.toString();
-      const dagMatch = output.match(/percentage=(\d+)/);
-      if (dagMatch && dagMatch[1]) {
-        BrowserWindow.getAllWindows().forEach((win) => {
-          win.webContents.send("mining:dagProgress", parseInt(dagMatch[1], 10));
-        });
-      }
+    gethProcess.stderr?.on("data", (data: Buffer) => {
       stderrBuffer = consumeStream(stderrBuffer, data);
-    };
-
-    gethProcess.stderr?.on("data", handleGethStderr);
+    });
     // Windows has no watcher: libuv terminates every non-detached child with
     // this process (see gethWatcherProcess.ts).
     if (process.platform !== "win32") watcher = startGethWatcher(gethProcess);

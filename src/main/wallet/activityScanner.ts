@@ -4,8 +4,8 @@ import { callGethRpc, toHex, safeParseHex } from "../geth/rpc/rpcUtils";
 import { TRANSFER_SELECTOR, type TokenMeta } from "../tokens/erc20Calls";
 
 const ACTIVITY_BLOCK_SCAN_DEPTH = 500;
-const MINING_BLOCK_REWARD = "2.00";
 const INSIGHTS_BLOCK_WINDOW = 12;
+const FINALIZED_BLOCK_TAG = "finalized";
 const BLOCK_TIME_REFERENCE_DEPTH = 100;
 const TOKEN_AMOUNT_FRACTION_DIGITS = 4;
 const erc20Transfer = new Interface([
@@ -35,9 +35,9 @@ interface NetworkInsights {
   blockTime: number;
   transactions: number;
   activeAddresses: number;
-  difficulty: number;
+  /** Null while the node knows no finalized block (pre-merge, syncing). */
+  finalizedBlock: number | null;
   blocks: InsightBlock[];
-  coinbase: string;
 }
 
 const OFFLINE_INSIGHTS: NetworkInsights = {
@@ -46,9 +46,8 @@ const OFFLINE_INSIGHTS: NetworkInsights = {
   blockTime: 0,
   transactions: 0,
   activeAddresses: 0,
-  difficulty: 0,
+  finalizedBlock: null,
   blocks: [],
-  coinbase: "",
 };
 
 /** Block fields every activity row of that block shares. */
@@ -146,7 +145,7 @@ function classifyTransaction(
 /**
  * Scans the most recent blocks for wallet activity attributed to the given addresses.
  * Fetches up to ACTIVITY_BLOCK_SCAN_DEPTH blocks sequentially and classifies every
- * transaction and mining reward found. Results are sorted newest-first.
+ * transaction found. Results are sorted newest-first.
  * @param {number} rpcPort - The resolved RPC port of the running Geth node.
  * @param {string[]} addresses - The wallet addresses to scan activity for.
  * @param tokenMeta - Detected token metadata, to show token sends by symbol.
@@ -182,16 +181,6 @@ export async function scanWalletActivity(
         confirmations: latest - blockNum + 1,
       };
 
-      if (block.miner && targets.has(block.miner.toLowerCase())) {
-        activities.push({
-          id: `block-${block.number}`,
-          kind: ActivityKind.MINING_REWARD,
-          amount: MINING_BLOCK_REWARD,
-          ...context,
-          to: block.miner,
-        });
-      }
-
       if (block.transactions && Array.isArray(block.transactions)) {
         for (const tx of block.transactions) {
           const item = classifyTransaction(tx, targets, context, tokenMeta);
@@ -209,9 +198,26 @@ export async function scanWalletActivity(
 }
 
 /**
+ * @param rpcPort - The node's RPC port.
+ * @returns The number of the newest finalized block, or null when the node
+ *   has none (a pre-merge node answers the tag with an error).
+ */
+async function readFinalizedBlockNumber(
+  rpcPort: number,
+): Promise<number | null> {
+  const block = await callGethRpc(rpcPort, "eth_getBlockByNumber", [
+    FINALIZED_BLOCK_TAG,
+    false,
+  ]);
+  if (!block || typeof block.number !== "string") return null;
+  const number = safeParseHex(block.number);
+  return Number.isFinite(number) ? number : null;
+}
+
+/**
  * Fetches aggregated network statistics from the local Geth node, covering the
  * latest block height, average block time, recent transaction volume, active unique
- * addresses, current mining difficulty, and a summarized block list.
+ * addresses, the finalized block, and a summarized block list.
  * Returns an offline payload when the node is unreachable or the chain is empty.
  * @param {number} rpcPort - The resolved RPC port of the running Geth node.
  * @returns {Promise<NetworkInsights>} The aggregated network statistics payload.
@@ -229,6 +235,8 @@ export async function fetchNetworkInsights(
     if (isNaN(height) || height < 0) {
       return { ...OFFLINE_INSIGHTS };
     }
+
+    const finalizedBlock = await readFinalizedBlockNumber(rpcPort);
 
     const blockSettled = await Promise.allSettled(
       Array.from({ length: INSIGHTS_BLOCK_WINDOW }, (_, i) => {
@@ -255,9 +263,8 @@ export async function fetchNetworkInsights(
         blockTime: 0,
         transactions: 0,
         activeAddresses: 0,
-        difficulty: 0,
+        finalizedBlock,
         blocks: [],
-        coinbase: "",
       };
     }
 
@@ -268,9 +275,6 @@ export async function fetchNetworkInsights(
             false,
           ])
         : null;
-
-    const coinbaseResult = await callGethRpc(rpcPort, "eth_coinbase");
-    const coinbase = coinbaseResult || "";
 
     let totalTxs = 0;
     const activeAddrs = new Set<string>();
@@ -334,9 +338,7 @@ export async function fetchNetworkInsights(
       blockTime,
       transactions: totalTxs,
       activeAddresses: activeAddrs.size,
-      difficulty: latest12Blocks[0]
-        ? safeParseHex(latest12Blocks[0].difficulty)
-        : 0,
+      finalizedBlock,
       blocks: latest12Blocks.map((b) => ({
         number: safeParseHex(b.number),
         hash: b.hash || "",
@@ -347,7 +349,6 @@ export async function fetchNetworkInsights(
             ? b.transactions.length
             : 0,
       })),
-      coinbase,
     };
   } catch (err) {
     console.error("[insights] Fatal error:", err);

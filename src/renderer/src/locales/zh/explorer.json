@@ -40,7 +40,7 @@
     "hash": "哈希：",
     "parentHash": "父哈希：",
     "merkleRoot": "默克尔根：",
-    "miner": "矿工：",
+    "miner": "手续费接收方：",
     "nonce": "Nonce：",
     "difficulty": "难度：",
     "blockSize": "区块大小：",
@@ -51,7 +51,6 @@
     "extraData": "附加数据：",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "无",
-    "blockReward": "区块奖励",
     "chainPosition": "链上位置",
     "txsInBlock": "此区块中的交易",
     "entriesCount": "{{count}} 条记录",
@@ -70,9 +69,8 @@
     "live": "实时",
     "off": "关闭",
     "tableBlock": "区块",
-    "tableMinerHash": "矿工 / 哈希",
+    "tableMinerHash": "手续费接收方 / 哈希",
     "tableTxs": "交易数",
-    "tableReward": "奖励",
     "tableAge": "时间",
     "you": "你",
     "awaitingActivity": "等待网络活动",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "网络上尚未发生任何交易",
     "tableNumber": "#",
     "tableAddress": "地址",
-    "tableTag": "标签",
     "tableBalance": "余额",
-    "tableSupply": "% 供应量",
-    "miner": "矿工",
     "accountDataRequires": "账户数据需要索引器或活跃的网络"
   },
   "header": {
@@ -135,12 +130,12 @@
     "blockTime": "出块时间",
     "transactions": "交易数",
     "activeAddrs": "活跃地址",
-    "difficulty": "难度",
     "latest": "最新",
     "past100": "过去 100 个区块",
     "estPast12": "估算过去 12 个区块",
-    "current": "当前",
-    "offline": "离线"
+    "offline": "离线",
+    "finalizedBlock": "已最终确定区块",
+    "finalizedHint": "已无法回滚"
   },
   "timeline": {
     "title": "链时间线",
@@ -150,11 +145,11 @@
     "nodeOfflineHint": "请启动节点或在设置中启用 RPC 以查看网络活动。"
   },
   "minerDistribution": {
-    "title": "矿工分布",
+    "title": "手续费接收方",
     "subtitle": {
-      "week": "已挖出区块占比 · 过去 7 天",
-      "month": "已挖出区块占比 · 过去 30 天",
-      "all": "已挖出区块占比 · 全部时间"
+      "week": "按手续费接收方的区块占比 · 过去 7 天",
+      "month": "按手续费接收方的区块占比 · 过去 30 天",
+      "all": "按手续费接收方的区块占比 · 全部时间"
     },
     "range": {
       "label": "时间范围",
@@ -163,9 +158,9 @@
       "all": "全部"
     },
     "empty": {
-      "week": "过去 7 天内没有挖出区块",
-      "month": "过去 30 天内没有挖出区块",
-      "all": "尚未挖出区块"
+      "week": "过去 7 天内没有区块",
+      "month": "过去 30 天内没有区块",
+      "all": "尚无区块"
     },
     "emptyPartial": "此范围内尚无已索引的区块",
     "indexing": "正在索引区块 · {{percent}}% · 部分数据",

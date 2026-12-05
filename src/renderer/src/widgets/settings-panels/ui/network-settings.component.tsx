@@ -7,6 +7,7 @@ import { useAppStore } from "@/shared/model";
 import { CustomDropdown } from "@/shared/ui";
 import { BootnodeSettings } from "./bootnode-settings.component";
 import { ListenPortRow } from "./listen-port-row.component";
+import { NodePrioritySetting } from "./node-priority-setting.component";
 
 interface NetworkSettingsProps {
   config: SettingsStore["network"];
@@ -54,20 +55,6 @@ export function NetworkSettings({
               </div>
               <span className="text-sm font-bold text-slate-700 dark:text-gray-300">
                 {COINTMU_NETWORK.name} · chain ID {COINTMU_NETWORK.chainId}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-gray-800/30">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:networkSettings.blockTimeTitle")}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                  {t("settings:networkSettings.blockTimeDesc")}
-                </p>
-              </div>
-              <span className="text-sm font-bold font-mono text-slate-700 dark:text-gray-300">
-                30s
               </span>
             </div>
           </div>
@@ -129,6 +116,8 @@ export function NetworkSettings({
             </div>
           </div>
         </section>
+
+        <NodePrioritySetting />
       </div>
     </div>
   );

@@ -15,8 +15,6 @@ const TRAY_ICON_SIZE_PX = process.platform === "win32" ? 16 : 32;
 /** What the tray menu does; wired by the app entry. */
 export interface TrayActions {
   readonly showWindow: () => void;
-  readonly isMiningEnabled: () => boolean;
-  readonly setMiningEnabled: (enabled: boolean) => Promise<void>;
   readonly readStatus: () => Promise<NodeStatus>;
   readonly quit: () => void;
 }
@@ -37,8 +35,7 @@ export function describeTrayStatus(
       : fillText(text.traySyncing, {
           percent: Math.floor(status.syncPercent),
         });
-  const mining = status.isMining ? text.trayMining : text.trayNotMining;
-  const lines = [sync, mining];
+  const lines = [sync];
   if (status.peers !== null) {
     lines.push(fillText(text.trayPeers, { count: status.peers }));
   }
@@ -56,20 +53,10 @@ export function buildTrayMenuTemplate(
   text: ShellText,
   actions: TrayActions,
 ): MenuItemConstructorOptions[] {
-  const isMiningEnabled = actions.isMiningEnabled();
   return [
     ...statusLines.map((label) => ({ label, enabled: false })),
     { type: "separator" },
     { label: text.trayOpen, click: actions.showWindow },
-    {
-      label: isMiningEnabled ? text.trayStopMining : text.trayStartMining,
-      click: () => {
-        actions.setMiningEnabled(!isMiningEnabled).catch((err: unknown) => {
-          console.warn("[tray] Could not toggle mining:", err);
-          actions.showWindow();
-        });
-      },
-    },
     { type: "separator" },
     { label: text.trayQuit, click: actions.quit },
   ];
@@ -83,7 +70,6 @@ let isStopWaiting = false;
 let lastStatus: NodeStatus = {
   isOnline: false,
   syncPercent: null,
-  isMining: false,
   peers: null,
 };
 

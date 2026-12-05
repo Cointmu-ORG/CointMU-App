@@ -6,7 +6,7 @@ import {
 import { create } from "zustand";
 import { getSetting, setSetting } from "@/shared/api";
 
-export type NotificationType = "transaction" | "mining" | "security" | "info";
+export type NotificationType = "transaction" | "security" | "info";
 
 export interface NotificationItem {
   id: string;
@@ -21,7 +21,6 @@ export interface NotificationItem {
 export interface NotificationSettings {
   global: boolean;
   transactions: boolean;
-  mining: boolean;
   security: boolean;
   desktopOs: boolean;
   sound: boolean;
@@ -52,7 +51,6 @@ interface NotificationStore {
 const DEFAULT_SETTINGS: NotificationSettings = {
   global: true,
   transactions: true,
-  mining: true,
   security: true,
   desktopOs: true,
   sound: false,

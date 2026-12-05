@@ -8,11 +8,11 @@ vi.mock("i18next", () => ({ default: { t: (key: string) => `t:${key}` } }));
 const ELECTRON_DECRYPT_ERROR = new Error(
   "Error invoking remote method 'wallet:decrypt': Error: WALLET_INCORRECT_PASSWORD",
 );
-const ELECTRON_TOGGLE_ERROR = new Error(
-  "Error invoking remote method 'mining:toggle': Error: MINING_NO_REWARD_ADDRESS",
+const ELECTRON_LOGO_ERROR = new Error(
+  "Error invoking remote method 'assets:setLogo': Error: ASSET_LOGO_LIMIT_REACHED",
 );
 const ELECTRON_UNKNOWN_ERROR = new Error(
-  "Error invoking remote method 'mining:toggle': Error: geth HTTP unreachable: ECONNREFUSED",
+  "Error invoking remote method 'wallet:getActivity': Error: geth HTTP unreachable: ECONNREFUSED",
 );
 
 describe("findIpcErrorCode", () => {
@@ -20,8 +20,8 @@ describe("findIpcErrorCode", () => {
     expect(findIpcErrorCode(ELECTRON_DECRYPT_ERROR)).toBe(
       "WALLET_INCORRECT_PASSWORD",
     );
-    expect(findIpcErrorCode(ELECTRON_TOGGLE_ERROR)).toBe(
-      "MINING_NO_REWARD_ADDRESS",
+    expect(findIpcErrorCode(ELECTRON_LOGO_ERROR)).toBe(
+      "ASSET_LOGO_LIMIT_REACHED",
     );
   });
 

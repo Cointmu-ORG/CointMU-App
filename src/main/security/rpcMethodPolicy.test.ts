@@ -46,38 +46,20 @@ describe("isBridgeRpcAllowed", () => {
 });
 
 describe("isRendererRpcAllowed", () => {
-  it.each([...READS, "miner_setEtherbase", "miner_start", "miner_stop"])(
-    "allows %s for the app",
-    (method) => {
-      expect(isRendererRpcAllowed(method)).toBe(true);
-    },
-  );
+  it.each(READS)("allows %s for the app", (method) => {
+    expect(isRendererRpcAllowed(method)).toBe(true);
+  });
 
   it.each([
     "admin_startWS",
     "admin_exportChain",
     "personal_newAccount",
-    "miner_setExtra",
+    "miner_setEtherbase",
+    "miner_start",
+    "miner_stop",
     ...SIGNING,
-  ])("refuses %s for the app", (method) => {
+  ])("refuses %s for the app: 2.0 has no mining", (method) => {
     expect(isRendererRpcAllowed(method)).toBe(false);
-  });
-});
-
-// An external getWork miner (issue #58) talks to the HTTP endpoint directly.
-describe("external getWork miner", () => {
-  it.each(["eth_getWork", "eth_submitWork", "eth_submitHashrate"])(
-    "%s is in a namespace the HTTP endpoint serves",
-    (method) => {
-      expect(isPublicReadMethod(method)).toBe(true);
-      expect(GETH_HTTP_API_NAMESPACES.split(",")).toContain(
-        method.split("_")[0],
-      );
-    },
-  );
-
-  it("needs no node-control namespace over HTTP", () => {
-    expect(GETH_HTTP_API_NAMESPACES).toBe("eth,net,web3");
   });
 });
 

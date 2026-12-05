@@ -8,14 +8,14 @@
     "send": "Senden"
   },
   "statsGrid": {
-    "yourMining": "Ihr Mining",
-    "open": "Öffnen",
-    "minedBlocks": "Geschürfte Blöcke (24h)",
-    "rewards": "Belohnungen",
-    "networkHashrate": "Netzwerk-Hashrate",
     "realTimeRpc": "Echtzeit über RPC",
     "smartContracts": "Smart Contracts",
-    "deployedByYou": "von Ihnen bereitgestellt"
+    "deployedByYou": "von Ihnen bereitgestellt",
+    "blockTime": "Blockzeit",
+    "blockTimeHint_one": "Gemessen über den letzten {{count}} Block",
+    "blockTimeHint_other": "Gemessen über die letzten {{count}} Blöcke",
+    "seconds": "{{value}} s",
+    "peers": "Peers"
   },
   "networkHealth": {
     "healthy": "Netzwerk ist gesund",
@@ -24,37 +24,33 @@
     "latestBlock": "Neuester Block",
     "peers": "Peers",
     "gossipConnected": "Gossip verbunden",
-    "difficulty": "Schwierigkeit",
-    "currentNetwork": "Aktuelles Netzwerk",
     "gasAvg": "Gas (Durchschn.)",
     "suggestedPrice": "Empfohlener Preis",
-    "blocksPastHour": "Blöcke der letzten Stunde",
-    "consensus": "PoW - Block alle {{seconds}} s"
+    "recentTransactions_one": "Transaktionen · letzter {{count}} Block",
+    "recentTransactions_other": "Transaktionen · letzte {{count}} Blöcke",
+    "finalizedBlock": "Finalisierter Block",
+    "finalizedHint": "Kann nicht mehr rückgängig gemacht werden",
+    "proofOfStake": "Proof of Stake"
   },
   "walletOverview": {
     "copy": "Kopieren",
     "balanceFromNode": "Guthaben vom Node",
     "send": "Senden",
-    "receive": "Empfangen",
-    "miningLive": "Mining aktiv"
+    "receive": "Empfangen"
   },
   "activityFeed": {
     "yourActivity": "Ihre Aktivität",
     "export": "Exportieren",
     "aggregatedHistory": "Aggregierter Transaktionsverlauf",
     "noActivity": "Noch keine Aktivität",
-    "startMining": "Starten Sie das Mining, um Belohnungen zu sehen"
+    "receiveToStart": "CMU empfangen, um loszulegen"
   },
   "latestBlocks": {
     "title": "Neueste Blöcke",
     "viewAll": "Alle anzeigen",
-    "minedAcrossNetwork": "Im Netzwerk geschürft",
-    "mined": "geschürft",
     "txs": "Txs",
-    "awaitingBlocks": "Warte auf Netzwerkblöcke"
-  },
-  "index": {
-    "activelyMining": "Aktiv Mining",
-    "minerIdle": "Miner inaktiv"
+    "awaitingBlocks": "Warte auf Netzwerkblöcke",
+    "proposedAcrossNetwork": "Im gesamten Netzwerk vorgeschlagen",
+    "yourFeeRecipient": "Ihr Gebührenempfänger"
   }
 }

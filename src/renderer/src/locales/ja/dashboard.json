@@ -8,14 +8,13 @@
     "send": "送信"
   },
   "statsGrid": {
-    "yourMining": "あなたのマイニング",
-    "open": "開く",
-    "minedBlocks": "採掘されたブロック（24時間）",
-    "rewards": "報酬",
-    "networkHashrate": "ネットワークハッシュレート",
     "realTimeRpc": "RPC経由でリアルタイム",
     "smartContracts": "スマートコントラクト",
-    "deployedByYou": "あなたがデプロイしました"
+    "deployedByYou": "あなたがデプロイしました",
+    "blockTime": "ブロック時間",
+    "blockTimeHint_other": "直近 {{count}} ブロックで計測",
+    "seconds": "{{value}} 秒",
+    "peers": "ピア"
   },
   "networkHealth": {
     "healthy": "ネットワークは正常です",
@@ -24,37 +23,32 @@
     "latestBlock": "最新ブロック",
     "peers": "ピア",
     "gossipConnected": "ゴシップ接続済み",
-    "difficulty": "難易度",
-    "currentNetwork": "現在のネットワーク",
     "gasAvg": "ガス代（平均）",
     "suggestedPrice": "推奨価格",
-    "blocksPastHour": "過去1時間のブロック数",
-    "consensus": "PoW - ブロック {{seconds}} 秒"
+    "recentTransactions_other": "トランザクション · 直近 {{count}} ブロック",
+    "finalizedBlock": "ファイナライズ済みブロック",
+    "finalizedHint": "もう巻き戻せません",
+    "proofOfStake": "プルーフ・オブ・ステーク"
   },
   "walletOverview": {
     "copy": "コピー",
     "balanceFromNode": "ノードの残高",
     "send": "送信",
-    "receive": "受信",
-    "miningLive": "マイニングライブ"
+    "receive": "受信"
   },
   "activityFeed": {
     "yourActivity": "あなたのアクティビティ",
     "export": "エクスポート",
     "aggregatedHistory": "集計されたトランザクション履歴",
     "noActivity": "アクティビティはまだありません",
-    "startMining": "マイニングを開始して報酬を確認します"
+    "receiveToStart": "CMU を受け取って始めましょう"
   },
   "latestBlocks": {
     "title": "最新のブロック",
     "viewAll": "すべて表示",
-    "minedAcrossNetwork": "ネットワーク全体で採掘されました",
-    "mined": "採掘",
     "txs": "トランザクション",
-    "awaitingBlocks": "ネットワークブロックを待機中"
-  },
-  "index": {
-    "activelyMining": "アクティブにマイニング中",
-    "minerIdle": "マイナー待機中"
+    "awaitingBlocks": "ネットワークブロックを待機中",
+    "proposedAcrossNetwork": "ネットワーク全体で提案されたブロック",
+    "yourFeeRecipient": "あなたの手数料受取先"
   }
 }

@@ -20,6 +20,8 @@ interface ActivityFeedProps {
   accounts: DerivedAccount[];
   historyFilter: HistoryFilter;
   onFilterChange: (filter: HistoryFilter) => void;
+  /** Opens the wallet's receive flow from the empty state. */
+  onReceive: () => void;
 }
 
 /**
@@ -41,6 +43,7 @@ function ActivityFeed({
   accounts,
   historyFilter,
   onFilterChange,
+  onReceive,
 }: ActivityFeedProps): JSX.Element {
   const hasActivity = isConnected && activity.length > 0;
   const { t } = useTranslation();
@@ -115,9 +118,13 @@ function ActivityFeed({
             <p className="text-sm font-medium text-slate-400">
               {t("dashboard:activityFeed.noActivity")}
             </p>
-            <p className="text-[10px] text-slate-400 mt-0.5">
-              {t("dashboard:activityFeed.startMining")}
-            </p>
+            <button
+              type="button"
+              onClick={onReceive}
+              className="text-[11px] font-semibold text-accent hover:opacity-80 transition-opacity mt-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {t("dashboard:activityFeed.receiveToStart")}
+            </button>
           </div>
         )}
       </div>

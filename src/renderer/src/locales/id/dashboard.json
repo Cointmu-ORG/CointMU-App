@@ -8,14 +8,13 @@
     "send": "Kirim"
   },
   "statsGrid": {
-    "yourMining": "Penambangan Anda",
-    "open": "Buka",
-    "minedBlocks": "Blok ditambang (24j)",
-    "rewards": "hadiah",
-    "networkHashrate": "Hashrate jaringan",
     "realTimeRpc": "Waktu-nyata via RPC",
     "smartContracts": "Kontrak pintar",
-    "deployedByYou": "disebarkan oleh Anda"
+    "deployedByYou": "disebarkan oleh Anda",
+    "blockTime": "Waktu blok",
+    "blockTimeHint_other": "Diukur dari {{count}} blok terakhir",
+    "seconds": "{{value}} dtk",
+    "peers": "Rekanan"
   },
   "networkHealth": {
     "healthy": "Jaringan sehat",
@@ -24,37 +23,32 @@
     "latestBlock": "Blok terbaru",
     "peers": "Rekanan",
     "gossipConnected": "Gossip terhubung",
-    "difficulty": "Kesulitan",
-    "currentNetwork": "Jaringan saat ini",
     "gasAvg": "Gas (Rata-rata)",
     "suggestedPrice": "Harga yang disarankan",
-    "blocksPastHour": "Blok jam terakhir",
-    "consensus": "PoW - Blok {{seconds}} dtk"
+    "recentTransactions_other": "Transaksi · {{count}} blok terakhir",
+    "finalizedBlock": "Blok final",
+    "finalizedHint": "Tidak dapat dibatalkan lagi",
+    "proofOfStake": "Proof of Stake"
   },
   "walletOverview": {
     "copy": "Salin",
     "balanceFromNode": "Saldo dari node",
     "send": "Kirim",
-    "receive": "Terima",
-    "miningLive": "Penambangan aktif"
+    "receive": "Terima"
   },
   "activityFeed": {
     "yourActivity": "Aktivitas Anda",
     "export": "Ekspor",
     "aggregatedHistory": "Riwayat transaksi gabungan",
     "noActivity": "Belum ada aktivitas",
-    "startMining": "Mulai menambang untuk melihat hadiah"
+    "receiveToStart": "Terima CMU untuk memulai"
   },
   "latestBlocks": {
     "title": "Blok terbaru",
     "viewAll": "Lihat semua",
-    "minedAcrossNetwork": "Ditambang di seluruh jaringan",
-    "mined": "ditambang",
     "txs": "tx",
-    "awaitingBlocks": "Menunggu blok jaringan"
-  },
-  "index": {
-    "activelyMining": "Aktif menambang",
-    "minerIdle": "Penambang menganggur"
+    "awaitingBlocks": "Menunggu blok jaringan",
+    "proposedAcrossNetwork": "Diusulkan di seluruh jaringan",
+    "yourFeeRecipient": "Penerima biaya Anda"
   }
 }

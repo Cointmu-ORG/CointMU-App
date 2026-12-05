@@ -12,7 +12,7 @@ export interface BlockData {
 
 /**
  * Hook that fetches the last 10 blocks when the current block number changes.
- * Used across multiple features (Dashboard, Explorer, Mining) to display recent chain activity.
+ * Used across multiple features (Dashboard, Explorer) to display recent chain activity.
  * @param blockNumber - The current highest block number.
  * @param isConnected - Whether the RPC node is reachable.
  * @returns An array of BlockData objects for the most recent blocks.

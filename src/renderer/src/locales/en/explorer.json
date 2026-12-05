@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Parent Hash:",
     "merkleRoot": "Merkle Root:",
-    "miner": "Miner:",
+    "miner": "Fee recipient:",
     "nonce": "Nonce:",
     "difficulty": "Difficulty:",
     "blockSize": "Block Size:",
@@ -51,7 +51,6 @@
     "extraData": "Extra Data:",
     "ascii": "Ascii: {{ascii}}",
     "noneAscii": "None",
-    "blockReward": "Block Reward",
     "chainPosition": "Chain Position",
     "txsInBlock": "Transactions in this block",
     "entriesCount": "{{count}} entries",
@@ -70,9 +69,8 @@
     "live": "Live",
     "off": "Off",
     "tableBlock": "Block",
-    "tableMinerHash": "Miner / Hash",
+    "tableMinerHash": "Fee recipient / Hash",
     "tableTxs": "Txs",
-    "tableReward": "Reward",
     "tableAge": "Age",
     "you": "You",
     "awaitingActivity": "Awaiting network activity",
@@ -85,10 +83,7 @@
     "noTxsOccurred": "No transactions have occurred on the network yet",
     "tableNumber": "#",
     "tableAddress": "Address",
-    "tableTag": "Tag",
     "tableBalance": "Balance",
-    "tableSupply": "% Supply",
-    "miner": "Miner",
     "accountDataRequires": "Account data requires an indexer or active network"
   },
   "header": {
@@ -136,12 +131,12 @@
     "blockTime": "Block time",
     "transactions": "Transactions",
     "activeAddrs": "Active addrs",
-    "difficulty": "Difficulty",
     "latest": "Latest",
     "past100": "Past 100 blocks",
     "estPast12": "Est. past 12 blocks",
-    "current": "Current",
-    "offline": "Offline"
+    "offline": "Offline",
+    "finalizedBlock": "Finalized block",
+    "finalizedHint": "Can no longer be reverted"
   },
   "timeline": {
     "title": "Chain timeline",
@@ -152,11 +147,11 @@
     "nodeOfflineHint": "Please start the node or enable RPC in Settings to view network activity."
   },
   "minerDistribution": {
-    "title": "Miner distribution",
+    "title": "Fee recipients",
     "subtitle": {
-      "week": "Share of blocks mined · past 7 days",
-      "month": "Share of blocks mined · past 30 days",
-      "all": "Share of blocks mined · all time"
+      "week": "Share of blocks by fee recipient · past 7 days",
+      "month": "Share of blocks by fee recipient · past 30 days",
+      "all": "Share of blocks by fee recipient · all time"
     },
     "range": {
       "label": "Time range",
@@ -165,9 +160,9 @@
       "all": "All time"
     },
     "empty": {
-      "week": "No blocks mined in the past 7 days",
-      "month": "No blocks mined in the past 30 days",
-      "all": "No blocks mined yet"
+      "week": "No blocks in the past 7 days",
+      "month": "No blocks in the past 30 days",
+      "all": "No blocks yet"
     },
     "emptyPartial": "No blocks indexed in this range yet",
     "indexing": "Indexing blocks · {{percent}}% · partial data",

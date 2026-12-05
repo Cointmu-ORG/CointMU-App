@@ -1,6 +1,6 @@
 import { type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { hexToAscii } from "../lib/explorer.utils";
+import { hexToAscii, isProofOfWorkBlock } from "../lib/explorer.utils";
 import { formatAge } from "@/shared/lib";
 import { ChevronLeft, Square, File } from "lucide-react";
 import { AddressBadge } from "./address-badge.component";
@@ -111,22 +111,26 @@ function BlockDetail({
               </span>
               <AddressBadge address={block.miner} onClick={onAddressSelect} />
             </div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
-              <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 w-1/3">
-                {t("explorer:blockDetail.nonce")}
-              </span>
-              <span className="text-sm font-mono text-slate-800 dark:text-gray-100 text-right">
-                {parseInt(block.nonce, 16).toLocaleString()}
-              </span>
-            </div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
-              <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 w-1/3">
-                {t("explorer:blockDetail.difficulty")}
-              </span>
-              <span className="text-sm font-mono text-slate-800 dark:text-gray-100 text-right">
-                {parseInt(block.difficulty, 16).toLocaleString()}
-              </span>
-            </div>
+            {isProofOfWorkBlock(block.difficulty) && (
+              <>
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 w-1/3">
+                    {t("explorer:blockDetail.nonce")}
+                  </span>
+                  <span className="text-sm font-mono text-slate-800 dark:text-gray-100 text-right">
+                    {parseInt(block.nonce, 16).toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 w-1/3">
+                    {t("explorer:blockDetail.difficulty")}
+                  </span>
+                  <span className="text-sm font-mono text-slate-800 dark:text-gray-100 text-right">
+                    {parseInt(block.difficulty, 16).toLocaleString()}
+                  </span>
+                </div>
+              </>
+            )}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-gray-800">
               <span className="text-xs font-semibold text-slate-500 dark:text-gray-400 w-1/3">
                 {t("explorer:blockDetail.blockSize")}
@@ -177,18 +181,6 @@ function BlockDetail({
         </div>
 
         <div className="flex flex-col gap-6">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 p-6 shadow-sm">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-gray-100 mb-2">
-              {t("explorer:blockDetail.blockReward")}
-            </h3>
-            <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-500 font-mono tracking-tight">
-              +2.00{" "}
-              <span className="text-sm font-medium text-slate-400 dark:text-gray-500">
-                CMU
-              </span>
-            </p>
-          </div>
-
           <div className="bg-white dark:bg-gray-900 rounded-2xl border border-slate-200 dark:border-gray-800 p-6 shadow-sm flex-1">
             <h3 className="text-[10px] font-bold text-slate-400 dark:text-gray-400 tracking-widest uppercase mb-4">
               {t("explorer:blockDetail.chainPosition")}

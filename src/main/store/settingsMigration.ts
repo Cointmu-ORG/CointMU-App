@@ -2,7 +2,6 @@ import {
   DisplayCurrency,
   LayoutDensity,
   LogLevel,
-  MiningIntensity,
   SyncMode,
   ThemeMode,
   toSettingCode,
@@ -42,12 +41,6 @@ const CODED_SETTINGS: readonly CodedSetting[] = [
     legacyLabels: { "Snap (recommended)": SyncMode.SNAP },
   },
   {
-    section: "mining",
-    key: "intensity",
-    codes: Object.values(MiningIntensity),
-    fallback: MiningIntensity.BALANCED,
-  },
-  {
     section: "advanced",
     key: "logLevel",
     codes: Object.values(LogLevel),
@@ -85,11 +78,30 @@ const RETIRED_KEYS: readonly (readonly [section: string, key: string])[] = [
   // Stored as true for everyone while no control existed. The renderer's
   // appearance.sidebarIconColors (off by default) replaces it.
   ["appearance", "showSidebarColors"],
-  // Never read while it had no control; a user who once saw it on could get
-  // mining at launch after the update. mining.autoStartAtLaunch (off by
-  // default, SETTING_RULES) replaces it.
+  // 2.0 is PoS only: the mining settings of 1.x go, except mining.lowPriority
+  // (the node's OS priority, SETTING_RULES). startAtLaunch was never read.
   ["mining", "startAtLaunch"],
+  ["mining", "isMiningEnabled"],
+  ["mining", "autoStartAtLaunch"],
+  ["mining", "cpuThreads"],
+  ["mining", "intensity"],
+  ["mining", "pauseOnBattery"],
+  ["mining", "idleOnly"],
+  ["mining", "idleThresholdMinutes"],
+  ["mining", "schedule"],
+  ["mining", "externalMiner"],
+  ["mining", "miningMode"],
+  ["mining", "poolAddress"],
+  ["notifications", "mining"],
+  // The PoW to PoS schedule override from the announcement feed (#176); 2.0
+  // ships after the switch and has no countdown.
+  ["announcements", "posSwitch"],
 ];
+
+/** Notification history entries of this type become INFO_NOTIFICATION_TYPE. */
+const RETIRED_NOTIFICATION_TYPE = "mining";
+const INFO_NOTIFICATION_TYPE = "info";
+const NOTIFICATION_HISTORY_KEY = "notificationHistory";
 
 /**
  * @param value - A store value.
@@ -104,7 +116,8 @@ function asSection(value: unknown): StoreData | null {
 /**
  * Converts the stored settings from earlier versions: labels (1.6.18 and
  * earlier) become codes, the network choice (1.7.2 and earlier) is removed,
- * and the retired keys (RETIRED_KEYS) are removed. Missing
+ * the retired keys (RETIRED_KEYS) are removed, and the mining notifications
+ * in the history become info. Wallet data is never read or written. Missing
  * sections and keys are left missing; the store defaults cover them.
  * Idempotent: running it on its own output changes nothing.
  * @param data - The whole store content.
@@ -145,7 +158,29 @@ export function migrateSettingValues<T extends StoreData>(data: T): T | null {
     }
   }
 
+  if (refileMiningNotifications(migrated)) hasChanged = true;
+
   return hasChanged ? (migrated as T) : null;
+}
+
+/**
+ * Files the mining notifications of 1.x (block found, mining paused) under
+ * info, so the history keeps them while 2.0 has no mining type.
+ * @param data - The store copy being migrated; changed in place.
+ * @returns True when an entry changed.
+ */
+function refileMiningNotifications(data: StoreData): boolean {
+  const history = data[NOTIFICATION_HISTORY_KEY];
+  if (!Array.isArray(history)) return false;
+  let hasChanged = false;
+  for (const item of history) {
+    const entry = asSection(item);
+    if (entry?.type === RETIRED_NOTIFICATION_TYPE) {
+      entry.type = INFO_NOTIFICATION_TYPE;
+      hasChanged = true;
+    }
+  }
+  return hasChanged;
 }
 
 // Up to the settings batch, auto-lock was a switch with a fixed 5 minutes.

@@ -22,3 +22,15 @@ export function hexToAscii(hex: string): string {
   }
   return str;
 }
+
+/**
+ * Post-merge blocks carry difficulty 0 and nonce 0; only blocks mined before
+ * the PoS switch have a nonce and difficulty worth showing.
+ * @param difficultyHex - The block's difficulty, hex.
+ * @returns True for a block mined under proof of work.
+ */
+export function isProofOfWorkBlock(difficultyHex: string | undefined): boolean {
+  if (!difficultyHex) return false;
+  const difficulty = parseInt(difficultyHex, HEX_RADIX);
+  return Number.isFinite(difficulty) && difficulty > 0;
+}

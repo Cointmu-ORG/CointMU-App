@@ -11,11 +11,6 @@ import {
 } from "@/features/settings";
 import { getSetting } from "@/shared/api";
 import { useUpdater } from "@/shared/lib";
-import {
-  MiningAutoStartBanner,
-  useBlockFoundNotifications,
-  useMiningLogStream,
-} from "@/features/mining";
 import { useAppStore } from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
 import { lockSession } from "@/entities/wallet";
@@ -37,9 +32,6 @@ import { FirstRunNotice } from "@/features/error-reporting";
 import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
 import { AnnouncementBanner } from "@/features/announcements";
 
-const Miner = lazy(() =>
-  import("@/pages/mining").then((m) => ({ default: m.MiningPage })),
-);
 const Staking = lazy(() =>
   import("@/pages/staking").then((m) => ({ default: m.StakingPage })),
 );
@@ -51,7 +43,6 @@ const Settings = lazy(() =>
 );
 
 const NAV_ITEM_DASHBOARD = "dashboard";
-const NAV_ITEM_MINER = "miner";
 const NAV_ITEM_STAKING = STAKING_VIEW;
 const NAV_ITEM_WALLET = "wallet";
 const NAV_ITEM_EXPLORER = "explorer";
@@ -60,7 +51,6 @@ const WALLET_LOAD_DELAY_MS = 300;
 const GLOBAL_POLL_INTERVAL_MS = 3_000;
 type ActiveView =
   | typeof NAV_ITEM_DASHBOARD
-  | typeof NAV_ITEM_MINER
   | typeof NAV_ITEM_STAKING
   | typeof NAV_ITEM_WALLET
   | typeof NAV_ITEM_EXPLORER
@@ -68,7 +58,7 @@ type ActiveView =
 
 /**
  * Root application component rendering a sidebar navigation layout
- * with view routing between Dashboard and Miner panels. Sidebar
+ * with view routing between the workspace views. Sidebar
  * matches the reference design with CointMU branding, workspace
  * navigation sections, and a bottom wallet status bar.
  * @returns The top-level application shell with sidebar and content area.
@@ -82,7 +72,6 @@ function App(): JSX.Element {
   const [activeView, setActiveView] = useState<ActiveView>(NAV_ITEM_DASHBOARD);
   const [settingsTab, setSettingsTab] = useState<string>("general");
   const updater = useUpdater();
-  useMiningLogStream();
   useShellText();
 
   useEffect(() => {
@@ -125,7 +114,6 @@ function App(): JSX.Element {
   };
 
   const accountsKey = accounts.map((a) => a.address).join(",");
-  useBlockFoundNotifications(accountsKey ? accountsKey.split(",") : []);
 
   useEffect(() => {
     const loadingTimer = setTimeout(
@@ -155,7 +143,7 @@ function App(): JSX.Element {
    * Locks the wallet: forgets the session password kept in memory and clears
    * the decrypted session state in React, so the password is needed again.
    * Does NOT delete the encrypted payload from the persistent electron-store,
-   * and mining and the node keep running. Also resets the transient AuthFlow
+   * and the node keeps running. Also resets the transient AuthFlow
    * UI state back to the initial screen.
    */
   const handleLogout = (): void => {
@@ -168,7 +156,7 @@ function App(): JSX.Element {
 
   useAutoLock(handleLogout, activeWalletAddress !== null);
 
-  // Staking exists only in devnet mode; elsewhere this resolves to Mining.
+  // Staking exists only in devnet mode; elsewhere it falls back to the dashboard.
   const shownView = routableView(activeView, readDevnetChainId());
 
   if (isLoadingWallet) {
@@ -202,7 +190,6 @@ function App(): JSX.Element {
         </div>
         <AuthFlow onComplete={(address) => handleOnboardingComplete(address)} />
         <FirstRunNotice />
-        <MiningAutoStartBanner />
         <NodeStopWaitOverlay />
       </Suspense>
     );
@@ -217,7 +204,6 @@ function App(): JSX.Element {
         <ToastViewport />
         <UpdateReadyBanner updater={updater} />
         <UpdateAvailableBanner updater={updater} />
-        <MiningAutoStartBanner />
         <FirstRunNotice />
         <NodeStopWaitOverlay />
         <Sidebar
@@ -239,13 +225,6 @@ function App(): JSX.Element {
           >
             {shownView === NAV_ITEM_DASHBOARD && (
               <DashboardPage
-                activeWalletAddress={activeWalletAddress}
-                accounts={accounts}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {shownView === NAV_ITEM_MINER && (
-              <Miner
                 activeWalletAddress={activeWalletAddress}
                 accounts={accounts}
                 onNavigate={handleNavigate}

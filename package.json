@@ -3,7 +3,7 @@
   "productName": "CointMU",
   "version": "1.10.0",
   "codename": "Equinox",
-  "description": "CointMU Desktop Client - Proof of Work Blockchain Node Manager",
+  "description": "CointMU Desktop Client - Proof of Stake Blockchain Node Manager",
   "main": "./out/main/index.js",
   "author": "CointMU",
   "license": "MIT",

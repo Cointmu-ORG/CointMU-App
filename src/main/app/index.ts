@@ -43,8 +43,6 @@ import {
   stopOrphanedGeth,
 } from "../geth/process/orphanedGeth";
 import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
-import { MiningController } from "../mining/miningController";
-import { registerMiningOffHandlers } from "../mining/miningOffHandlers";
 import { getDevnetConfig } from "../devnet/devnetConfig";
 import { createBeaconClient } from "../devnet/beaconClient";
 import {
@@ -154,10 +152,6 @@ app.whenReady().then(async () => {
 
   attachNodeRecovery(createNodeRecovery(store));
 
-  // Devnet mode runs no miner: the chain is PoS and the node is remote.
-  const miningController =
-    devnet === null ? new MiningController(getRpcPort(), store) : null;
-  if (miningController === null) registerMiningOffHandlers();
   registerRendererRpcHandler(getRpcPort);
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
@@ -165,11 +159,9 @@ app.whenReady().then(async () => {
   applyStoredZoom(store, win);
   showGethStopWait(win);
   initUpdater(win, store);
-  miningController?.setWindow(win);
   registerShellHandlers(
-    miningController === null
-      ? Promise.resolve(false)
-      : setupTray(store, win, miningController),
+    // Devnet mode shows no tray, as before 2.0.
+    devnet === null ? setupTray(store, win) : Promise.resolve(false),
   );
   setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
 
@@ -210,8 +202,6 @@ app.whenReady().then(async () => {
     );
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);
-    // Only now: before the spawn its node polls would fail and log for minutes.
-    miningController?.beginAutoStart();
   }
 
   void startTokenScan(store);

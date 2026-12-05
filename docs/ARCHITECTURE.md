@@ -130,7 +130,7 @@ Not every slice needs every segment — a simple `entities/user` might only have
 
 ## 5. Public API Rule (barrel `index.ts`)
 
-Every slice's `index.ts` is the **only** thing another slice is allowed to import. Deep-importing a file inside another slice (e.g. `import { useMiningStore } from '@/features/mining/model/store'` from outside that slice) is forbidden, even if it technically works.
+Every slice's `index.ts` is the **only** thing another slice is allowed to import. Deep-importing a file inside another slice (e.g. `import { useSyncStatus } from '@/features/node-status/lib/sync-status.hook'` from outside that slice) is forbidden, even if it technically works.
 
 - `index.ts` re-exports only what's intentionally public: the main component(s), public hooks, public types.
 - Internal helpers, raw store instances, and DTOs stay unexported unless explicitly needed by consumers.

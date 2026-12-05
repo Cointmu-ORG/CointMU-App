@@ -1,22 +1,11 @@
-import { app, BrowserWindow, ipcMain } from "electron";
-import {
-  ANNOUNCEMENT_CHANNELS,
-  POS_SCHEDULE_CHANNELS,
-} from "../../bridge/ipc-channels";
-import {
-  DEFAULT_POS_SCHEDULE,
-  type PosSchedule,
-} from "../../bridge/pos-schedule";
+import { app, ipcMain } from "electron";
+import { ANNOUNCEMENT_CHANNELS } from "../../bridge/ipc-channels";
 import {
   BAD_CONFIG,
   createAnnouncementService,
   parseAnnouncementConfig,
   type AnnouncementConfig,
 } from "../announcements/announcementService";
-import {
-  BAD_POS_SWITCH,
-  createPosScheduleService,
-} from "../announcements/posScheduleService";
 import { feedCollector } from "../announcements/feedCollector";
 import { reportAnnouncementFailure } from "../diagnostics/announcementReporting";
 import { parseTelemetryConfig } from "../diagnostics/telemetryConfig";
@@ -58,39 +47,20 @@ function readConfig(): FeedSetup | null {
   return { config, fetchFeed: makePinnedFetch(collector) };
 }
 
-function broadcastPosSchedule(schedule: PosSchedule): void {
-  for (const win of BrowserWindow.getAllWindows()) {
-    win.webContents.send(POS_SCHEDULE_CHANNELS.CHANGED, schedule);
-  }
-}
-
 /**
- * Registers the announcement list and dismiss handlers and the PoS schedule
- * handler, and starts fetching the signed feed when the build set its URL
- * and signer, and the feed is on the telemetry host (fetched through the
- * pinned telemetry session). Without them the list is always empty and the
- * schedule is the build's. A failure never reaches the renderer.
- * @param store - Holds the dismissed announcement ids and the PoS override.
+ * Registers the announcement list and dismiss handlers, and starts fetching
+ * the signed feed when the build set its URL and signer, and the feed is on
+ * the telemetry host (fetched through the pinned telemetry session). Without
+ * them the list is always empty. A failure never reaches the renderer.
+ * @param store - Holds the dismissed announcement ids.
  */
 export function registerAnnouncementHandlers(store: AppStore): void {
   const setup = readConfig();
   if (!setup) {
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.LIST, () => []);
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.DISMISS, () => undefined);
-    ipcMain.handle(POS_SCHEDULE_CHANNELS.GET, () => DEFAULT_POS_SCHEDULE);
     return;
   }
-  const schedule = createPosScheduleService({
-    store,
-    onInvalid: (detail) => {
-      console.warn(`[announcements] posSwitch ignored: ${detail}`);
-      reportAnnouncementFailure(BAD_POS_SWITCH);
-    },
-    onChange: broadcastPosSchedule,
-    onDiscard: (detail) => {
-      console.warn(`[announcements] posSwitch discarded: ${detail}`);
-    },
-  });
   const service = createAnnouncementService({
     config: setup.config,
     fetchFeed: setup.fetchFeed,
@@ -102,13 +72,11 @@ export function registerAnnouncementHandlers(store: AppStore): void {
       );
       reportAnnouncementFailure(reason);
     },
-    onVerifiedFeed: schedule.applyFeed,
   });
   ipcMain.handle(ANNOUNCEMENT_CHANNELS.LIST, () => service.list());
   ipcMain.handle(ANNOUNCEMENT_CHANNELS.DISMISS, (_, id: unknown) =>
     service.dismiss(id),
   );
-  ipcMain.handle(POS_SCHEDULE_CHANNELS.GET, () => schedule.get());
   app.on("before-quit", () => service.stop());
   service.start();
 }

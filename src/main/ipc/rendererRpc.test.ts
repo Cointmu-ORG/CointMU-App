@@ -10,7 +10,7 @@ vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
 describe("rejectRendererRpc", () => {
   it("accepts an allowed method with array params", () => {
     expect(rejectRendererRpc("eth_blockNumber", [])).toBeNull();
-    expect(rejectRendererRpc("miner_setEtherbase", ["0x01"])).toBeNull();
+    expect(rejectRendererRpc("eth_getBalance", ["0x01", "latest"])).toBeNull();
   });
 
   it.each([

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ActivityKind } from "../../bridge/types";
-import { scanWalletActivity } from "./activityScanner";
+import { fetchNetworkInsights, scanWalletActivity } from "./activityScanner";
 import { callGethRpc } from "../geth/rpc/rpcUtils";
 
 vi.mock("../geth/rpc/rpcUtils", () => ({
@@ -27,7 +27,7 @@ const BLOCK = {
 };
 
 describe("scanWalletActivity", () => {
-  it("returns raw kinds and confirmations, with no display text", async () => {
+  it("returns raw kinds and confirmations, and no reward for a block the wallet proposed", async () => {
     vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
       if (method === "eth_blockNumber") return "0x2";
       return (params as unknown[])[0] === "0x2" ? BLOCK : null;
@@ -36,13 +36,12 @@ describe("scanWalletActivity", () => {
     const items = await scanWalletActivity(8545, [ME]);
 
     expect(items.map((item) => [item.id, item.kind])).toEqual([
-      ["block-0x2", ActivityKind.MINING_REWARD],
       ["0xa", ActivityKind.SEND],
       ["0xb", ActivityKind.RECEIVE],
       ["0xc", ActivityKind.CONTRACT_CALL],
       ["0xd", ActivityKind.CONTRACT_DEPLOY],
     ]);
-    expect(items[1]).toEqual({
+    expect(items[0]).toEqual({
       id: "0xa",
       kind: ActivityKind.SEND,
       amount: "1.00",
@@ -53,7 +52,7 @@ describe("scanWalletActivity", () => {
       from: ME,
       to: OTHER,
     });
-    expect(items[4].to).toBe("");
+    expect(items[3].to).toBe("");
   });
 
   it("shows an ERC-20 transfer to a detected token as a send of that token", async () => {
@@ -88,5 +87,26 @@ describe("scanWalletActivity", () => {
         token: { address: TOKEN, symbol: "USD" },
       }),
     ]);
+  });
+});
+
+describe("fetchNetworkInsights", () => {
+  it("reports the finalized block, and null when the node has none", async () => {
+    const block = { number: "0x5", timestamp: "0x64", transactions: [] };
+    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
+      if (method === "eth_blockNumber") return "0x5";
+      const [tag] = params as unknown[];
+      if (tag === "finalized") return { ...block, number: "0x3" };
+      return block;
+    });
+
+    expect((await fetchNetworkInsights(8545)).finalizedBlock).toBe(3);
+
+    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
+      if (method === "eth_blockNumber") return "0x5";
+      return (params as unknown[])[0] === "finalized" ? null : block;
+    });
+
+    expect((await fetchNetworkInsights(8545)).finalizedBlock).toBeNull();
   });
 });

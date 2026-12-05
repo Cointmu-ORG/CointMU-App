@@ -1,6 +1,6 @@
 import type { BootnodeStatus } from "../../../bridge/types";
 import { parseEnode } from "./bootnode";
-import { probeTcpLatency } from "../../mining/peerWatchdog";
+import { probeTcpLatency } from "../recovery/peerWatchdog";
 import { getRpcPort } from "../process/ports";
 import { callGethRpcRaw } from "../rpc/rpcUtils";
 

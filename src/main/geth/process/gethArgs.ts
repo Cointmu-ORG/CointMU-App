@@ -24,8 +24,8 @@ export function buildGethPeerArgs(maxPeers: unknown): string[] {
 
 /**
  * Picks geth's --verbosity from the Log level setting. Never below info: the
- * mining log, the DAG progress and the recovery classifier read geth's INFO
- * lines, so a stored warn or error level (offered up to 1.7.4) runs at info.
+ * readiness check and the recovery classifier read geth's INFO lines, so a
+ * stored warn or error level (offered up to 1.7.4) runs at info.
  * @param logLevel - The stored advanced.logLevel value.
  * @param envVerbosity - GETH_LOG_VERBOSITY, which wins for development and CI.
  * @returns The --verbosity value.

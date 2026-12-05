@@ -8,14 +8,15 @@
     "send": "Enviar"
   },
   "statsGrid": {
-    "yourMining": "Tu minería",
-    "open": "Abrir",
-    "minedBlocks": "Bloques minados (24h)",
-    "rewards": "recompensas",
-    "networkHashrate": "Hashrate de la red",
     "realTimeRpc": "Tiempo real vía RPC",
     "smartContracts": "Contratos Inteligentes",
-    "deployedByYou": "desplegados por ti"
+    "deployedByYou": "desplegados por ti",
+    "blockTime": "Tiempo de bloque",
+    "blockTimeHint_one": "Medido en el último {{count}} bloque",
+    "blockTimeHint_other": "Medido en los últimos {{count}} bloques",
+    "blockTimeHint_many": "Medido en los últimos {{count}} bloques",
+    "seconds": "{{value}} s",
+    "peers": "Pares"
   },
   "networkHealth": {
     "healthy": "La red está sana",
@@ -24,37 +25,34 @@
     "latestBlock": "Último bloque",
     "peers": "Pares",
     "gossipConnected": "Gossip conectado",
-    "difficulty": "Dificultad",
-    "currentNetwork": "Red actual",
     "gasAvg": "Gas (Promedio)",
     "suggestedPrice": "Precio sugerido",
-    "blocksPastHour": "Bloques en la última hora",
-    "consensus": "PoW - Bloque cada {{seconds}} s"
+    "recentTransactions_one": "Transacciones · último {{count}} bloque",
+    "recentTransactions_other": "Transacciones · últimos {{count}} bloques",
+    "recentTransactions_many": "Transacciones · últimos {{count}} bloques",
+    "finalizedBlock": "Bloque finalizado",
+    "finalizedHint": "Ya no se puede revertir",
+    "proofOfStake": "Prueba de participación"
   },
   "walletOverview": {
     "copy": "Copiar",
     "balanceFromNode": "Saldo del nodo",
     "send": "Enviar",
-    "receive": "Recibir",
-    "miningLive": "Minería en vivo"
+    "receive": "Recibir"
   },
   "activityFeed": {
     "yourActivity": "Tu actividad",
     "export": "Exportar",
     "aggregatedHistory": "Historial de transacciones agregado",
     "noActivity": "No hay actividad aún",
-    "startMining": "Empieza a minar para ver recompensas"
+    "receiveToStart": "Recibe CMU para empezar"
   },
   "latestBlocks": {
     "title": "Últimos bloques",
     "viewAll": "Ver todos",
-    "minedAcrossNetwork": "Minados en toda la red",
-    "mined": "minados",
     "txs": "txs",
-    "awaitingBlocks": "Esperando bloques de la red"
-  },
-  "index": {
-    "activelyMining": "Minando activamente",
-    "minerIdle": "Minero inactivo"
+    "awaitingBlocks": "Esperando bloques de la red",
+    "proposedAcrossNetwork": "Propuestos en toda la red",
+    "yourFeeRecipient": "Tu receptor de comisiones"
   }
 }

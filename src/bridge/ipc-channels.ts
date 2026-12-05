@@ -102,8 +102,3 @@ export const BEACON_CHANNELS = {
   SYNC_DUTIES: "beacon:sync-duties",
   PROPOSER_DUTIES: "beacon:proposer-duties",
 } as const;
-
-export const POS_SCHEDULE_CHANNELS = {
-  GET: "pos-schedule:get",
-  CHANGED: "pos-schedule:changed",
-} as const;

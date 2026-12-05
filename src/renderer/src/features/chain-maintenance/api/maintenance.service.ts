@@ -16,7 +16,7 @@ export function getDagInfo(): Promise<DagInfo> {
   return window.api.maintenance.getDagInfo();
 }
 
-/** Asks main to delete the mining DAG files. */
+/** Asks main to delete the DAG files 1.x mining left. */
 export function deleteDag(): Promise<void> {
   return window.api.maintenance.deleteDag();
 }

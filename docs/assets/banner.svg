@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="title desc">
   <title id="title">CointMU Desktop Client</title>
-  <desc id="desc">CointMU logo with the tagline: run a Proof-of-Work node, mine and manage your wallet in one app.</desc>
+  <desc id="desc">CointMU logo with the tagline: run a Proof-of-Stake node and manage your wallet in one app.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d1640"/>
@@ -69,13 +69,13 @@
   <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
     <text x="430" y="170" font-size="84" font-weight="800" fill="#ffffff" letter-spacing="-2">CointMU</text>
     <text x="434" y="214" font-size="30" font-weight="600" fill="url(#accent)" letter-spacing="0.5">Desktop Client</text>
-    <text x="434" y="262" font-size="20" fill="#cbd5e1">Run a Proof-of-Work node, mine, and manage your wallet. All in one app.</text>
+    <text x="434" y="262" font-size="20" fill="#cbd5e1">Run a Proof-of-Stake node and manage your wallet. All in one app.</text>
 
     <g font-size="15" font-weight="600" fill="#e2e8f0">
       <rect x="434" y="292" width="74" height="32" rx="16" fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-opacity="0.5"/>
       <text x="471" y="313" text-anchor="middle">Node</text>
       <rect x="518" y="292" width="74" height="32" rx="16" fill="#f59e0b" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.5"/>
-      <text x="555" y="313" text-anchor="middle">Miner</text>
+      <text x="555" y="313" text-anchor="middle">PoS</text>
       <rect x="602" y="292" width="82" height="32" rx="16" fill="#10b981" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.5"/>
       <text x="643" y="313" text-anchor="middle">Wallet</text>
       <rect x="694" y="292" width="96" height="32" rx="16" fill="#0284c7" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.5"/>

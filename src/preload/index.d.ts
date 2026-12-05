@@ -20,7 +20,6 @@ import type {
   JsonRpcEnvelope,
   MinerDistributionResult,
   MinerRange,
-  MiningAutoStartState,
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
@@ -31,7 +30,6 @@ import type {
   TelemetryState,
   WalletActivity,
 } from "../bridge/types";
-import type { PosSchedule } from "../bridge/pos-schedule";
 import type { BeaconApi } from "../bridge/beacon";
 
 interface UpdaterProgress {
@@ -94,12 +92,6 @@ interface CointmuAPI {
     list: () => Promise<Announcement[]>;
     /** Ignored unless the id is a dismissible announcement in the feed. */
     dismiss: (id: string) => Promise<void>;
-    /** The effective PoW to PoS schedule main computed (build default or verified override). */
-    getPosSchedule: () => Promise<PosSchedule>;
-    /** Calls back with the new schedule when a verified feed changes it; returns the unsubscribe. */
-    onPosScheduleChanged: (
-      callback: (schedule: PosSchedule) => void,
-    ) => () => void;
   };
   tokens: {
     /** ERC-20 tokens the account received (balance > 0) and the scan progress. */
@@ -120,7 +112,7 @@ interface CointmuAPI {
       blockTime: number;
       transactions: number;
       activeAddresses: number;
-      difficulty: number;
+      finalizedBlock: number | null;
       blocks: {
         number: number;
         hash: string;
@@ -128,7 +120,6 @@ interface CointmuAPI {
         timestamp: number;
         txCount: number;
       }[];
-      coinbase: string;
     }>;
     getGenesisConfig: () => Promise<{
       config?: { chainId?: number };
@@ -176,33 +167,6 @@ interface CointmuAPI {
     /** Opens the newer release's GitHub page (macOS notify-only updates). */
     openReleasePage: () => Promise<void>;
     onStateChange: (callback: (state: UpdaterEvent) => void) => () => void;
-  };
-  mining: {
-    toggle: (enabled: boolean) => Promise<void>;
-    setThreads: (cores: number) => Promise<void>;
-    setPoolAddress: (address: string) => Promise<void>;
-    getStats: () => Promise<{
-      isMining: boolean;
-      hashrate: number;
-      difficulty: number;
-      blockNumber: number;
-    }>;
-    getPowerStatus: () => Promise<string>;
-    getAutoStart: () => Promise<MiningAutoStartState>;
-    cancelAutoStart: () => Promise<void>;
-    onAutoStartChanged: (
-      callback: (state: MiningAutoStartState) => void,
-    ) => () => void;
-    onDagProgress: (callback: (progress: number) => void) => () => void;
-    onMiningStatusChanged: (callback: (status: string) => void) => () => void;
-    onMiningLog: (
-      callback: (log: {
-        id: string;
-        timestamp: string;
-        level: "INFO" | "OK" | "WARN" | "ERROR";
-        message: string;
-      }) => void,
-    ) => () => void;
   };
   dapp: {
     onSiteConnected: (callback: (origin: string) => void) => () => void;

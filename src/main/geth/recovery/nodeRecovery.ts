@@ -4,7 +4,7 @@ import {
   PeerWatchdog,
   isAnyBootnodeReachable,
   isTcpReachable,
-} from "../../mining/peerWatchdog";
+} from "./peerWatchdog";
 import { NODE_CHANNELS } from "../../../bridge/ipc-channels";
 import { NodeRecoveryStage, type SyncStallStep } from "../../../bridge/types";
 import { requestIndexRebuild } from "../../explorerIndex/explorerIndexService";

@@ -7,10 +7,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@/features/notifications", () => ({ NotificationCenter: () => null }));
-vi.mock("@/features/mining", () => ({ usePeerHintKey: () => null }));
-vi.mock("@/features/pos-transition", () => ({
-  MiningSwitchMarker: () => null,
-}));
+vi.mock("@/features/node-status", () => ({ usePeerHintKey: () => null }));
 vi.mock("@/features/settings", () => ({
   useAppearanceStore: (
     select: (s: { sidebarIconColors: boolean }) => unknown,
@@ -47,14 +44,14 @@ describe("Sidebar staking gating", () => {
     window.systemInfo = undefined;
   });
 
-  it("keeps Mining and shows no Staking in a normal session", () => {
+  it("shows neither Mining nor Staking in a normal session", () => {
     const html = renderSidebar(null);
 
-    expect(html).toContain("sidebar.mining");
+    expect(html).not.toContain("sidebar.mining");
     expect(html).not.toContain("sidebar.staking");
   });
 
-  it("shows Staking in place of Mining only in devnet mode", () => {
+  it("shows Staking only in devnet mode", () => {
     const html = renderSidebar(DEVNET_CHAIN_ID);
 
     expect(html).toContain("sidebar.staking");

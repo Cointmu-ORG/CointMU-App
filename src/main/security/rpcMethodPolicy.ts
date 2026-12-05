@@ -18,13 +18,6 @@ const SIGNING_METHODS: ReadonlySet<string> = new Set([
   "personal_sign",
 ]);
 
-/** Node-control methods the renderer drives from the mining screen. */
-const RENDERER_NODE_CONTROL_METHODS: ReadonlySet<string> = new Set([
-  "miner_setEtherbase",
-  "miner_start",
-  "miner_stop",
-]);
-
 /** The geth HTTP API list; must match isPublicReadMethod. */
 export const GETH_HTTP_API_NAMESPACES = "eth,net,web3";
 
@@ -63,9 +56,7 @@ export function isPrivilegedNodeMethod(method: string): boolean {
  * @returns True when the renderer may forward it to the node.
  */
 export function isRendererRpcAllowed(method: string): boolean {
-  return (
-    isPublicReadMethod(method) || RENDERER_NODE_CONTROL_METHODS.has(method)
-  );
+  return isPublicReadMethod(method);
 }
 
 /**

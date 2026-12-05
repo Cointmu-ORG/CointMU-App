@@ -100,11 +100,11 @@ describe("notification store", () => {
   });
 
   it("persists merged settings", () => {
-    useNotificationStore.getState().updateSettings({ mining: false });
+    useNotificationStore.getState().updateSettings({ security: false });
 
     expect(setSetting).toHaveBeenCalledWith(
       NOTIFICATIONS_SETTINGS_KEY,
-      expect.objectContaining({ mining: false, global: true }),
+      expect.objectContaining({ security: false, global: true }),
     );
   });
 });
@@ -115,10 +115,13 @@ describe("dispatchNotification", () => {
   it("records a notification when its category is on", () => {
     useNotificationStore.getState().updateSettings(quiet);
 
-    dispatchNotification("mining", "Block found", "#42");
+    dispatchNotification("transaction", "Received 1.50 CMU", "#42");
 
     const [item] = useNotificationStore.getState().notifications;
-    expect(item).toMatchObject({ type: "mining", title: "Block found" });
+    expect(item).toMatchObject({
+      type: "transaction",
+      title: "Received 1.50 CMU",
+    });
   });
 
   it.each([
@@ -136,7 +139,6 @@ describe("dispatchNotification", () => {
     useNotificationStore.getState().updateSettings({
       ...quiet,
       transactions: false,
-      mining: false,
       security: false,
     });
 

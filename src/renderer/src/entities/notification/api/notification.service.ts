@@ -12,10 +12,9 @@ import {
  */
 function isCategoryEnabled(
   type: NotificationType,
-  settings: { transactions: boolean; mining: boolean; security: boolean },
+  settings: { transactions: boolean; security: boolean },
 ): boolean {
   if (type === "transaction") return settings.transactions;
-  if (type === "mining") return settings.mining;
   if (type === "security") return settings.security;
   return true;
 }

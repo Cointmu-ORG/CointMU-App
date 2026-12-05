@@ -13,8 +13,8 @@ interface LatestBlocksProps {
 }
 
 /**
- * Latest blocks panel listing the most recent blocks mined across the network,
- * flagging blocks credited to the active wallet.
+ * Latest blocks panel listing the most recent blocks proposed across the
+ * network, flagging blocks whose fee recipient is one of the user's wallets.
  * @param props - Connection state, recent blocks, active address, and the
  * view-all navigation handler.
  * @returns The rendered latest blocks panel.
@@ -27,15 +27,15 @@ function LatestBlocks({
   const balances = useAppStore((s) => s.balances);
   const { t, i18n } = useTranslation();
 
-  const checkIfMinedByMe = (
-    minerAddress: string,
+  const isOwnFeeRecipient = (
+    feeRecipient: string,
     balancesMap: Record<string, string>,
   ): boolean => {
-    if (!minerAddress || !balancesMap) return false;
+    if (!feeRecipient || !balancesMap) return false;
     const allMyAddresses = Object.keys(balancesMap).map((addr) =>
       addr.toLowerCase(),
     );
-    return allMyAddresses.includes(minerAddress.toLowerCase());
+    return allMyAddresses.includes(feeRecipient.toLowerCase());
   };
 
   return (
@@ -53,7 +53,7 @@ function LatestBlocks({
         </button>
       </div>
       <p className="text-[10px] text-slate-400 mb-4">
-        {t("dashboard:latestBlocks.minedAcrossNetwork")}
+        {t("dashboard:latestBlocks.proposedAcrossNetwork")}
       </p>
 
       <div className="space-y-0">
@@ -71,9 +71,9 @@ function LatestBlocks({
                   <span className="text-sm font-bold text-slate-800 dark:text-gray-100 font-mono">
                     #{block.number}
                   </span>
-                  {checkIfMinedByMe(block.miner, balances) && (
+                  {isOwnFeeRecipient(block.miner, balances) && (
                     <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-50 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
-                      +2 CMU {t("dashboard:latestBlocks.mined")}
+                      {t("dashboard:latestBlocks.yourFeeRecipient")}
                     </span>
                   )}
                 </div>

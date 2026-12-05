@@ -64,89 +64,6 @@ function formatTimestamp(timestamp: number | null): string {
   return new Date(timestamp).toLocaleTimeString(LOCALE_DEFAULT);
 }
 
-const HASHRATE_UNIT_THRESHOLD = 1000;
-const HASHRATE_DECIMAL_PLACES = 2;
-const HASHRATE_UNITS = ["H/s", "KH/s", "MH/s", "GH/s", "TH/s"];
-
-/**
- * Formats a raw hashrate value into a human-readable string with automatic
- * unit scaling from H/s through TH/s.
- * @param {any} hashrate - The raw hashrate in hashes per second, or null if unavailable.
- * @returns {any} A formatted hashrate string with the appropriate unit suffix.
- */
-function formatHashrate(hashrate: number | null): string {
-  if (hashrate === null || hashrate === 0) {
-    return "0 H/s";
-  }
-
-  let scaled = hashrate;
-  let unitIndex = 0;
-
-  while (
-    scaled >= HASHRATE_UNIT_THRESHOLD &&
-    unitIndex < HASHRATE_UNITS.length - 1
-  ) {
-    scaled = scaled / HASHRATE_UNIT_THRESHOLD;
-    unitIndex++;
-  }
-
-  const formatted =
-    unitIndex === 0
-      ? scaled.toString()
-      : scaled.toFixed(HASHRATE_DECIMAL_PLACES);
-
-  return `${formatted} ${HASHRATE_UNITS[unitIndex]}`;
-}
-
-const DIFFICULTY_UNITS = ["", "K", "M", "G", "T", "P"];
-const DIFFICULTY_THRESHOLD = 1000;
-const DIFFICULTY_DECIMAL_PLACES = 1;
-
-/**
- * Formats a raw difficulty value into a human-readable string with automatic
- * unit scaling from raw through P (peta).
- * @param {any} difficulty - The raw difficulty integer, or null if unavailable.
- * @returns {any} A formatted difficulty string with the appropriate unit suffix.
- */
-function formatDifficulty(difficulty: number | null): string {
-  if (difficulty === null || difficulty === 0) {
-    return "--";
-  }
-
-  let scaled = difficulty;
-  let unitIndex = 0;
-
-  while (
-    scaled >= DIFFICULTY_THRESHOLD &&
-    unitIndex < DIFFICULTY_UNITS.length - 1
-  ) {
-    scaled = scaled / DIFFICULTY_THRESHOLD;
-    unitIndex++;
-  }
-
-  const formatted =
-    unitIndex === 0
-      ? scaled.toString()
-      : scaled.toFixed(DIFFICULTY_DECIMAL_PLACES);
-
-  return `${formatted}${DIFFICULTY_UNITS[unitIndex]}`;
-}
-
-const MHS_DECIMAL_PLACES = 2;
-
-/**
- * Formats a hashrate already expressed in megahashes per second into a fixed
- * two-decimal string suitable for direct display.
- * @param {any} megahashes - The hashrate in MH/s.
- * @returns {any} The formatted value such as '2.50', or '0.00' when not positive.
- */
-function formatMhs(megahashes: number): string {
-  if (!Number.isFinite(megahashes) || megahashes <= 0) {
-    return "0.00";
-  }
-  return megahashes.toFixed(MHS_DECIMAL_PLACES);
-}
-
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
 const BYTES_PER_UNIT = 1024;
 const BYTE_DECIMAL_PLACES = 2;
@@ -173,7 +90,4 @@ export {
   formatPeerCount,
   formatChainId,
   formatTimestamp,
-  formatHashrate,
-  formatDifficulty,
-  formatMhs,
 };

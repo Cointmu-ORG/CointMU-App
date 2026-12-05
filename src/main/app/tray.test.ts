@@ -9,41 +9,31 @@ vi.mock("electron", () => ({}));
 
 const TEXT: ShellText = {
   trayOpen: "Open",
-  trayStartMining: "Start",
-  trayStopMining: "Stop",
   trayQuit: "Quit",
   traySyncing: "Syncing {{percent}}%",
   traySynced: "Synced",
   trayOffline: "Offline",
-  trayMining: "Mining",
-  trayNotMining: "Idle",
   trayPeers: "Peers: {{count}}",
   quitConfirmTitle: "Quit",
   quitConfirmMessage: "Quit now?",
-  quitConfirmDetail: "Mining stops.",
+  quitConfirmDetail: "Syncing stops.",
   quitConfirmQuit: "Quit",
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
-  autoStartTitle: "Mining in {{seconds}} s",
-  autoStartBody: "Open to cancel",
-  autoStartCancel: "Cancel",
   trayStopWaiting: "Waiting to stop",
 };
 
 describe("describeTrayStatus", () => {
-  it("lists sync, mining and peers", () => {
+  it("lists sync and peers, and no mining", () => {
     expect(
-      describeTrayStatus(
-        { isOnline: true, syncPercent: 42.9, isMining: true, peers: 3 },
-        TEXT,
-      ),
-    ).toEqual(["Syncing 42%", "Mining", "Peers: 3"]);
+      describeTrayStatus({ isOnline: true, syncPercent: 42.9, peers: 3 }, TEXT),
+    ).toEqual(["Syncing 42%", "Peers: 3"]);
   });
 
   it("shows only offline when the node does not answer", () => {
     expect(
       describeTrayStatus(
-        { isOnline: false, syncPercent: null, isMining: false, peers: null },
+        { isOnline: false, syncPercent: null, peers: null },
         TEXT,
       ),
     ).toEqual(["Offline"]);
@@ -51,56 +41,34 @@ describe("describeTrayStatus", () => {
 });
 
 describe("buildTrayMenuTemplate", () => {
-  const actions = (isMiningEnabled: boolean) => ({
-    showWindow: vi.fn(),
-    isMiningEnabled: () => isMiningEnabled,
-    setMiningEnabled: vi.fn(() => Promise.resolve()),
-    readStatus: vi.fn(),
-    quit: vi.fn(),
-  });
-
-  it("offers the opposite mining action and wires Quit to the normal quit", () => {
-    const wired = actions(true);
+  it("offers Open and Quit, no mining action, and wires Quit to the normal quit", () => {
+    const wired = {
+      showWindow: vi.fn(),
+      readStatus: vi.fn(),
+      quit: vi.fn(),
+    };
     const menu = buildTrayMenuTemplate(["Synced"], TEXT, wired);
 
     expect(menu.map((item) => item.label ?? item.type)).toEqual([
       "Synced",
       "separator",
       "Open",
-      "Stop",
       "separator",
       "Quit",
     ]);
     expect(menu[0].enabled).toBe(false);
-    menu[3].click?.(
+    menu[2].click?.(
       {} as Electron.MenuItem,
       undefined,
       {} as Electron.KeyboardEvent,
     );
-    expect(wired.setMiningEnabled).toHaveBeenCalledWith(false);
-    menu[5].click?.(
+    expect(wired.showWindow).toHaveBeenCalledOnce();
+    menu[4].click?.(
       {} as Electron.MenuItem,
       undefined,
       {} as Electron.KeyboardEvent,
     );
     expect(wired.quit).toHaveBeenCalledOnce();
-  });
-
-  it("shows the window when mining cannot start", async () => {
-    const wired = {
-      ...actions(false),
-      setMiningEnabled: vi.fn(() => Promise.reject(new Error("no address"))),
-    };
-    const menu = buildTrayMenuTemplate([], TEXT, wired);
-
-    menu
-      .find((item) => item.label === "Start")
-      ?.click?.(
-        {} as Electron.MenuItem,
-        undefined,
-        {} as Electron.KeyboardEvent,
-      );
-    await vi.waitFor(() => expect(wired.showWindow).toHaveBeenCalledOnce());
   });
 });
 

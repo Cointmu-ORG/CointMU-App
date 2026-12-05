@@ -7,7 +7,7 @@ const namespaces = [
   "walletTabs",
   "settings",
   "dashboard",
-  "mining",
+  "node",
   "staking",
   "explorer",
   "auth",

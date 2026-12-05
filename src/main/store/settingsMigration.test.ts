@@ -1,12 +1,20 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applySettingRules, migrateSettingValues } from "./settingsMigration";
+import {
+  applySettingRules,
+  migrateAutoLock,
+  migrateSettingValues,
+} from "./settingsMigration";
 
 // Stores written by released AppImages, run offline in an isolated profile.
 // 1.6.18: EUR, the U+FFFD network label, 25 peers, Full, Turbo, Custom pool
 // and Debug chosen in its UI. 1.7.1: a custom network added, then Testnet
 // chosen (geth ran with --networkid 7013). Only the encrypted key payload is
-// redacted.
+// redacted. 1.10.0: built by running 1.10.0's own store migrations over the
+// 1.7.1 store, then changing what 1.10.0's UI let a user change (mining on,
+// its conditions, a schedule, low priority, block-found notifications in the
+// history, an address name, a second account, the PoS switch override). Not
+// captured from an AppImage.
 const snapshot = (version = "1.6.18"): Record<string, unknown> =>
   JSON.parse(
     readFileSync(
@@ -23,7 +31,6 @@ describe("migrateSettingValues", () => {
       general: { currency: "eur" },
       appearance: { theme: "light", density: "comfortable" },
       network: { syncMode: "full", maxPeers: 25 },
-      mining: { intensity: "turbo", miningMode: "Custom pool..." },
       advanced: { logLevel: "debug" },
     });
     expect(migrated?.general).not.toHaveProperty("language");
@@ -47,39 +54,8 @@ describe("migrateSettingValues", () => {
       network: before.network,
       appearance: before.appearance,
       mining: before.mining,
+      notifications: before.notifications,
     }).toEqual(before);
-  });
-
-  it("never carries a stored mining.startAtLaunch true over", () => {
-    const store = snapshot("1.7.1");
-    const mining: Record<string, unknown> = {
-      ...(store.mining as Record<string, unknown>),
-      startAtLaunch: true,
-    };
-    const before = { ...store, mining };
-
-    // The order createAppStore runs them in.
-    const migrated = migrateSettingValues(before) ?? before;
-    const filled = applySettingRules(migrated) ?? migrated;
-
-    expect(filled.mining).not.toHaveProperty("startAtLaunch");
-    expect(filled.mining).toMatchObject({
-      autoStartAtLaunch: false,
-      poolAddress: mining.poolAddress,
-      cpuThreads: mining.cpuThreads,
-    });
-    expect(migrateSettingValues(filled)).toBeNull();
-    expect(applySettingRules(filled)).toBeNull();
-  });
-
-  it("keeps an autoStartAtLaunch the user turned on", () => {
-    const store = { mining: { autoStartAtLaunch: true, startAtLaunch: true } };
-
-    const migrated = migrateSettingValues(store) ?? store;
-    const filled = applySettingRules(migrated) ?? migrated;
-
-    expect(filled.mining).toMatchObject({ autoStartAtLaunch: true });
-    expect(filled.mining).not.toHaveProperty("startAtLaunch");
   });
 
   it.each(["1.6.18", "1.7.1"])(
@@ -106,15 +82,10 @@ describe("migrateSettingValues", () => {
       "encryptedPayload",
       "geth",
       "telemetry",
-      "notifications",
       "security",
     ]) {
       expect(migrated?.[key]).toEqual(before[key]);
     }
-    expect(migrated?.mining).toMatchObject({
-      poolAddress: "0x2BC096C7573c73f896DFb3fbb3b9BEa1C8FCE797",
-      cpuThreads: 4,
-    });
   });
 
   it.each(["1.6.18", "1.7.1"])("is idempotent on a %s store", (version) => {
@@ -173,7 +144,118 @@ describe("migrateSettingValues", () => {
   it("returns null for a store that needs nothing", () => {
     expect(migrateSettingValues({})).toBeNull();
     expect(
-      migrateSettingValues({ mining: { intensity: "eco" }, general: {} }),
+      migrateSettingValues({ mining: { lowPriority: true }, general: {} }),
     ).toBeNull();
   });
+});
+
+type Store = Record<string, unknown>;
+type Section = Record<string, unknown>;
+
+/**
+ * Runs the migrations in the order createAppStore does.
+ * @param before - A store as an earlier version left it.
+ * @returns The store 2.0 runs with.
+ */
+function upgrade(before: Store): Store {
+  const migrated = migrateSettingValues(before) ?? before;
+  const autoLock = migrateAutoLock(migrated) ?? migrated;
+  return applySettingRules(autoLock) ?? autoLock;
+}
+
+const WALLET_KEYS = [
+  "mnemonic",
+  "encryptedPayload",
+  "accounts",
+  "activeWalletAddress",
+  "geth",
+] as const;
+
+describe("upgrade to 2.0 (PoS only)", () => {
+  it.each(["1.6.18", "1.7.1", "1.10.0"])(
+    "never changes the wallet, its accounts or the keystore of a %s store",
+    (version) => {
+      const before = snapshot(version);
+
+      const after = upgrade(before);
+
+      for (const key of WALLET_KEYS) {
+        expect(after[key]).toEqual(before[key]);
+      }
+      expect(after.mnemonic).toBeDefined();
+      expect(after.encryptedPayload).toBeDefined();
+    },
+  );
+
+  it.each(["1.6.18", "1.7.1", "1.10.0"])(
+    "keeps only mining.lowPriority of a %s store's mining settings",
+    (version) => {
+      const before = snapshot(version);
+      const lowPriority = (before.mining as Section).lowPriority ?? false;
+
+      const after = upgrade(before);
+
+      expect(after.mining).toEqual({ lowPriority });
+      expect(after.notifications).not.toHaveProperty("mining");
+    },
+  );
+
+  it("changes nothing else in a 1.10.0 store", () => {
+    const before = snapshot("1.10.0");
+
+    const after = upgrade(before);
+
+    expect({
+      ...after,
+      mining: before.mining,
+      notifications: before.notifications,
+      notificationHistory: before.notificationHistory,
+      announcements: before.announcements,
+    }).toEqual(before);
+    expect(after.notifications).toEqual({
+      ...(before.notifications as Section),
+      mining: undefined,
+    });
+    expect(after.addressNames).toEqual(before.addressNames);
+    expect(after.chainDataRoot).toBe(before.chainDataRoot);
+  });
+
+  it("drops the PoS switch override (#176) and keeps the dismissed ids", () => {
+    const before = snapshot("1.10.0");
+    expect(before.announcements).toHaveProperty("posSwitch");
+
+    const after = upgrade(before);
+
+    expect(after.announcements).toEqual({
+      dismissed: (before.announcements as Section).dismissed,
+    });
+  });
+
+  it("files the old mining notifications under info and keeps every entry", () => {
+    const before = snapshot("1.10.0");
+    const history = before.notificationHistory as Section[];
+
+    const after = upgrade(before).notificationHistory as Section[];
+
+    expect(after).toHaveLength(history.length);
+    expect(after.map((item) => item.type)).toEqual([
+      "info",
+      "transaction",
+      "info",
+    ]);
+    expect(after.map(({ type: _type, ...rest }) => rest)).toEqual(
+      history.map(({ type: _type, ...rest }) => rest),
+    );
+  });
+
+  it.each(["1.6.18", "1.7.1", "1.10.0"])(
+    "is idempotent on an upgraded %s store",
+    (version) => {
+      const once = upgrade(snapshot(version));
+
+      expect(migrateSettingValues(once)).toBeNull();
+      expect(migrateAutoLock(once)).toBeNull();
+      expect(applySettingRules(once)).toBeNull();
+    },
+  );
 });
