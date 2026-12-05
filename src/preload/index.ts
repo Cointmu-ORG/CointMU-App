@@ -4,7 +4,6 @@ import { contextBridge, ipcRenderer } from "electron";
 import {
   ANNOUNCEMENT_CHANNELS,
   BEACON_CHANNELS,
-  POS_SCHEDULE_CHANNELS,
   ASSET_LOGO_CHANNELS,
   BOOTNODE_CHANNELS,
   CHAINDATA_CHANNELS,
@@ -18,7 +17,6 @@ import {
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
 } from "../bridge/ipc-channels";
-import type { PosSchedule } from "../bridge/pos-schedule";
 import type { BeaconApi } from "../bridge/beacon";
 import type {
   Announcement,
@@ -192,17 +190,6 @@ const api = {
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.LIST),
     dismiss: (id: string): Promise<void> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
-    getPosSchedule: (): Promise<PosSchedule> =>
-      ipcRenderer.invoke(POS_SCHEDULE_CHANNELS.GET),
-    onPosScheduleChanged: (
-      callback: (schedule: PosSchedule) => void,
-    ): (() => void) => {
-      const handler = (_: unknown, schedule: PosSchedule): void =>
-        callback(schedule);
-      ipcRenderer.on(POS_SCHEDULE_CHANNELS.CHANGED, handler);
-      return () =>
-        ipcRenderer.removeListener(POS_SCHEDULE_CHANNELS.CHANGED, handler);
-    },
   },
   network: {
     getInsights: () => ipcRenderer.invoke("network:getInsights"),

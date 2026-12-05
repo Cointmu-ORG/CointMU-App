@@ -29,7 +29,6 @@ import { LatestBlocks } from "./latest-blocks.component";
 import { ActivityFeed } from "./activity-feed.component";
 import { NodeSyncCard } from "./node-sync-card.component";
 import { SkeletonCard, SkeletonList, Skeleton } from "@/shared/ui";
-import { MiningSwitchBar } from "@/features/pos-transition";
 
 interface DashboardProps {
   activeWalletAddress: string | null;
@@ -216,7 +215,6 @@ function DashboardPage({
       />
 
       <main className="flex-1 overflow-y-auto px-8 pb-8 space-y-5">
-        <MiningSwitchBar />
         <div className="grid grid-cols-[1.35fr_1fr] gap-5">
           <WalletOverviewCard
             balance={balance}

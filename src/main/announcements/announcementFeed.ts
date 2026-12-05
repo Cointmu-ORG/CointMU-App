@@ -68,8 +68,6 @@ export interface FeedItem {
 export interface VerifiedFeed {
   readonly items: FeedItem[];
   readonly issuedAtMs: number;
-  /** The payload's posSwitch field, unvalidated; undefined when absent. */
-  readonly posSwitch: unknown;
 }
 
 /** What decides whether a verified item is shown now. */
@@ -202,7 +200,6 @@ function parsePayload(payload: string, nowMs: number): VerifiedFeed {
       .map(parseFeedItem)
       .filter((item): item is FeedItem => item !== null),
     issuedAtMs,
-    posSwitch: feed.posSwitch,
   };
 }
 
@@ -223,7 +220,7 @@ function recoverSigner(payload: string, signature: string): string {
  * @param signerAddress - The admin address embedded at build time. The
  *   response's own `signer` field is ignored.
  * @param nowMs - The current time.
- * @returns The feed's well-formed items, issuedAt and raw posSwitch.
+ * @returns The feed's well-formed items and issuedAt.
  * @throws FeedRejectedError when the envelope, signature or payload is bad,
  *   the feed was issued more than 24 hours ago, or more than 10 minutes ahead
  *   of nowMs.

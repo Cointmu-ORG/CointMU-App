@@ -56,22 +56,6 @@ describe("applySettingRules", () => {
     expect(applySettingRules(valid)).toBeNull();
   });
 
-  it("keeps a stored PoS schedule override and resets a corrupt one", () => {
-    const stored = {
-      issuedAtMs: 1,
-      schedule: { noticeStartMs: 1, switchAtMs: null },
-    };
-    const kept: Record<string, unknown> = applySettingRules({}) ?? {};
-    (kept.announcements as Record<string, unknown>).posSwitch = stored;
-
-    const reset = applySettingRules({
-      announcements: { posSwitch: { issuedAtMs: "soon" } },
-    });
-
-    expect(applySettingRules(kept)).toBeNull();
-    expect(reset?.announcements).toMatchObject({ posSwitch: null });
-  });
-
   it("is idempotent", () => {
     const once = applySettingRules({});
 

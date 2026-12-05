@@ -210,6 +210,7 @@ describe("upgrade to 2.0 (PoS only)", () => {
       mining: before.mining,
       notifications: before.notifications,
       notificationHistory: before.notificationHistory,
+      announcements: before.announcements,
     }).toEqual(before);
     expect(after.notifications).toEqual({
       ...(before.notifications as Section),
@@ -217,7 +218,17 @@ describe("upgrade to 2.0 (PoS only)", () => {
     });
     expect(after.addressNames).toEqual(before.addressNames);
     expect(after.chainDataRoot).toBe(before.chainDataRoot);
-    expect(after.announcements).toEqual(before.announcements);
+  });
+
+  it("drops the PoS switch override (#176) and keeps the dismissed ids", () => {
+    const before = snapshot("1.10.0");
+    expect(before.announcements).toHaveProperty("posSwitch");
+
+    const after = upgrade(before);
+
+    expect(after.announcements).toEqual({
+      dismissed: (before.announcements as Section).dismissed,
+    });
   });
 
   it("files the old mining notifications under info and keeps every entry", () => {

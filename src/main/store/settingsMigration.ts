@@ -93,6 +93,9 @@ const RETIRED_KEYS: readonly (readonly [section: string, key: string])[] = [
   ["mining", "miningMode"],
   ["mining", "poolAddress"],
   ["notifications", "mining"],
+  // The PoW to PoS schedule override from the announcement feed (#176); 2.0
+  // ships after the switch and has no countdown.
+  ["announcements", "posSwitch"],
 ];
 
 /** Notification history entries of this type become INFO_NOTIFICATION_TYPE. */

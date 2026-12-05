@@ -6,7 +6,6 @@ import {
   selectVisibleAnnouncements,
   verifySignedFeed,
   type FeedItem,
-  type VerifiedFeed,
 } from "./announcementFeed";
 
 const MS_PER_HOUR = 3_600_000;
@@ -32,8 +31,6 @@ export interface AnnouncementDeps {
   readonly appVersion: string;
   /** Receives every failure reason; logging and telemetry live there. */
   readonly onFailure: (reason: string, error: unknown) => void;
-  /** Receives every feed that passed verification, after its items apply. */
-  readonly onVerifiedFeed?: (feed: VerifiedFeed) => void;
   readonly fetchFeed?: typeof fetch;
   readonly now?: () => number;
 }
@@ -154,7 +151,6 @@ export function createAnnouncementService(
         DISMISSED_KEY,
         dismissedIds().filter((id) => liveIds.has(id)),
       );
-      deps.onVerifiedFeed?.(feed);
     } catch (err) {
       onFailure(
         err instanceof FeedRejectedError ? err.reason : FETCH_FAILED,

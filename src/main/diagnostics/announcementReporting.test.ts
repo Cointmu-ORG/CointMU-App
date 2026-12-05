@@ -25,15 +25,6 @@ describe("reportAnnouncementFailure", () => {
     );
   });
 
-  it("sends a malformed posSwitch override as its own reason", () => {
-    reportAnnouncementFailure("bad_pos_switch");
-
-    expect(sentry.captureMessage).toHaveBeenCalledWith(
-      "announcement feed failed: bad_pos_switch",
-      { level: "warning" },
-    );
-  });
-
   it("sends an unknown reason as other, never the text itself", () => {
     reportAnnouncementFailure("C:\\Users\\someone\\secret");
 
