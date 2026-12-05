@@ -8,7 +8,8 @@ import type { BlockIndexer } from "./blockIndexer";
 /** What the main process passes to the index worker at start. */
 export interface IndexWorkerData {
   readonly dir: string;
-  readonly rpcPort: number;
+  /** The node JSON-RPC URL: the local geth, or the devnet RPC in devnet mode. */
+  readonly rpcUrl: string;
   /** Set when a rebuild was requested while no worker ran (quarantine stops geth first). */
   readonly rebuildReason: string | null;
 }

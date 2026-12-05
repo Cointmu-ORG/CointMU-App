@@ -13,6 +13,10 @@
     "settings": "设置",
     "lockWallet": "锁定钱包"
   },
+  "devnet": {
+    "marker": "DEVNET {{chainId}}",
+    "hint": "用于测试的开发网络。这不是 CointMU 主网；此处的代币没有价值。"
+  },
   "logs": {
     "openFolder": "打开日志文件夹",
     "copyRecent": "复制最近日志",

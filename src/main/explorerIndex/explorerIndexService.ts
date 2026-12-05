@@ -8,6 +8,7 @@ import type {
 } from "../../bridge/types";
 import { getNetworkId } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
+import { nodeHttpUrl } from "../geth/rpc/rpcUtils";
 import type {
   IndexWorkerData,
   IndexWorkerMessage,
@@ -60,7 +61,7 @@ export function startExplorerIndex(): void {
   if (worker !== null) return;
   const workerData: IndexWorkerData = {
     dir: join(app.getPath("userData"), INDEX_DIR_NAME, getNetworkId()),
-    rpcPort: getRpcPort(),
+    rpcUrl: nodeHttpUrl(getRpcPort()),
     rebuildReason: pendingRebuildReason,
   };
   pendingRebuildReason = null;

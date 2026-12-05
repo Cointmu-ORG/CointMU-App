@@ -13,6 +13,10 @@
     "settings": "Settings",
     "lockWallet": "Lock Wallet"
   },
+  "devnet": {
+    "marker": "DEVNET {{chainId}}",
+    "hint": "Development network for testing. This is not CointMU Mainnet; coins here have no value."
+  },
   "logs": {
     "openFolder": "Open logs folder",
     "copyRecent": "Copy recent logs",

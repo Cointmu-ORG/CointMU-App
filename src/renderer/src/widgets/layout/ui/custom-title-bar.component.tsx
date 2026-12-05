@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import { useDisplayPrefs } from "@/shared/model";
+import { DevnetMarker } from "./devnet-marker.component";
 
 /**
  * A custom frameless window title bar.
@@ -29,7 +30,9 @@ export function CustomTitleBar(): JSX.Element {
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
       className="flex items-center justify-between h-8 bg-white dark:bg-gray-950 dark:text-white select-none z-50 shrink-0"
     >
-      <div className="flex-1" />
+      <div className="flex-1 flex items-center px-3">
+        <DevnetMarker />
+      </div>
       <div
         className="flex h-full"
         style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}

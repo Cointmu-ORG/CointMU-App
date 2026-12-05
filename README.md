@@ -264,6 +264,27 @@ We provide a professional build system via `Makefile` to streamline development 
 | `make clean`          | Removes all build artifacts, including `out`, `dist`, and `build` directories to ensure a fresh compilation state. |
 | `make help` (default) | Displays the list of available commands.                                                                           |
 
+### Running against the PoS devnet
+
+For UI and app testing, `npm run dev` can connect to the PoS devnet (chain 19129, see `devnet/` in CointMU-Node) instead of starting the bundled geth:
+
+```bash
+MAIN_VITE_DEVNET=1 \
+MAIN_VITE_DEVNET_RPC=http://10.64.24.151:8586 \
+MAIN_VITE_DEVNET_BEACON=http://10.64.24.151:8587 \
+npm run dev
+```
+
+- **Dev runs only.** A packaged build ignores all three variables, even if they were set when it was built. There is no setting in the app to change the URLs, and no default URL: devnet mode stops with an error if either URL is missing or is not a bare `http(s)://host:port`.
+- **Chain check.** At startup the app asks the RPC for `eth_chainId`. If the answer is not 19129, or the RPC cannot be reached, the app shows an error and quits.
+- **No local node.** The bundled geth, the orphan-geth stop, the geth supervisor and the mining controller do not run. Wallet, explorer, token scanner and the renderer's RPC calls all go to the devnet RPC.
+- **No extension bridge.** The extension sync server (port 8765) does not start, so the Chrome extension, which only knows chain 1912, never receives devnet data.
+- **Separate profile.** User data lives in a folder named after the usual one with `-devnet` added (on Linux, `~/.config/CointMU-devnet`). Keystores, settings and caches never mix with mainnet data.
+- **Marker.** The title bar shows `DEVNET 19129`, and the sidebar names the devnet instead of CointMU Mainnet.
+- **Beacon API.** Main reads the beacon node through a small read-only client (`src/main/devnet/beaconClient.ts`). It supports the chain spec (slot length), validators, balances, liveness, rewards and duties. The renderer calls it through `window.api.beacon` and never fetches the beacon node directly.
+
+The devnet only accepts connections from the campus LAN.
+
 ### Release Workflow
 
 ```bash

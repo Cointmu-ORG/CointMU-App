@@ -88,6 +88,19 @@ export const ANNOUNCEMENT_CHANNELS = {
   DISMISS: "announcements:dismiss",
 } as const;
 
+/** Read-only beacon API queries; registered in devnet mode only. */
+export const BEACON_CHANNELS = {
+  SLOT_DURATION_MS: "beacon:slot-duration-ms",
+  VALIDATORS: "beacon:validators",
+  VALIDATOR_BALANCES: "beacon:validator-balances",
+  LIVENESS: "beacon:liveness",
+  ATTESTATION_REWARDS: "beacon:attestation-rewards",
+  SYNC_COMMITTEE_REWARDS: "beacon:sync-committee-rewards",
+  ATTESTER_DUTIES: "beacon:attester-duties",
+  SYNC_DUTIES: "beacon:sync-duties",
+  PROPOSER_DUTIES: "beacon:proposer-duties",
+} as const;
+
 export const POS_SCHEDULE_CHANNELS = {
   GET: "pos-schedule:get",
   CHANGED: "pos-schedule:changed",

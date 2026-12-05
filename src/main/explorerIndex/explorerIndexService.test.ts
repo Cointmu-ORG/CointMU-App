@@ -54,7 +54,7 @@ describe("explorerIndexService", () => {
 
     expect(FakeWorker.created[0].options.workerData).toMatchObject({
       dir: expect.stringContaining("1912"),
-      rpcPort: 8585,
+      rpcUrl: "http://127.0.0.1:8585",
       rebuildReason: "chaindata quarantined",
     });
   });

@@ -13,6 +13,10 @@
     "settings": "Ajustes",
     "lockWallet": "Bloquear Billetera"
   },
+  "devnet": {
+    "marker": "DEVNET {{chainId}}",
+    "hint": "Red de desarrollo para pruebas. No es CointMU Mainnet; las monedas aquí no tienen valor."
+  },
   "logs": {
     "openFolder": "Abrir carpeta de registros",
     "copyRecent": "Copiar registros recientes",

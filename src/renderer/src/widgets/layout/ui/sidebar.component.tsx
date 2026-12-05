@@ -20,6 +20,7 @@ import { COINTMU_NETWORK } from "@bridge/network";
 import { PrivateAmount } from "@/shared/ui";
 import { useAppearanceStore } from "@/features/settings";
 import { navIconClass } from "../config/nav-icon-colors";
+import { readDevnetChainId } from "./devnet-marker.component";
 
 interface SidebarProps {
   accounts: DerivedAccount[];
@@ -54,6 +55,7 @@ export function Sidebar({
   const popoverRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation(["common", "mining"]);
   const peerHint = peerCount === 0 && peerHintKey ? t(peerHintKey) : null;
+  const devnetChainId = readDevnetChainId();
 
   const activeAccount =
     accounts.find((a) => a.address === activeWalletAddress) || accounts[0];
@@ -98,9 +100,15 @@ export function Sidebar({
           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span className="text-[11px] font-medium text-slate-600">
             {t("sidebar.connectedTo")}
-            <span className="font-semibold text-accent ml-1">
-              {COINTMU_NETWORK.name}
-            </span>
+            {devnetChainId === null ? (
+              <span className="font-semibold text-accent ml-1">
+                {COINTMU_NETWORK.name}
+              </span>
+            ) : (
+              <span className="font-semibold text-amber-700 ml-1">
+                {t("devnet.marker", { chainId: devnetChainId })}
+              </span>
+            )}
           </span>
           {peerHint && (
             <span

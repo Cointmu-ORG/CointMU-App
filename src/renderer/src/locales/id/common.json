@@ -13,6 +13,10 @@
     "settings": "Pengaturan",
     "lockWallet": "Kunci Dompet"
   },
+  "devnet": {
+    "marker": "DEVNET {{chainId}}",
+    "hint": "Jaringan pengembangan untuk pengujian. Ini bukan CointMU Mainnet; koin di sini tidak bernilai."
+  },
   "logs": {
     "openFolder": "Buka folder log",
     "copyRecent": "Salin log terbaru",

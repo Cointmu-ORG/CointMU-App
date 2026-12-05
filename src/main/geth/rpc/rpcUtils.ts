@@ -1,10 +1,20 @@
 import type { JsonRpcEnvelope } from "../../../bridge/types";
 import { isPrivilegedNodeMethod } from "../../security/rpcMethodPolicy";
 import { callGethIpc, internalErrorEnvelope } from "./gethIpcClient";
+import { getDevnetConfig } from "../../devnet/devnetConfig";
 
 const GETH_IPC_DEFAULT_TIMEOUT_MS = 10_000;
 
 let gethIpcPath: string | null = null;
+
+/**
+ * @param rpcPort - The local geth HTTP port.
+ * @returns The node's JSON-RPC URL: the devnet RPC in devnet mode (the port
+ *   is then unused), else the local geth.
+ */
+export function nodeHttpUrl(rpcPort: number): string {
+  return getDevnetConfig()?.rpcUrl ?? `http://127.0.0.1:${rpcPort}`;
+}
 
 /**
  * Sets the geth --ipcpath endpoint used for admin and miner methods, which the
@@ -22,7 +32,7 @@ async function callGethHttp(
   timeoutMs?: number,
 ): Promise<JsonRpcEnvelope> {
   try {
-    const response = await fetch(`http://127.0.0.1:${rpcPort}`, {
+    const response = await fetch(nodeHttpUrl(rpcPort), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", method, params, id: Date.now() }),
