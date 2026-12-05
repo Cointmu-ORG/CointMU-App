@@ -7,7 +7,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@/features/notifications", () => ({ NotificationCenter: () => null }));
-vi.mock("@/features/mining", () => ({ usePeerHintKey: () => null }));
+vi.mock("@/features/node-status", () => ({ usePeerHintKey: () => null }));
 vi.mock("@/features/settings", () => ({
   useAppearanceStore: (
     select: (s: { sidebarIconColors: boolean }) => unknown,

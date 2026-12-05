@@ -1,6 +1,6 @@
 import { connect } from "node:net";
-import { NodePeerHint } from "../../bridge/types";
-import { parseEnode } from "../geth/bootnode/bootnode";
+import { NodePeerHint } from "../../../bridge/types";
+import { parseEnode } from "../bootnode/bootnode";
 
 export const PEER_POLL_INTERVAL_MS = 30_000;
 /** How long the node must run with zero peers before the bootnode is probed. */

@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NodePeerHint } from "../../bridge/types";
+import { NodePeerHint } from "../../../bridge/types";
 import {
   NO_PEERS_GRACE_MS,
   PEER_POLL_INTERVAL_MS,

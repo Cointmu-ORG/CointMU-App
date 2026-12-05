@@ -1,4 +1,4 @@
-import { PERCENT_MAX } from "../config/mining.constants";
+import { PERCENT_MAX } from "../config/node-status.constants";
 import { type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { toEtaDuration } from "../model/sync-status.util";
@@ -38,7 +38,7 @@ function SyncProgress({ sync }: SyncProgressProps): JSX.Element {
   if (sync.status === "no-peers") {
     return (
       <p className="text-sm text-amber-400 mt-2">
-        {t(peerHintKey ?? "mining:hero.noPeers")}
+        {t(peerHintKey ?? "node:sync.noPeers")}
       </p>
     );
   }
@@ -52,7 +52,7 @@ function SyncProgress({ sync }: SyncProgressProps): JSX.Element {
   ) {
     return (
       <p className="text-sm text-yellow-400 mt-2">
-        {t("mining:hero.syncingNetwork")}
+        {t("node:sync.syncingNetwork")}
       </p>
     );
   }
@@ -60,7 +60,7 @@ function SyncProgress({ sync }: SyncProgressProps): JSX.Element {
   return (
     <div className="mt-2">
       <p className="text-sm text-yellow-400">
-        {t("mining:hero.syncingBlocks", {
+        {t("node:sync.syncingBlocks", {
           current: currentBlock.toLocaleString(locale),
           highest: highestBlock.toLocaleString(locale),
           percent: progressPercent.toLocaleString(locale, {
@@ -82,7 +82,7 @@ function SyncProgress({ sync }: SyncProgressProps): JSX.Element {
       </div>
       {etaSeconds !== null && (
         <p className="text-xs text-white/40 mt-1.5 font-mono">
-          {t("mining:hero.syncEta", { time: formatEta(etaSeconds, locale) })}
+          {t("node:sync.syncEta", { time: formatEta(etaSeconds, locale) })}
         </p>
       )}
     </div>

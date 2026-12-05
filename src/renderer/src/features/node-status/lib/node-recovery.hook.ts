@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { NodeRecoveryStage, type NodeRecoveryEvent } from "@bridge/types";
-import { RECOVERED_BANNER_VISIBLE_MS } from "../config/mining.constants";
+import { RECOVERED_BANNER_VISIBLE_MS } from "../config/node-status.constants";
 import {
   getNodeRecoveryState,
   retryNode,

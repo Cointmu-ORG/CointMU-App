@@ -18,7 +18,7 @@ const TONE_ATTENTION =
  * @returns The banner, or null while sync is healthy.
  */
 export function SyncStallBanner(): JSX.Element | null {
-  const { t } = useTranslation(["mining"]);
+  const { t } = useTranslation(["node"]);
   const step = useSyncStall();
   const resync = useChainResync();
   // The dialogs outlive the banner: the stall clears once the resync starts.
@@ -34,14 +34,14 @@ export function SyncStallBanner(): JSX.Element | null {
       <div className="flex-1 min-w-0">
         <p className="font-medium">
           {needsUser
-            ? t("mining:syncStall.title")
-            : t("mining:syncStall.recovering")}
+            ? t("node:syncStall.title")
+            : t("node:syncStall.recovering")}
         </p>
-        <p className="opacity-90">{t(`mining:syncStall.step.${step}`)}</p>
+        <p className="opacity-90">{t(`node:syncStall.step.${step}`)}</p>
       </div>
       {needsUser && (
         <button type="button" onClick={resync.open} className={ACTION_BUTTON}>
-          {t("mining:syncStall.resync")}
+          {t("node:syncStall.resync")}
         </button>
       )}
       <ChainResyncDialogs resync={resync} />

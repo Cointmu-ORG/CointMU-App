@@ -36,10 +36,10 @@ function resolveTone(stage: NodeRecoveryEvent["stage"]): string {
  */
 function resolveHintKey(event: NodeRecoveryEvent): string | null {
   if (event.stage === NodeRecoveryStage.BLOCKED && event.reason) {
-    return `mining:recovery.hint.${event.reason}`;
+    return `node:recovery.hint.${event.reason}`;
   }
   if (event.stage === NodeRecoveryStage.FAILED) {
-    return "mining:recovery.hint.failed";
+    return "node:recovery.hint.failed";
   }
   return null;
 }
@@ -50,7 +50,7 @@ function resolveHintKey(event: NodeRecoveryEvent): string | null {
  * @returns The banner, or null while the node is not in recovery.
  */
 export function NodeRecoveryBanner(): JSX.Element | null {
-  const { t } = useTranslation(["mining"]);
+  const { t } = useTranslation(["node"]);
   const { event, isRetrying, retry } = useNodeRecovery();
   if (!event) return null;
 
@@ -65,7 +65,7 @@ export function NodeRecoveryBanner(): JSX.Element | null {
     >
       <div className="flex-1 min-w-0">
         <p className="font-medium">
-          {t(`mining:recovery.stage.${event.stage}`, {
+          {t(`node:recovery.stage.${event.stage}`, {
             attempt: event.attempt,
             maxAttempts: event.maxAttempts,
             backupName: event.backupName,
@@ -77,8 +77,8 @@ export function NodeRecoveryBanner(): JSX.Element | null {
         {event.failureLine && (
           <p className="mt-1 text-xs opacity-90">
             <span className="font-medium">
-              {t("mining:recovery.cause", {
-                kind: t(`mining:recovery.kind.${event.failureKind}`, {
+              {t("node:recovery.cause", {
+                kind: t(`node:recovery.kind.${event.failureKind}`, {
                   defaultValue: event.failureKind,
                 }),
               })}
@@ -97,8 +97,8 @@ export function NodeRecoveryBanner(): JSX.Element | null {
             className={ACTION_BUTTON}
           >
             {isRetrying
-              ? t("mining:recovery.retrying")
-              : t("mining:recovery.retry")}
+              ? t("node:recovery.retrying")
+              : t("node:recovery.retry")}
           </button>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { STATS_POLL_INTERVAL_MS } from "../config/mining.constants";
+import { STATS_POLL_INTERVAL_MS } from "../config/node-status.constants";
 import { useEffect, useRef, useState } from "react";
 import { fetchPeerCount, fetchSyncingStatus } from "@/shared/api";
 import {

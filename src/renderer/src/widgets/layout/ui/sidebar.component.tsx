@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { type UpdaterStatus } from "@/shared/lib";
 import { useAppStore } from "@/shared/model";
 import { NotificationCenter } from "@/features/notifications";
-import { usePeerHintKey } from "@/features/mining";
+import { usePeerHintKey } from "@/features/node-status";
 import {
   Zap,
   Grid,
@@ -53,7 +53,7 @@ export function Sidebar({
     navIconClass(view, activeView, isColored);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const { t } = useTranslation(["common", "mining"]);
+  const { t } = useTranslation(["common", "node"]);
   const peerHint = peerCount === 0 && peerHintKey ? t(peerHintKey) : null;
   const devnetChainId = readDevnetChainId();
 

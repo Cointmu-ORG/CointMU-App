@@ -1,5 +1,5 @@
 import { type JSX } from "react";
-import { SyncProgress, useSyncStatus } from "@/features/mining";
+import { SyncProgress, useSyncStatus } from "@/features/node-status";
 
 interface NodeSyncCardProps {
   isConnected: boolean;

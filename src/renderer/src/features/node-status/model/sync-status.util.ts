@@ -7,7 +7,7 @@ import {
   SYNC_RATE_MIN_SAMPLES,
   SYNC_RATE_WINDOW_SAMPLES,
   SYNC_STABLE_POLLS,
-} from "../config/mining.constants";
+} from "../config/node-status.constants";
 import type { SyncingDto } from "@/shared/api";
 import type {
   BlockSample,

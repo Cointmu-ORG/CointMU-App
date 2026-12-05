@@ -26,7 +26,7 @@ function usePeerHintKey(): string | null {
     };
   }, []);
 
-  return hint ? `mining:peerHint.${hint}` : null;
+  return hint ? `node:peerHint.${hint}` : null;
 }
 
 export { usePeerHintKey };

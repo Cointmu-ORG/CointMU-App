@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SYNC_STABLE_POLLS } from "../config/mining.constants";
+import { SYNC_STABLE_POLLS } from "../config/node-status.constants";
 import {
   INITIAL_SYNC_TRACKER,
   deriveSyncStatus,

@@ -1,0 +1,47 @@
+{
+  "sync": {
+    "syncingNetwork": "Menyinkronkan dari jaringan...",
+    "syncingBlocks": "Menyinkronkan blok {{current}} / {{highest}} ({{percent}}%)",
+    "syncEta": "Sisa ~{{time}}",
+    "noPeers": "Tidak ada peer yang terhubung. Periksa jaringan atau VPN Anda."
+  },
+  "peerHint": {
+    "BOOTNODE_UNREACHABLE": "Bootnode tidak terjangkau — pastikan terhubung ke jaringan kampus atau VPN.",
+    "BOOTNODE_REACHABLE_NO_PEERS": "Bootnode terjangkau, tetapi belum ada peer yang terhubung. Network ID atau enode bootnode node mungkin tidak cocok dengan jaringan, atau UDP discovery diblokir. Jika terus terjadi, laporkan issue beserta log."
+  },
+  "recovery": {
+    "stage": {
+      "retrying": "Terdeteksi error database node. Menjalankan ulang node (percobaan {{attempt}} dari {{maxAttempts}})...",
+      "verifying": "Memeriksa kesehatan node...",
+      "quarantined": "Data chain yang rusak dipindahkan sebagai cadangan ({{backupName}}).",
+      "resyncing": "Membangun ulang data chain dan sinkronisasi ulang dari jaringan...",
+      "recovered": "Node sudah pulih.",
+      "blocked": "Node tidak dapat dijalankan.",
+      "failed": "Pemulihan otomatis dihentikan. Node memerlukan perhatian Anda."
+    },
+    "hint": {
+      "ACCESS_DENIED": "Windows menolak akses node ke pipe IPC atau file datanya, biasanya karena geth.exe dari sesi sebelumnya masih berjalan. Tutup proses geth.exe lewat Task Manager (tab Details) atau restart komputer, lalu klik Coba lagi.",
+      "PORT_RESERVED": "Windows mereservasi port {{port}} yang dibutuhkan node (Hyper-V dan WSL mereservasi rentang port sekaligus). Ganti Port dengar di Pengaturan → Jaringan, atau restart CointMU agar memilih port lain, lalu klik Coba lagi.",
+      "PORT_IN_USE": "Port jaringan node sedang dipakai program lain. Tutup program tersebut atau ubah Port dengar di Pengaturan → Jaringan, lalu coba lagi.",
+      "DB_LOCKED": "Database node sedang dipakai proses lain, misalnya instance CointMU atau geth lain. Tutup proses tersebut, lalu coba lagi.",
+      "failed": "Keystore dompet Anda tidak disentuh. Coba lagi atau mulai ulang aplikasi; jika tetap gagal, laporkan masalah beserta log-nya."
+    },
+    "cause": "Error node terakhir ({{kind}}):",
+    "kind": {
+      "UNKNOWN_FATAL": "error tidak dikenal",
+      "DB_CORRUPT": "database chain rusak"
+    },
+    "retry": "Coba lagi",
+    "retrying": "Mencoba lagi..."
+  },
+  "syncStall": {
+    "recovering": "Sinkronisasi macet, mencoba memulihkan…",
+    "title": "Sinkronisasi macet",
+    "step": {
+      "reregister-peers": "Mendaftarkan ulang peer jaringan.",
+      "restart-node": "Memulai ulang node.",
+      "needs-resync": "Pemulihan otomatis tidak berhasil. Sinkron ulang dari awal mengunduh ulang chain; wallet dan pengaturan tetap ada."
+    },
+    "resync": "Sinkron ulang dari awal"
+  }
+}

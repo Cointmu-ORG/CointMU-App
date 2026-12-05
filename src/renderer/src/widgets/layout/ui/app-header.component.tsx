@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { NodeRecoveryBanner } from "@/features/mining";
+import { NodeRecoveryBanner } from "@/features/node-status";
 import { SyncStallBanner } from "@/features/chain-maintenance";
 import { CustomTitleBar } from "./custom-title-bar.component";
 

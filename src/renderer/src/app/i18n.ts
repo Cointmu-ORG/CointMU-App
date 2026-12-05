@@ -8,6 +8,7 @@ const namespaces = [
   "settings",
   "dashboard",
   "mining",
+  "node",
   "staking",
   "explorer",
   "auth",
