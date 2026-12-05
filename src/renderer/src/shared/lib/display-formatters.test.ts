@@ -66,26 +66,49 @@ describe("formatCmu", () => {
   it.each([
     [1024n * CMU + 18n * 10n ** 16n, "1,024.18"],
     [0n, "0.00"],
-    [5n * 10n ** 15n, "0.01"],
-    [4n * 10n ** 15n, "0.00"],
+    [10n ** 16n, "0.01"],
     [-19n * 10n ** 16n, "-0.19"],
-    [1n, "0.00"],
   ])("formats %s wei as %s", (wei, text) => {
     expect(formatCmu(wei)).toBe(text);
   });
 
-  it("drops a minus sign that rounds to zero", () => {
-    expect(formatCmu(-1n)).toBe("0.00");
+  it.each([
+    [-894n * 10n ** 12n, "-0.000894"],
+    [894_420n * 10n ** 9n, "0.000894"],
+    [5n * 10n ** 15n, "0.005"],
+    [4n * 10n ** 15n, "0.004"],
+    [123_456n * 10n ** 9n, "0.000123"],
+    [9_999_999n * 10n ** 9n, "0.01"],
+  ])("keeps small amount %s wei visible as %s", (wei, text) => {
+    expect(formatCmu(wei)).toBe(text);
+  });
+
+  it("shows amounts under 0.000001 CMU as a bound, never 0.00", () => {
+    expect(formatCmu(1n)).toBe("< 0.000001");
+    expect(formatCmu(-1n)).toBe("> -0.000001");
+    expect(formatCmu(499_999_999_999n)).toBe("< 0.000001");
+  });
+
+  it("rounds to exactly the decimals asked for", () => {
+    expect(formatCmu(5n * 10n ** 15n, 2)).toBe("0.01");
+    expect(formatCmu(4n * 10n ** 15n, 2)).toBe("0.00");
+    expect(formatCmu(-1n, 2)).toBe("0.00");
+    expect(formatCmu(1500n * CMU, 0)).toBe("1,500");
   });
 
   it("marks gains with a plus", () => {
     expect(formatSignedCmu(42n * 10n ** 16n)).toBe("+0.42");
     expect(formatSignedCmu(0n)).toBe("0.00");
     expect(formatSignedCmu(15_000n * 10n ** 9n, 6)).toBe("+0.000015");
+    expect(formatSignedCmu(3n * 10n ** 15n)).toBe("+0.003");
+    expect(formatSignedCmu(-894n * 10n ** 12n)).toBe("-0.000894");
+    expect(formatSignedCmu(1n)).toBe("< +0.000001");
   });
 
   it("formats gwei from the beacon API", () => {
     expect(formatGweiAsCmu(32_000_002_784n)).toBe("32.00");
+    expect(formatGweiAsCmu(894_420n)).toBe("0.000894");
+    expect(formatGweiAsCmu(-894_420n)).toBe("-0.000894");
   });
 });
 
