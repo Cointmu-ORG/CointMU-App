@@ -8,7 +8,7 @@ import {
   formatGweiAsCmu,
   formatSignedCmu,
   parseCmu,
-} from "./formatters.util";
+} from "./formatters";
 
 // 2026-11-05 13:05:09 UTC.
 const AFTERNOON_MS = Date.UTC(2026, 10, 5, 13, 5, 9);
