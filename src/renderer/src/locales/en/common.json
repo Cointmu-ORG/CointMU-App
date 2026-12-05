@@ -7,6 +7,7 @@
     "workspace": "Workspace",
     "dashboard": "Dashboard",
     "mining": "Mining",
+    "staking": "Staking",
     "wallet": "Wallet",
     "explorer": "Explorer",
     "system": "System",
@@ -131,5 +132,6 @@
     "title": "The node is repairing its data and is waiting until it can stop safely…",
     "body": "Don't force-close the app: stopping the node now would rewind the chain.",
     "elapsed": "Waiting {{elapsed}} (max {{max}})"
-  }
+  },
+  "toBeAnnounced": "To be announced"
 }

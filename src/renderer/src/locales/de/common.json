@@ -7,6 +7,7 @@
     "workspace": "Arbeitsbereich",
     "dashboard": "Dashboard",
     "mining": "Mining",
+    "staking": "Staking",
     "wallet": "Wallet",
     "explorer": "Explorer",
     "system": "System",
@@ -131,5 +132,6 @@
     "title": "Der Node repariert seine Daten und wartet, bis er sicher beendet werden kann…",
     "body": "Beende die App nicht gewaltsam: Ein Abbruch jetzt würde die Chain zurücksetzen.",
     "elapsed": "Wartet {{elapsed}} (max. {{max}})"
-  }
+  },
+  "toBeAnnounced": "Wird bekannt gegeben"
 }

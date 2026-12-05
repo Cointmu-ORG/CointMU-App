@@ -7,6 +7,7 @@
     "workspace": "工作区",
     "dashboard": "仪表盘",
     "mining": "挖矿",
+    "staking": "质押",
     "wallet": "钱包",
     "explorer": "浏览器",
     "system": "系统",
@@ -129,5 +130,6 @@
     "title": "节点正在修复数据，正在等待可以安全停止…",
     "body": "请勿强制关闭应用：现在停止节点会导致链回滚。",
     "elapsed": "已等待 {{elapsed}}（最长 {{max}}）"
-  }
+  },
+  "toBeAnnounced": "待公布"
 }

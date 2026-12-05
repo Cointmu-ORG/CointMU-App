@@ -1,0 +1,128 @@
+import type { BeaconChainSpec, BeaconValidator } from "@bridge/beacon";
+
+/** What the staking view shows for a validator's lifecycle. */
+export const ValidatorState = {
+  PENDING: "pending",
+  ACTIVE: "active",
+  EXITING: "exiting",
+  SLASHED: "slashed",
+  /** Forced out after its effective balance fell to the ejection balance. */
+  EJECTED: "ejected",
+  /** Left on its own (voluntary exit) or fully withdrawn. */
+  EXITED: "exited",
+} as const;
+export type ValidatorState =
+  (typeof ValidatorState)[keyof typeof ValidatorState];
+
+/** Withdrawal credential type, from the first byte of the credentials. */
+export const CredentialType = {
+  BLS: "0x00",
+  EXECUTION: "0x01",
+  COMPOUNDING: "0x02",
+  UNKNOWN: "unknown",
+} as const;
+export type CredentialType =
+  (typeof CredentialType)[keyof typeof CredentialType];
+
+/** Liveness in the last completed epoch; UNKNOWN while not active. */
+export const Liveness = {
+  ONLINE: "online",
+  OFFLINE: "offline",
+  UNKNOWN: "unknown",
+} as const;
+export type Liveness = (typeof Liveness)[keyof typeof Liveness];
+
+export interface ValidatorView {
+  readonly index: string;
+  readonly pubkey: string;
+  readonly state: ValidatorState;
+  readonly credentialType: CredentialType;
+  readonly balanceGwei: bigint;
+  readonly effectiveBalanceGwei: bigint;
+  readonly liveness: Liveness;
+  /** Balance at or under the warning line above the ejection balance. */
+  readonly isLowBalance: boolean;
+}
+
+/** Gwei above the ejection balance where the low-balance warning starts (8 CMU). */
+export const LOW_BALANCE_MARGIN_GWEI = 8_000_000_000n;
+const CREDENTIAL_PREFIX_LENGTH = 4;
+
+const PENDING = new Set(["pending_initialized", "pending_queued"]);
+const EXITED = new Set([
+  "exited_unslashed",
+  "withdrawal_possible",
+  "withdrawal_done",
+]);
+
+/**
+ * Maps a beacon API validator status (Lighthouse/standard names) to the view
+ * state. Slashing wins over every other status. An exited validator whose
+ * effective balance is at or under the ejection balance (and above zero) was
+ * ejected; any other exit reads as exited.
+ */
+export function validatorStateOf(
+  validator: BeaconValidator,
+  ejectionBalanceGwei: bigint,
+): ValidatorState {
+  const { status } = validator;
+  if (validator.validator.slashed || status.endsWith("_slashed")) {
+    return ValidatorState.SLASHED;
+  }
+  if (PENDING.has(status)) return ValidatorState.PENDING;
+  if (status === "active_ongoing") return ValidatorState.ACTIVE;
+  if (status === "active_exiting") return ValidatorState.EXITING;
+  if (EXITED.has(status)) {
+    const effective = BigInt(validator.validator.effective_balance);
+    const isEjected = effective > 0n && effective <= ejectionBalanceGwei;
+    return isEjected ? ValidatorState.EJECTED : ValidatorState.EXITED;
+  }
+  return ValidatorState.PENDING;
+}
+
+/** @returns The credential type from the 0x-prefixed credentials. */
+export function credentialTypeOf(credentials: string): CredentialType {
+  const prefix = credentials.slice(0, CREDENTIAL_PREFIX_LENGTH).toLowerCase();
+  const known: readonly string[] = [
+    CredentialType.BLS,
+    CredentialType.EXECUTION,
+    CredentialType.COMPOUNDING,
+  ];
+  return known.includes(prefix)
+    ? (prefix as CredentialType)
+    : CredentialType.UNKNOWN;
+}
+
+/**
+ * @param validator - The beacon validator record.
+ * @param isLive - Its liveness in the last completed epoch, if known.
+ * @param spec - Chain constants, for the ejection balance.
+ * @returns What the staking view shows for it.
+ */
+export function toValidatorView(
+  validator: BeaconValidator,
+  isLive: boolean | undefined,
+  spec: Pick<BeaconChainSpec, "ejectionBalanceGwei">,
+): ValidatorView {
+  const ejection = BigInt(spec.ejectionBalanceGwei);
+  const state = validatorStateOf(validator, ejection);
+  const balanceGwei = BigInt(validator.balance);
+  const isActive =
+    state === ValidatorState.ACTIVE || state === ValidatorState.EXITING;
+  let liveness: Liveness = Liveness.UNKNOWN;
+  if (isActive && isLive !== undefined) {
+    liveness = isLive ? Liveness.ONLINE : Liveness.OFFLINE;
+  }
+  return {
+    index: validator.index,
+    pubkey: validator.validator.pubkey,
+    state,
+    credentialType: credentialTypeOf(
+      validator.validator.withdrawal_credentials,
+    ),
+    balanceGwei,
+    effectiveBalanceGwei: BigInt(validator.validator.effective_balance),
+    liveness,
+    isLowBalance: isActive && balanceGwei <= ejection + LOW_BALANCE_MARGIN_GWEI,
+  };
+}

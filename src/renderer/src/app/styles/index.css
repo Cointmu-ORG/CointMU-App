@@ -25,6 +25,7 @@
      (sidebar-colors.test.ts). */
   --color-nav-dashboard: #7c3aed; /* violet-600 */
   --color-nav-mining: #b45309; /* amber-700 */
+  --color-nav-staking: #0f766e; /* teal-700 */
   --color-nav-wallet: #047857; /* emerald-700 */
   --color-nav-explorer: #0284c7; /* sky-600 */
   --color-nav-settings: #db2777; /* pink-600 */
@@ -68,6 +69,7 @@
   .dark {
     --color-nav-dashboard: #a78bfa; /* violet-400 */
     --color-nav-mining: #fbbf24; /* amber-400 */
+    --color-nav-staking: #2dd4bf; /* teal-400 */
     --color-nav-wallet: #34d399; /* emerald-400 */
     --color-nav-explorer: #38bdf8; /* sky-400 */
     --color-nav-settings: #f472b6; /* pink-400 */

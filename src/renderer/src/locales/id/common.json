@@ -7,6 +7,7 @@
     "workspace": "Ruang Kerja",
     "dashboard": "Dasbor",
     "mining": "Penambangan",
+    "staking": "Staking",
     "wallet": "Dompet",
     "explorer": "Penjelajah",
     "system": "Sistem",
@@ -129,5 +130,6 @@
     "title": "Node sedang memperbaiki data, menunggu agar bisa berhenti dengan aman…",
     "body": "Jangan tutup paksa aplikasi: menghentikan node sekarang akan memundurkan rantai.",
     "elapsed": "Menunggu {{elapsed}} (maks. {{max}})"
-  }
+  },
+  "toBeAnnounced": "Akan diumumkan"
 }
