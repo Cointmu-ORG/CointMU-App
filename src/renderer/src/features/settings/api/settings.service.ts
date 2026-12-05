@@ -62,7 +62,6 @@ async function resetAllSettings(): Promise<void> {
     setSetting("notifications", {
       global: true,
       transactions: true,
-      mining: true,
       security: true,
       desktopOs: true,
       sound: false,

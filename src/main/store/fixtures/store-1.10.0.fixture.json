@@ -1,0 +1,128 @@
+{
+  "mnemonic": null,
+  "activeWalletAddress": "0x2CF2762952207957FCEe044083685656C4072E2f",
+  "accounts": [
+    {
+      "index": 0,
+      "address": "0x2CF2762952207957FCEe044083685656C4072E2f",
+      "label": "Main wallet"
+    },
+    {
+      "index": 1,
+      "address": "0x9d3F0000000000000000000000000000000000A1",
+      "label": "Savings"
+    }
+  ],
+  "general": {
+    "launchAtLogin": true,
+    "openInBackground": false,
+    "pushNotifications": true,
+    "notificationSound": false,
+    "currency": "cmu",
+    "closeAction": "quit",
+    "confirmQuitWhileBusy": true
+  },
+  "appearance": {
+    "theme": "light",
+    "accentColor": "#3b82f6",
+    "density": "comfortable",
+    "animatedTransitions": true,
+    "zoomPercent": 100
+  },
+  "network": {
+    "listenPort": 30491,
+    "bootnodes": [
+      "enode://1434e5d64475959142dc811db798919076f14c8ab462b7898db72c71bd882557f1c8ddd07fa4a13ae741e7bd9fb9d2c1300c905d6688e14a093379d7e49aa486@127.0.0.1:30399"
+    ]
+  },
+  "mining": {
+    "isMiningEnabled": true,
+    "cpuThreads": 6,
+    "intensity": "turbo",
+    "pauseOnBattery": true,
+    "miningMode": "Solo",
+    "poolAddress": "0x2CF2762952207957FCEe044083685656C4072E2f",
+    "idleOnly": true,
+    "autoStartAtLaunch": true,
+    "lowPriority": true,
+    "externalMiner": true,
+    "schedule": {
+      "enabled": true,
+      "start": "23:00",
+      "end": "06:30"
+    },
+    "idleThresholdMinutes": 5
+  },
+  "security": {
+    "requireBiometrics": false,
+    "autoLockMinutes": 30,
+    "confirmPasswordOnSend": true,
+    "clipboardClearSeconds": 30
+  },
+  "advanced": {
+    "httpRpc": true,
+    "wsRpc": false,
+    "corsOrigins": "https://*.cointmu.net",
+    "logLevel": "info"
+  },
+  "notifications": {
+    "global": true,
+    "transactions": true,
+    "mining": false,
+    "security": true,
+    "desktopOs": true,
+    "sound": false
+  },
+  "notificationHistory": [
+    {
+      "id": "n-1",
+      "type": "mining",
+      "title": "Block found",
+      "message": "#48211",
+      "timestamp": 1764590000000,
+      "isRead": false
+    },
+    {
+      "id": "n-2",
+      "type": "transaction",
+      "title": "Received 1.50 CMU",
+      "message": "From 0x1234...abcd",
+      "timestamp": 1764591000000,
+      "isRead": true,
+      "metaData": {
+        "hash": "0xabc"
+      }
+    },
+    {
+      "id": "n-3",
+      "type": "mining",
+      "title": "Mining paused",
+      "message": "On battery",
+      "timestamp": 1764592000000,
+      "isRead": true
+    }
+  ],
+  "announcements": {
+    "dismissed": ["pos-countdown"],
+    "posSwitch": {
+      "issuedAtMs": 1764500000000,
+      "schedule": null
+    }
+  },
+  "telemetry": {
+    "enabled": false,
+    "noticeAcknowledged": true
+  },
+  "geth": {
+    "ipcInstallId": "78bfb903-25ef-4a3c-aac2-71c89a721031"
+  },
+  "encryptedPayload": "<redacted: scrypt keystore of a throwaway test key>",
+  "updates": {
+    "autoCheck": true,
+    "installMode": "on-quit"
+  },
+  "addressNames": {
+    "0x1234567890abcdef1234567890abcdef12345678": "Exchange"
+  },
+  "chainDataRoot": ""
+}

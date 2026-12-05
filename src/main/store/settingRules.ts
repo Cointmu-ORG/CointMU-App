@@ -20,19 +20,6 @@ interface SettingRule {
 
 const isBoolean = (value: unknown): boolean => typeof value === "boolean";
 
-const TIME_OF_DAY_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** "HH:MM", 24-hour local time. */
-const isTimeOfDay = (value: unknown): boolean =>
-  typeof value === "string" && TIME_OF_DAY_PATTERN.test(value);
-
-const isIntegerIn =
-  (min: number, max: number) =>
-  (value: unknown): boolean =>
-    Number.isInteger(value) &&
-    (value as number) >= min &&
-    (value as number) <= max;
-
 const isOneOf =
   (codes: readonly unknown[]) =>
   (value: unknown): boolean =>
@@ -56,18 +43,9 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     fallback: UpdateInstallMode.ON_QUIT,
     isValid: isOneOf(Object.values(UpdateInstallMode)),
   },
-  "mining.idleOnly": { fallback: false, isValid: isBoolean },
-  // Replaces mining.startAtLaunch, which settingsMigration drops.
-  "mining.autoStartAtLaunch": { fallback: false, isValid: isBoolean },
+  // Runs geth at low OS priority. Keeps its 1.x key until the node decision;
+  // every other mining key is retired (settingsMigration).
   "mining.lowPriority": { fallback: false, isValid: isBoolean },
-  "mining.externalMiner": { fallback: false, isValid: isBoolean },
-  "mining.schedule.enabled": { fallback: false, isValid: isBoolean },
-  "mining.schedule.start": { fallback: "22:00", isValid: isTimeOfDay },
-  "mining.schedule.end": { fallback: "07:00", isValid: isTimeOfDay },
-  "mining.idleThresholdMinutes": {
-    fallback: 2,
-    isValid: isIntegerIn(1, 60),
-  },
   "security.confirmPasswordOnSend": { fallback: true, isValid: isBoolean },
   "security.clipboardClearSeconds": {
     fallback: 30,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findInvalidSetting } from "./settingRules";
+import { SETTING_RULES, findInvalidSetting } from "./settingRules";
 import { applySettingRules, migrateAutoLock } from "./settingsMigration";
 
 describe("findInvalidSetting", () => {
@@ -80,24 +80,15 @@ describe("applySettingRules", () => {
   });
 });
 
-describe("mining condition rules", () => {
-  it.each([
-    ["mining.schedule.start", "22:00", null],
-    ["mining.schedule.end", "07:30", null],
-    ["mining.schedule.end", "24:00", "mining.schedule.end"],
-    ["mining.schedule.start", "7:00", "mining.schedule.start"],
-    ["mining.idleThresholdMinutes", 2, null],
-    ["mining.idleThresholdMinutes", 0, "mining.idleThresholdMinutes"],
-    ["mining.idleThresholdMinutes", 2.5, "mining.idleThresholdMinutes"],
-    ["mining.externalMiner", true, null],
-    ["mining.externalMiner", "true", "mining.externalMiner"],
-  ])("%s = %j → %j", (key, value, invalid) => {
-    expect(findInvalidSetting(key, value)).toBe(invalid);
-  });
+describe("mining settings in 2.0", () => {
+  it("rules only mining.lowPriority, the node priority switch", () => {
+    const ruled = Object.keys(SETTING_RULES).filter((key) =>
+      key.startsWith("mining."),
+    );
 
-  it("checks the schedule inside a mining section write", () => {
-    expect(findInvalidSetting("mining", { schedule: { start: "25:00" } })).toBe(
-      "mining.schedule.start",
+    expect(ruled).toEqual(["mining.lowPriority"]);
+    expect(findInvalidSetting("mining.lowPriority", "yes")).toBe(
+      "mining.lowPriority",
     );
   });
 });

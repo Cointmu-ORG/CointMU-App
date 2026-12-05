@@ -4,15 +4,6 @@
  * English label itself was stored, which `toSettingCode` converts.
  */
 
-export const MiningIntensity = {
-  ECO: "eco",
-  BALANCED: "balanced",
-  TURBO: "turbo",
-} as const;
-
-export type MiningIntensity =
-  (typeof MiningIntensity)[keyof typeof MiningIntensity];
-
 export const SyncMode = {
   SNAP: "snap",
   FULL: "full",

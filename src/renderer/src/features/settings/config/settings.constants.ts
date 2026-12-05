@@ -30,8 +30,8 @@ export const COLORS = [
   { id: "#ef4444", color: "bg-red-500", name: "red" },
 ];
 
-// geth stays at info or above: the app reads its INFO lines (mining log, DAG
-// progress, recovery), so Warning and Error are not offered.
+// geth stays at info or above: the app reads its INFO lines (readiness,
+// recovery), so Warning and Error are not offered.
 export type NodeLogLevel = typeof LogLevel.INFO | typeof LogLevel.DEBUG;
 export const LOG_LEVELS: NodeLogLevel[] = [LogLevel.INFO, LogLevel.DEBUG];
 

@@ -43,7 +43,6 @@ export interface SettingsStore {
   };
   notifications: {
     transactionAlerts: boolean;
-    miningAlerts: boolean;
     securityAlerts: boolean;
     appUpdates: boolean;
   };
