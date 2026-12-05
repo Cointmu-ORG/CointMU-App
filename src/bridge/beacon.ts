@@ -14,6 +14,8 @@ export interface BeaconValidator {
     readonly slashed: boolean;
     readonly activation_epoch: string;
     readonly exit_epoch: string;
+    /** 0x00 BLS, 0x01 execution address, 0x02 compounding (EIP-7251). */
+    readonly withdrawal_credentials: string;
   };
 }
 
@@ -69,6 +71,26 @@ export interface BeaconProposerDuty {
   readonly slot: string;
 }
 
+/** Chain constants from /eth/v1/config/spec that the staking view needs. */
+export interface BeaconChainSpec {
+  readonly slotDurationMs: number;
+  readonly slotsPerEpoch: number;
+  /** A validator whose effective balance falls to this is ejected, in gwei. */
+  readonly ejectionBalanceGwei: string;
+}
+
+/** Head slot, finality and node sync state, read together. */
+export interface BeaconChainHead {
+  readonly headSlot: number;
+  readonly finalizedEpoch: number;
+  readonly justifiedEpoch: number;
+  readonly isSyncing: boolean;
+  readonly isOptimistic: boolean;
+  /** The beacon node lost its execution client. */
+  readonly isElOffline: boolean;
+  readonly syncDistance: number;
+}
+
 /**
  * `window.api.beacon`: read-only beacon queries through main, devnet mode
  * only (elsewhere every call rejects). A state or block id is head, genesis,
@@ -79,6 +101,8 @@ export interface BeaconProposerDuty {
 export interface BeaconApi {
   /** Slot length from the chain spec (SLOT_DURATION_MS or SECONDS_PER_SLOT). */
   readonly slotDurationMs: () => Promise<number>;
+  readonly chainSpec: () => Promise<BeaconChainSpec>;
+  readonly chainHead: () => Promise<BeaconChainHead>;
   readonly validators: (
     stateId: string,
     ids: readonly string[],
