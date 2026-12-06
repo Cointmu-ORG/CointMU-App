@@ -1,45 +1,42 @@
 # CointMU App 2.0: node architecture
 
-Status: **draft for maintainer review**. No code is written until the maintainers approve this
-document and answer the open decisions in [section 8](#8-open-decisions-for-the-maintainers).
+Status: **maintainer decisions N1–N20 recorded on 2026-12-06** ([section 9](#9-decisions)). Docs
+only. Implementation starts with Phase 1 ([section 8](#8-implementation-phases)) once the
+maintainers approve this revision and answer the follow-up questions O1–O5.
 
-Branch: `docs/node-architecture-2.0`, PR into `MainPoS`. The version stays at 1.10.0.
+Branch: `docs/node-architecture-2.0`, PR #186 into `MainPoS`. The version stays at 1.10.0.
 
-## 0. Decisions already made, and how to read this document
+## 0. The model, and how to read this document
 
-The maintainers decided:
+CointMU follows Ethereum's model (N1):
 
-- **Hybrid node.** Light mode is the default: the app talks to the JSON-RPC and beacon APIs of the
-  6 CointMU servers and syncs nothing. Full node mode is optional: geth, a Lighthouse beacon node
-  and a Lighthouse validator client are bundled in the app. Solo validators need full node mode.
-- **Solo validator ships in 2.0** (not 2.1), together with delegation.
+- **The 6 CointMU servers are validators and gateways.** They run the pool validators that
+  delegation stakes with, on Lighthouse, and they serve JSON-RPC, the beacon API and checkpoint
+  state to light-mode users. They are not a central dependency: a full-mode user gets chain data
+  from the P2P network, not from the servers.
+- **Users choose.** Only delegate: light mode is enough. Become a solo validator: full mode. Every
+  PC (Windows x64, Linux x64, macOS arm64) can run a full node and a solo validator.
+- **Client diversity.** The app runs **geth + Nimbus**; the servers run geth + Lighthouse. A bug
+  in one consensus client then cannot take every CointMU validator down at once.
 
 Conventions:
 
-- `[Sn]` cites a source listed in [section 9](#9-sources). Every version, binary and client
-  feature claim has one.
-- **UNVERIFIED** marks a claim that no source here proves yet, together with how to check it.
-- **Recommendation** marks a choice this document proposes. **Nx** points to the open decision
-  that settles it.
-- Names of code refer to `MainPoS` at `2b4ebd6` (the merge of #185).
-- This repository is public, so the document names no internal host or address. "The devnet
-  host" is the one the README's devnet section points at.
+- `[Sn]` cites a source in [section 10](#10-sources). Every version, binary and client feature
+  claim has one.
+- **UNVERIFIED** marks a claim no source here proves yet, with how it gets checked.
+- `Nx` is a maintainer decision ([section 9](#9-decisions)); `Ox` is a follow-up question that the
+  Nimbus switch or N20 raised ([9.2](#92-follow-up-questions)).
+- Code names refer to `MainPoS` at `2b4ebd6` (the merge of #185).
+- This repository is public: the document names no internal host or address. "The devnet host" is
+  the one the README's devnet section points at.
 
-### Findings that change the plan
+### Why Nimbus (history of N1)
 
-Two platform gaps came out of checking the official downloads. They are the most important input
-for the maintainers:
-
-1. **Lighthouse ships no Windows binary since v8.0.1.** The v8.0.0 release notes say: "This will
-   be the last Lighthouse release supporting Windows" [S5]. The v8.3.3 book says Lighthouse "does
-   not officially support Windows platform" [S6], Windows CI jobs were removed (#8362, in the
-   v8.1.0 notes [S8]), and a Windows crash issue is still open (#6467 [S8]). Building it in our CI
-   is possible in principle, but we would run a validator on a build that upstream no longer
-   tests. See [2.1](#21-bundle-versions-and-platform-matrix) and **N1**.
-2. **geth publishes no macOS build after 1.15.6.** The official download store has
-   `geth-darwin-arm64` up to 1.15.6 only [S3], and the downloads page says "Mac users should get
-   their builds from Homebrew or compile themselves" [S2]. The fix is the #167 pattern: build the
-   tagged release in CI and pin its sha256. See **N2**.
+The first draft bundled Lighthouse. Checking the official downloads showed that Lighthouse ships no
+Windows binary since v8.0.1 (v8.3.3 has none [S4]): the v8.0.0 notes call it "the last Lighthouse release supporting
+Windows" [S5], Windows CI was removed (#8362 [S6]) and a Windows crash issue is open (#6467 [S6]).
+Nimbus v26.11.2 publishes official binaries for Linux x64, Windows x64 and macOS arm64 [S18], so
+the maintainers chose Nimbus for the app and kept Lighthouse on the servers.
 
 ## 1. Network profiles and light mode
 
@@ -47,48 +44,54 @@ for the maintainers:
 
 Today `src/main/devnet/` holds a dev-only mode (#180): `resolveDevnetConfig` reads
 `MAIN_VITE_DEVNET*`, a packaged app ignores it, `checkDevnetChain` refuses any chain but 19129,
-and `nodeHttpUrl` routes RPC to the devnet. 2.0 generalizes this into **network profiles**.
+and `nodeHttpUrl` routes RPC to the devnet. 2.0 generalizes this into **network profiles**: a
+constant per network, compiled into the app, in a new `src/main/network/` folder (the devnet
+config and chain check move there; the beacon client moves to `src/main/beacon/`).
 
-A profile is a constant, compiled into the app, in a new `src/main/network/` folder (the devnet
-folder's config and chain check move there; the beacon client moves to `src/main/beacon/`):
+| Field                                                          | mainnet                                                                                        | devnet                                                    |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `id`                                                           | `mainnet`                                                                                      | `devnet`                                                  |
+| `chainId`                                                      | 1912                                                                                           | 19129                                                     |
+| `endpoints[]`                                                  | the 6 servers, `internal` kind only for now (N4)                                               | 1 entry, the devnet host's RPC and read-only beacon proxy |
+| `chainConfig` (`sha256` per file)                              | CointMU-Node's `config.yaml`, `genesis.ssz`, boot ENRs, EL genesis and bootnodes, pinned (N12) | the devnet's, pinned the same way                         |
+| `genesisValidatorsRoot`, `beaconGenesisTime`, `slotDurationMs` | from `chainConfig` (N12)                                                                       | from the devnet genesis                                   |
+| `depositContract` (`address`, `block`)                         | from `chainConfig` (N12)                                                                       | from the devnet genesis                                   |
+| `stakingPoolRegistry`                                          | `null` until deployed                                                                          | the devnet fixture, or `null`                             |
+| `userDataSuffix`                                               | none                                                                                           | `-devnet` (keeps `DEVNET_USER_DATA_SUFFIX`)               |
 
-| Field                                  | mainnet                                                                             | devnet                                                    |
-| -------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `id`                                   | `mainnet`                                                                           | `devnet`                                                  |
-| `chainId`                              | 1912                                                                                | 19129                                                     |
-| `endpoints[]` (`rpcUrl`, `beaconUrl`)  | 6 entries, **placeholders** until the servers exist                                 | 1 entry, the devnet host's RPC and read-only beacon proxy |
-| `tlsPins[]` per endpoint               | SPKI pins, like `TELEMETRY_PINS` (**N4**)                                           | none (plain HTTP on the LAN)                              |
-| `genesisValidatorsRoot`                | from the 1912 PoS genesis (**N12**)                                                 | from the devnet genesis                                   |
-| `depositContract` (`address`, `block`) | from the 1912 PoS genesis (**N12**)                                                 | from the devnet genesis                                   |
-| `consensusConfigDir`                   | bundled `config.yaml`, `genesis.ssz`, boot ENRs for Lighthouse `--testnet-dir` [S9] | same, for the devnet                                      |
-| `executionBootnodes[]`                 | enodes of the servers                                                               | none (isolated devnet)                                    |
-| `stakingPoolRegistry`                  | `null` until deployed                                                               | the devnet fixture, or `null`                             |
-| `userDataSuffix`                       | none                                                                                | `-devnet` (keeps `DEVNET_USER_DATA_SUFFIX`)               |
+An endpoint has a `kind` (N4):
+
+| Kind       | Address                               | TLS                                                                                 | Status                                                           |
+| ---------- | ------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `internal` | an internal address (campus/ZeroTier) | self-signed certificate, **SPKI pins required**, as the telemetry server does today | the only kind filled in for 2.0                                  |
+| `public`   | a domain                              | public CA certificate; SPKI pins optional                                           | empty; adding entries later is a profile change in a new release |
+
+The pins are checked the way `diagnostics/telemetryTransport.ts` checks them: a dedicated Electron
+session partition with `setCertificateVerifyProc`, and requests through that session's `fetch`.
+Gateway calls move from Node's global `fetch` (what `callGethHttp` uses today) to that session.
+Going public later adds `public` entries and changes nothing else.
 
 Rules:
 
 - **Packaged builds contain official profiles only**, with no custom URLs, no URL setting and no
-  environment override. A custom RPC URL is the classic phishing vector (a fake node can show
-  fake balances and fake token lists); without the setting there is nothing to talk a user into.
-- Which profiles a packaged build contains is **N3**. Recommendation: public releases contain
-  `mainnet` only; an internal QA build flag adds `devnet`.
-- In an unpackaged run (`npm run dev`), `MAIN_VITE_DEVNET=1` keeps working and may still override
-  the devnet endpoints, as #180 does today. `resolveDevnetConfig`'s rule that `isPackaged` wins
-  stays, with its tests.
+  environment override. A custom RPC URL is the classic phishing vector; without the setting there
+  is nothing to talk a user into.
+- **Public releases contain `mainnet` only; `devnet` only in internal QA builds** (N3), behind a
+  build-time flag that the release workflow never sets.
+- In an unpackaged run, `MAIN_VITE_DEVNET=1` keeps working as #180 does. `resolveDevnetConfig`'s
+  rule that `isPackaged` wins stays, with its tests.
 - Each profile keeps its own userData folder, so wallets, validator keys, slashing databases and
-  caches of different chains never mix. Switching profile restarts the app.
-- Signing always uses the profile's `chainId` (EIP-155 replay protection), never a chain ID that
-  a server reports. A lying server can then refuse or misreport, but it cannot make the user sign
-  for another chain.
+  indexes of different chains never mix. Switching profile restarts the app.
+- Signing always uses the profile's `chainId` (EIP-155), never a chain ID a server reports. A lying
+  server can refuse or misreport, but it cannot make the user sign for another chain.
 
 ### 1.2 Endpoint selection, health check and failover
 
-A new main-process `EndpointSelector` owns "which server do we talk to". `nodeHttpUrl` and the
-beacon client ask it instead of reading a fixed URL. The renderer never sees a URL: every call
-keeps going renderer → IPC → main → server, as `callGethHttp` does now, so the renderer CSP does
-not change.
+A main-process `EndpointSelector` owns "which gateway do we talk to". `nodeHttpUrl` and the beacon
+client ask it instead of reading a fixed URL. The renderer never sees a URL: calls keep going
+renderer → IPC → main → gateway, so the renderer CSP does not change.
 
-Health probe, per endpoint, all with `PROBE_TIMEOUT_MS = 3_000`:
+Health probe per endpoint, each call with `PROBE_TIMEOUT_MS = 3_000` (Beacon API routes [S33]):
 
 | Check            | Call                                  | Healthy when                                                     |
 | ---------------- | ------------------------------------- | ---------------------------------------------------------------- |
@@ -98,20 +101,18 @@ Health probe, per endpoint, all with `PROBE_TIMEOUT_MS = 3_000`:
 | Beacon sync      | `GET /eth/v1/node/syncing`            | `is_syncing` false, `is_optimistic` false                        |
 | Deposit contract | `GET /eth/v1/config/deposit_contract` | chain ID and address equal the profile's                         |
 
-The beacon checks use endpoints the devnet proxy already allows (GET is open there).
+The devnet proxy allows every GET, so all of these work there.
 
 Selection and failover:
 
-1. At start, probe every endpoint in parallel and pick the healthy one with the lowest latency.
-2. Keep it (sticky) until a call fails, times out, or a probe finds it unhealthy. Then move to the
-   next healthy one and re-run the chain check on it **before** the first call goes out. This is
-   the "chain ID check on every connect".
+1. At start, probe every endpoint in parallel; pick the healthy one with the lowest latency.
+2. Keep it until a call fails, times out, or a probe finds it unhealthy. Then move to the next
+   healthy one and run the chain checks on it **before** the first call goes out ("chain ID check
+   on every connect").
 3. A failed endpoint backs off (30 s, doubling, capped at 5 min) before it is probed again.
-4. Re-probe all endpoints every 60 s in the background. Probes are cheap reads.
-5. Execution and beacon calls fail over separately, but both must come from servers that passed
+4. Re-probe every endpoint every 60 s in the background.
+5. Execution and beacon calls fail over separately, but both must come from endpoints that passed
    the chain checks.
-
-Timeouts (named constants, values to confirm in Phase 1):
 
 | Constant               | Value  | Note                                  |
 | ---------------------- | ------ | ------------------------------------- |
@@ -121,609 +122,810 @@ Timeouts (named constants, values to confirm in Phase 1):
 | `BROADCAST_TIMEOUT_MS` | 15 000 | `eth_sendRawTransaction`              |
 | `PROBE_INTERVAL_MS`    | 60 000 |                                       |
 
-### 1.3 Optional cross-check between two servers
+In full mode the local node joins the selector as the preferred source once it is synced
+([2.6](#26-switching-between-light-and-full-while-the-app-runs)).
 
-Setting "Check data with a second server" (default: **N5**). When on:
+### 1.3 Cross-check between two gateways (N5: on)
 
-- Every probe round compares the **finalized** execution block hash
+Always on in light mode, with no setting:
+
+- **Finalized check.** Every probe round compares the finalized execution block hash
   (`eth_getBlockByNumber("finalized")`) and the beacon finalized checkpoint
-  (`/eth/v1/beacon/states/head/finality_checkpoints`) of the selected server with one other
-  healthy server. Finalized data must agree; head data may differ by a block or two, so it is not
-  compared.
-- Before a send, the nonce and balance from a second server are compared with the first.
-- A signed transaction is broadcast to two servers. A raw transaction is idempotent, so this only
-  protects against one server dropping it.
-- A mismatch marks the selected server unhealthy, switches, and shows a warning with both values.
-  It never blocks the user from reading.
+  (`/eth/v1/beacon/states/head/finality_checkpoints`) of the selected gateway with one other
+  healthy gateway. Head data is not compared; it may differ by a block.
+- **Sends.** Before a send, nonce and balance from a second gateway are compared with the first,
+  and the signed transaction is broadcast to two gateways (a raw transaction is idempotent).
+- A mismatch marks the selected gateway unhealthy, switches, and shows a warning with both values.
+  Reading is never blocked.
+- With only one healthy gateway, sends show "Could not double-check with a second server" and the
+  user may still send.
 
-What it does not protect against: all servers lying together. Only full node mode removes that
-trust.
+It does not protect against all gateways lying together. Full mode removes that trust.
 
-### 1.4 When every server is down
+### 1.4 When no gateway answers, and off campus (N4)
 
-- A full-width banner: "Can't reach the CointMU network. Balances below are from {time}."
-- Balances and history stay visible, greyed, with the time they were last read.
-- Send, deposit, stake and every other write are disabled, with the reason on the button.
-- "Retry now" re-runs the probe at once; the background backoff keeps going.
-- If full node mode is available on this platform, the banner offers it.
-- The app never falls back to an unofficial endpoint.
+For now the gateways are reachable only from the campus network or over ZeroTier. The app
+distinguishes two cases without contacting any third-party host:
 
-**N4** asks whether the 6 servers are reachable from the public internet. The announcement feed is
-reachable only inside the campus network today (pinned telemetry session); if the RPC servers are
-the same, light mode does not work off-campus, and this banner becomes the normal state there.
+| Situation                                                                                                         | Banner                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every endpoint fails at the network level (timeout, refused, unreachable, DNS) and none ever answered in this run | "Can't reach the CointMU servers. They are only reachable from the campus network or over ZeroTier for now. Connect to ZeroTier, or switch to full node mode." Buttons: Retry, Full node mode. |
+| Endpoints answered earlier in this run and now fail                                                               | "Lost connection to the CointMU servers. Balances below are from {time}." Button: Retry.                                                                                                       |
+| Endpoints answer but fail the chain checks                                                                        | "The CointMU servers returned data for another network. Nothing was sent." (also reported to telemetry, which is the case to investigate)                                                      |
+
+In all three: balances and history stay visible, greyed, with the time they were read; send,
+deposit, stake and every other write are disabled with the reason on the button; the background
+backoff keeps going; the app never falls back to an unofficial endpoint. The ZeroTier wording is
+dropped from the first banner in the release that adds `public` endpoints.
 
 ### 1.5 What changes from the 1.x node lifecycle
 
-Rows are the **pending node decision** rows of #185 (sections A, B, C, D and E of its body).
+Rows are the **pending node decision** rows of #185 (sections A–E of its body).
 
-| #185 row                                                                                                      | Light mode (default)                                                                                                       | Full node mode                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| D: bundled geth **1.10.26** (`resources/bin/*`, mac build)                                                    | Not started.                                                                                                               | **Replaced** by geth 1.17.11 [S1]. 1.10.26 predates Shanghai and cannot run PoS.                                  |
-| D: Windows supervisor (`native/geth-supervisor`)                                                              | Not started.                                                                                                               | **Kept** for geth. It already runs any child via `run -- <binary> args`; see [2.2](#22-process-lifecycle).        |
-| D: orphan stop (`orphanedGeth.ts`, `orphanReadiness.ts`, stop-wait overlay)                                   | Still runs once at start, to stop a 1.x geth left by an older version.                                                     | **Generalized** to three PID files and command-line matchers.                                                     |
-| D: ports (`ports.ts`: HTTP, authrpc, P2P)                                                                     | No ports opened.                                                                                                           | **Extended** with beacon P2P/QUIC, beacon HTTP and (if **N11**) validator HTTP.                                   |
-| D: startup gate (`nodeStartup.ts`, `STARTUP_DONE`, `IS_STARTING`)                                             | Gate opens after the first endpoint probe.                                                                                 | Steps extended: stop orphans, prepare config and JWT, spawn geth, spawn beacon, then the validator separately.    |
-| D: genesis init (`gethInit.ts`, `genesis.ts`, `resources/genesis.json`, ethash)                               | **Deleted.** Light mode needs no genesis.                                                                                  | **Replaced** by the 1912 PoS genesis and Lighthouse config from the profile (**N12**).                            |
-| D: process, IPC endpoint, watcher, readiness, binary copy, `windowsShutdown.*`, AppImage check                | Not used.                                                                                                                  | **Kept** for geth; the readiness and watcher get beacon and validator variants.                                   |
-| D: recovery (`gethRecovery.ts`, `chaindataQuarantine.ts`, `recoveryPathGuard.ts`, stall watchdog, classifier) | Not used. **The keystore guard in `recoveryPathGuard.ts` stays** (a 1.x geth datadir can hold a `keystore/`).              | **Kept** for geth; new rules for beacon and validator crashes ([2.2](#22-process-lifecycle)).                     |
-| D: chain data move, copy, resync                                                                              | Hidden.                                                                                                                    | **Kept**, covering the beacon datadir too. Never the validator dir: see [3.3](#33-safety-against-slashing).       |
-| D: bootnodes and network settings (max peers, port, sync mode, discovery)                                     | Hidden.                                                                                                                    | **Kept**, with sync mode fixed to snap (the CL drives the sync after the merge).                                  |
-| D: geth telemetry (`gethReporting.ts`)                                                                        | Reports endpoint failures instead (no URLs, which are public anyway).                                                      | **Kept**, plus beacon and validator crash classes. Never a key, a pubkey or a path with a user name.              |
-| A12: quit confirmation                                                                                        | **Deleted** (nothing to protect).                                                                                          | **Replaced**: confirm while syncing, and always while a validator runs ([3.6](#36-keeping-the-validator-online)). |
-| A17: peer watchdog (`geth/recovery/peerWatchdog.ts`)                                                          | Not used.                                                                                                                  | **Kept** for geth; the beacon reports peers itself (`/eth/v1/node/peer_count`).                                   |
-| A18 and C: `mining.lowPriority`                                                                               | Copied to **`node.lowPriority`** in the store migration, before the `mining` section is deleted (#185 C).                  | Applied to geth and the beacon. The validator always runs at normal priority, so duties are not late.             |
-| B3: `features/node-status`                                                                                    | Shows the selected server, its health and the last probe.                                                                  | Shows local geth and beacon sync, peers and the validator state.                                                  |
-| B4: sidebar Staking hidden outside devnet                                                                     | **Shown** once the mainnet profile has real beacon endpoints. Beacon IPC is registered for every profile, not only devnet. | Same.                                                                                                             |
-| B6: dashboard staking tiles                                                                                   | Filled from the server beacon API.                                                                                         | Filled from the local beacon node.                                                                                |
-| B21: explorer supply estimate                                                                                 | Restored from the beacon API (sum of balances) plus the execution supply, or left out (**N13**).                           | Same, from the local node.                                                                                        |
-| D: ethash DAG files                                                                                           | Unchanged: the 1.x cleanup offer stays (#185 decision 3).                                                                  | Same.                                                                                                             |
-| E: README "Build geth 1.10.26 for Apple Silicon"                                                              | **Replaced** by the 1.17.11 build steps ([2.1](#21-bundle-versions-and-platform-matrix)).                                  | Same.                                                                                                             |
-| new: 1.x chain data (`chainDataRoot`)                                                                         | Offered for deletion, like the DAG files: shown only while it exists, never automatic, with a confirmation (**N18**).      | Not reused: the PoS geth needs a fresh datadir.                                                                   |
+| #185 row                                                                                                      | Light mode (default)                                                                                           | Full mode                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| D: bundled geth **1.10.26** (`resources/bin/*`, mac build, `electron-builder.yml` extraResources)             | **Removed from the installer** (N19).                                                                          | geth 1.17.11 [S1], downloaded on first use ([2.2](#22-download-on-first-use-n19)). 1.10.26 predates Shanghai and cannot run PoS.         |
+| D: Windows supervisor (`native/geth-supervisor`)                                                              | Not started.                                                                                                   | **Kept** for geth, extended to Nimbus ([2.3](#23-process-lifecycle)).                                                                    |
+| D: orphan stop (`orphanedGeth.ts`, `orphanReadiness.ts`, stop-wait overlay)                                   | Runs once at start, to stop a 1.x geth left by an older version.                                               | **Generalized** to two PID files and matchers (geth, Nimbus).                                                                            |
+| D: ports (`ports.ts`)                                                                                         | No ports opened.                                                                                               | **Extended**: Nimbus TCP/UDP/QUIC, REST, keymanager.                                                                                     |
+| D: startup gate (`nodeStartup.ts`, `STARTUP_DONE`, `IS_STARTING`)                                             | Gate opens after the first endpoint probe.                                                                     | Steps: stop orphans, prepare config and JWT, spawn geth, spawn Nimbus.                                                                   |
+| D: genesis init (`gethInit.ts`, `genesis.ts`, `resources/genesis.json`, ethash)                               | **Deleted.** Light mode needs no genesis.                                                                      | **Replaced** by the 1912 genesis with the PoS fork settings from CointMU-Node (N12; the chain continues through an in-place merge, N20). |
+| D: process, IPC endpoint, watcher, readiness, `windowsShutdown.*`                                             | Not used.                                                                                                      | **Kept** for geth; Nimbus gets its readiness rule.                                                                                       |
+| D: binary copy (`gethBinaryCopy.ts`) and `scripts/appimage-check/`                                            | Not used.                                                                                                      | **Deleted**: binaries live in the userData cache, not in the AppImage, so nothing needs copying out of it.                               |
+| D: recovery (`gethRecovery.ts`, `chaindataQuarantine.ts`, `recoveryPathGuard.ts`, stall watchdog, classifier) | Not used. **The keystore guard in `recoveryPathGuard.ts` stays** (a 1.x geth datadir can hold a `keystore/`).  | **Kept** for geth; Nimbus crash rules in [2.3](#23-process-lifecycle).                                                                   |
+| D: chain data move, copy, resync                                                                              | Hidden.                                                                                                        | **Kept**, covering the Nimbus database too, never its `validators/` and `secrets/` folders ([3.3](#33-safety-against-slashing)).         |
+| D: bootnodes and network settings                                                                             | Hidden.                                                                                                        | **Kept**; sync mode fixed to snap (the consensus client drives sync after the merge); NAT off by default (N16).                          |
+| D: geth telemetry (`gethReporting.ts`)                                                                        | Reports gateway failures by endpoint id.                                                                       | **Kept**, plus Nimbus crash classes. Never a key, a pubkey or a path with a user name.                                                   |
+| A12: quit confirmation                                                                                        | **Deleted.**                                                                                                   | **Replaced**: confirm while syncing, and always while a validator runs ([3.6](#37-keeping-the-validator-online)).                        |
+| A17: peer watchdog                                                                                            | Not used.                                                                                                      | **Kept** for geth; Nimbus reports peers through `/eth/v1/node/peer_count`.                                                               |
+| A18 and C: `mining.lowPriority`                                                                               | Copied to **`node.lowPriority`** by the store migration before the `mining` section is deleted.                | Applied to geth only. Nimbus also runs the validator duties, so it keeps normal priority.                                                |
+| B3: `features/node-status`                                                                                    | Selected gateway, its health, the last probe.                                                                  | Local geth and Nimbus sync, peers, validator state.                                                                                      |
+| B4: sidebar Staking hidden outside devnet                                                                     | **Shown** once the mainnet profile has gateway endpoints; beacon IPC registered for every profile.             | Same.                                                                                                                                    |
+| B6: dashboard staking tiles                                                                                   | From the gateway beacon API.                                                                                   | From the local Nimbus REST API.                                                                                                          |
+| B21: explorer supply estimate                                                                                 | **None** (N13).                                                                                                | Not in 2.0 either; a follow-up if wanted.                                                                                                |
+| D: ethash DAG files                                                                                           | The 1.x cleanup offer stays (#185 decision 3).                                                                 | Same.                                                                                                                                    |
+| new: 1.x chain data (the 1.x geth datadir under `chainDataRoot`)                                              | **Offered for deletion** like the DAG files: only while it exists, never automatic, with a confirmation (N18). | Not reused: the full node snap-syncs from peers into a fresh datadir.                                                                    |
+| new: explorer index (`explorer-index/1912`)                                                                   | **Kept and migrated**, never deleted ([section 4](#4-explorer-block-index-n20)).                               | Same.                                                                                                                                    |
+| E: README "Build geth 1.10.26 for Apple Silicon"                                                              | **Replaced** by the 1.17.11 CI build ([2.1](#21-versions-and-platform-matrix)).                                | Same.                                                                                                                                    |
 
-Two light-mode load problems that are not in #185:
+Light-mode load on the gateways (N13): the explorer index and the token scanner cap their **first**
+backfill to the last 7 days, then continue incrementally from the last indexed block
+([4.4](#44-data-source-and-backfill)).
 
-- The explorer index (`blockIndexer.ts`) backfills toward genesis, `BATCH_BLOCKS = 100` at a time.
-  Run by every client against 6 servers, that is a full chain download per user. Light mode should
-  index only a recent window (for example 7 days) (**N13**).
-- The token scanner reads logs in `LOG_BATCH_BLOCKS = 5_000` ranges over history. Same concern;
-  same cap.
+## 2. Full node mode: geth + Nimbus
 
-## 2. Full node mode
-
-### 2.1 Bundle: versions and platform matrix
+### 2.1 Versions and platform matrix
 
 Latest stable releases on 2026-12-06:
 
 - **geth v1.17.11**, released 2026-12-03 [S1]. The devnet runs the same version.
-- **Lighthouse v8.3.3**, released 2026-11-09 [S4]. v8.4.0-rc.1 (2026-12-02) is a pre-release and
-  is not used. The devnet runs v8.3.3.
+- **Nimbus v26.11.2**, released 2026-12-01 [S18]. The only newer build is `nightly`, a pre-release.
+  Its notes rate it "medium-urgency" for networks other than Hoodi [S18].
 
-Official binaries, checked on 2026-12-06. Each archive's signature was verified with `gpg` against
-the publisher's key: geth Linux Builder `FDE5 A1A0 44FA 13D2 F7AD A019 A61A 1356 9BA2 8146`, geth
-Windows Builder `C4B3 2BB1 F603 4241 A9E6 50A1 9417 309E D2A6 7EAC` (key IDs as listed on the
-downloads page [S2]), and Sigma Prime `15E6 6D94 1F69 7E28 F493 81F4 2641 6DC3 F306 74B0` (as
-listed in the release notes [S4]). The binaries were hashed, not run.
+What was verified on 2026-12-06:
 
-| Platform    | geth 1.17.11                                                                                                                                                                                                                       | Lighthouse 8.3.3 (platforms [S7])                                                                                                                                                                                                              |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linux x64   | Official [S3]. `geth-linux-amd64-1.17.11-8f1cb155.tar.gz` sha256 `47e139a3c1f5920fe334edc1b0001d373918ab65dbb8a019adc349c6072025ab`; `geth` sha256 `0abd10aa1ade75ef4caab7a18cfd2a5b3cdc8ba2ef2acdba5a3bf749ffb406a2` (64 MB).     | Official [S4]. `lighthouse-v8.3.3-x86_64-unknown-linux-gnu.tar.gz` sha256 `951eec412c675e71193541270d15e470f4bd55e6b5d0e8f9f23a4d264b906d6b`; `lighthouse` sha256 `eb3ed7ad91762d86609b393372eebb57c95e8e76a389105ce5431a9217dae5b5` (101 MB). |
-| Windows x64 | Official [S3]. `geth-windows-amd64-1.17.11-8f1cb155.zip` sha256 `bfe129ff2047f9a0086a98bc689cc14e61562d8b2a4e370059aa30392e125187`; `geth.exe` sha256 `74200074afe84afae1e37e8b6b74e3a38713564bde184da14e59a2622f18e36b` (126 MB). | **None.** Last Windows binary: v8.0.0 (2025-11-04) [S5]. See **N1**.                                                                                                                                                                           |
-| macOS arm64 | **None.** Latest official darwin build is 1.15.6 [S3]; the downloads page points Mac users to Homebrew or a source build [S2]. Homebrew's `ethereum` formula is at 1.17.11 with arm64 bottles [S28]. See **N2**.                   | Official [S4]. `lighthouse-v8.3.3-aarch64-apple-darwin.tar.gz` sha256 `371abe4f8f5c381924df7afa2a8e40522034398cbe68af9779e4c2316092ee46`; `lighthouse` sha256 `28f904ea940b9420e67850c20a71b20fec826dde9030bacce1d4a602a1b775db` (84 MB).      |
+- geth: each archive's PGP signature with the publisher's key: Linux Builder `FDE5 A1A0 44FA 13D2
+F7AD A019 A61A 1356 9BA2 8146`, Windows Builder `C4B3 2BB1 F603 4241 A9E6 50A1 9417 309E D2A6
+7EAC` (key IDs as listed on the downloads page [S2]). Good signature on both.
+- Nimbus publishes **no PGP signature for its binaries**. It publishes SHA512 sums of each binary
+  in the release notes and asks users to verify them [S18][S25]. Its `v26.11.2` git tag is
+  PGP-signed (key ID `3D7A11A0156519DC`, shown as verified by GitHub) and points at commit
+  `a90a9ded`, which is in the archive names [S18]. All six Nimbus binaries matched the SHA512 sums
+  in the notes.
+- All binaries were hashed, not run.
 
-How the bundle is built and checked (Phase 5):
+| Platform    | geth 1.17.11                                                                                                                                                                                                                               | Nimbus 26.11.2 (`nimbus_beacon_node`)                                                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Linux x64   | Official [S3]. Archive `geth-linux-amd64-1.17.11-8f1cb155.tar.gz` sha256 `47e139a3c1f5920fe334edc1b0001d373918ab65dbb8a019adc349c6072025ab`; `geth` sha256 `0abd10aa1ade75ef4caab7a18cfd2a5b3cdc8ba2ef2acdba5a3bf749ffb406a2` (64 MB).     | Official [S18]. Archive `nimbus-eth2_Linux_amd64_26.11.2_a90a9ded.tar.gz` sha256 `333fd1d9b01168e7afc2ecbff2b8043621be74f3e87029297fc7015346cca64e`; binary sha256 `0ed1687ff83243a34e6dcc515d641d0cec7e090ee1e9064ef758affd7bdce366` (114 MB).                    |
+| Windows x64 | Official [S3]. Archive `geth-windows-amd64-1.17.11-8f1cb155.zip` sha256 `bfe129ff2047f9a0086a98bc689cc14e61562d8b2a4e370059aa30392e125187`; `geth.exe` sha256 `74200074afe84afae1e37e8b6b74e3a38713564bde184da14e59a2622f18e36b` (126 MB). | Official [S18]. Archive `nimbus-eth2_Windows_amd64_26.11.2_a90a9ded.tar.gz` sha256 `ce3e4689627bc751171ec9e33023c579e56d0e532f2616bfb20d70f98edbb802`; `nimbus_beacon_node.exe` sha256 `1e763ee988bade7b077a03ae4c59495c7c91f4aeec116300a87622ff77db1f48` (74 MB). |
+| macOS arm64 | **No official build** after 1.15.6 [S3]; the downloads page points Mac users to Homebrew or a source build [S2]. **Built in our CI** (N2), see below.                                                                                      | Official [S18]. Archive `nimbus-eth2_macOS_arm64_26.11.2_a90a9ded.tar.gz` sha256 `70d22ceef5eb47cc9346e2de3c28cd43acbd9a1f87b877d0eca0617bacb52421`; binary sha256 `9f3f45367af65e32c227b37848a65f969fc8900ec203bc378084bafcb412a705` (76 MB).                     |
 
-- `scripts/node-binaries/fetch.mjs` downloads each official archive, verifies the PGP signature
-  with the fingerprints above (keys committed in the repo, not fetched from a keyserver at build
-  time), checks the archive and binary sha256 against `scripts/node-binaries/pins.json`, and
-  fails on any difference. No version float: a new version is a PR that changes `pins.json`.
-- **macOS geth (recommended for N2):** build `v1.17.11` in the release job's macOS runner, the
-  way `scripts/mac-geth/build.sh` builds 1.10.26 today (#167): pinned commit, pinned Go,
-  pinned Xcode, expected sha256, and two runners must produce the same bytes. Its check script
-  (`scripts/mac-geth/check-app.sh`) changes from "init the 1912 ethash genesis" to "`geth version`
-  reports 1.17.11 and the pinned commit". Go and Xcode pins for 1.17.11 are **UNVERIFIED** until
-  the first CI build.
-- The app checks the sha256 of each bundled binary before every spawn, as a guard against a
-  tampered install (`gethBinaryCopy.ts` already copies geth out of the AppImage; the check goes
-  there).
+The archives also contain `nimbus_validator_client`; the app does not use it
+([2.3](#23-process-lifecycle)).
 
-Size: full node mode adds about 165 MB (Linux) to 210 MB (macOS) of uncompressed binaries, paid by
-every user even in light mode. **N19** asks whether to bundle them or download them on first use
-with the same pins.
+**macOS geth (N2).** The release workflow builds `v1.17.11` on its macOS arm64 runner the way
+`scripts/mac-geth/build.sh` builds 1.10.26 today (#167): pinned commit, pinned Go, pinned Xcode,
+expected sha256, and two runners must produce the same bytes. Because the app no longer ships geth
+in the installer (N19), the built archive is attached to the CointMU App GitHub release, and its
+sha256 goes into `pins.json` (O4). `scripts/mac-geth/check-app.sh` changes from "init the ethash
+genesis" to "`geth version` reports 1.17.11 and the pinned commit". The Go and Xcode pins for
+1.17.11 are **UNVERIFIED** until the first CI build.
 
-Windows options for **N1**:
+### 2.2 Download on first use (N19)
 
-| Option                                                                | Effect                                                                                                | Risk                                                                                                                                     |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| A. **Windows: light mode and delegation only in 2.0** (recommended)   | Full node and solo validator on Linux and macOS. Windows users stake through pools.                   | Windows users cannot solo-validate in 2.0.                                                                                               |
-| B. Build Lighthouse for Windows in our CI                             | Same feature set on all three platforms.                                                              | Upstream removed Windows CI and docs [S8], a Windows crash issue is open [S8]; a validator would run an untested build. Not recommended. |
-| C. Ship Lighthouse v8.0.0 on Windows                                  | Official binary.                                                                                      | A year old; it will not follow future forks. Not acceptable for a validator.                                                             |
-| D. One consensus client with official binaries on all three platforms | Nimbus v26.11.2 [S26] and Prysm v7.3.3 [S27] publish Linux x64, Windows x64 and macOS arm64 binaries. | Reverses the Lighthouse decision; the devnet and all flags in this document change; needs its own review.                                |
-| E. Windows uses a second client, other platforms Lighthouse           | All platforms.                                                                                        | Two consensus clients to integrate, test and update. Highest cost.                                                                       |
+geth and Nimbus are **not in the installer**. The installer shrinks by the 1.10.26 geth it ships
+today (42 MB Linux, 69 MB Windows).
 
-### 2.2 Process lifecycle
+**`resources/node-binaries/pins.json`**, compiled into the app, lists per client, version and
+platform: the download URL, the archive sha256, the path inside the archive, the binary sha256,
+and the forks that version supports (for N15). Exact versions only, never "latest".
 
-Three processes, each with its own datadir under `<userData>/node/`:
+Flow, when the user turns on full mode or starts becoming a validator:
+
+1. Show the download size and ask.
+2. Download into `<userData>/node/bin/.partial/` with a timeout and resume support.
+3. Check the archive sha256 against `pins.json`. On mismatch, delete it and stop with "Download
+   failed verification".
+4. Extract into `<userData>/node/bin/<client>-<version>/`, check the binary sha256, set it
+   executable.
+5. Before **every** spawn, check the binary's sha256 again (it is cheap next to a node start, and it
+   catches a tampered cache).
+6. Cached versions stay until a newer pinned version has run successfully; then the old one is
+   deleted.
+
+**Where PGP fits.** The runtime check is sha256 against bytes pinned in the signed app; PGP adds
+nothing once the exact bytes are pinned. PGP is checked when a pin is created or changed, in CI:
+geth archives against the builder keys, Nimbus through its signed tag and the SHA512 sums in its
+release notes, macOS geth through the two-runner reproducible build (O2).
+
+Size and source per platform, from the matrix above: geth 64–126 MB, Nimbus 74–114 MB
+uncompressed. Downloads come from the official geth build store, the Nimbus GitHub release, and
+(macOS geth) the CointMU App GitHub release.
+
+**Weekly pin check (N19).** A scheduled workflow, `.github/workflows/node-pins.yml`, runs weekly
+and on demand:
+
+1. Reads the latest non-pre-release version of geth (GitHub releases of `ethereum/go-ethereum`)
+   and Nimbus (`status-im/nimbus-eth2`), and compares with `pins.json`.
+2. If newer: downloads the archives, runs the PGP/tag/SHA512 checks above, computes the sha256
+   pins, and opens a PR that changes `pins.json` (title `chore(node): bump <client> to <version>`,
+   one PR per client, updated rather than duplicated). The PR body links the release notes and
+   copies their urgency line. For geth on macOS it opens an issue instead, because that build
+   needs the release job.
+3. If a check fails, it opens an issue instead, never a PR.
+4. Permissions: `contents: write`, `pull-requests: write`, `issues: write` on that job only. PRs
+   opened with `GITHUB_TOKEN` do not start other workflows [S37], so CI does not run on the bump
+   PR until a maintainer pushes to it or re-runs it; the PR body says so.
+
+Nothing merges by itself; a bump is a normal reviewed PR and then a normal app release.
+
+### 2.3 Process lifecycle
+
+Two processes: **geth** and **`nimbus_beacon_node` with its built-in validator client**.
+
+Why not the separate `nimbus_validator_client`: Nimbus runs validators inside the beacon node by
+default, calls that "a simple, safe and efficient way to run a validator", and warns that "all
+slashings with known causes have been linked to overly complex setups involving separation between
+beacon node and validator client" [S23]. One process also means one fewer PID file, port set and
+crash path (O5).
 
 ```text
 <userData>/node/
-  geth/          geth --datadir
-  beacon/        lighthouse bn --datadir
-  validator/     lighthouse vc --datadir (keystores, slashing_protection.sqlite)
-  jwt.hex        32 random bytes, hex, mode 0600, created once
-  geth.pid  beacon.pid  validator.pid
+  bin/            downloaded, pinned binaries (2.2)
+  geth/           geth --datadir
+  nimbus/         nimbus_beacon_node --data-dir (database)
+  nimbus/validators/  keystores (0700)
+  nimbus/secrets/     keystore passwords (0700, files 0600), see 3.1
+  hold/           keystores taken out of service (blocked or moved out), never read by Nimbus
+  jwt.hex         32 random bytes, hex, 0600, created once
+  keymanager.token   0600 (N11)
+  geth.pid  nimbus.pid
 ```
 
-Arguments (flags from the v1.17.11 source [S17] and the v8.3.3 CLI reference [S9][S10]):
+Nimbus requires `data-dir`, `validators` and `secrets` to be owned by the user with 0700 (files
+0600), and on Windows user-only ACLs, which it shows how to set with `icacls` [S24]. The app
+creates them that way on every platform.
+
+Arguments (geth flags from the v1.17.11 source [S9]; Nimbus options from the v26.11.2 book [S19]):
 
 - geth: `--datadir`, `--networkid <chainId>`, `--syncmode snap`, `--http --http.addr 127.0.0.1
 --http.port <scanned>`, `--authrpc.addr 127.0.0.1 --authrpc.port <scanned> --authrpc.jwtsecret
-<jwt.hex>`, `--ipcpath <existing ipcPath.ts>`, `--port <scanned P2P>`, `--bootnodes <profile>`.
-  The HTTP method allowlist (`security/rpcMethodPolicy.ts`) stays in front of it.
-- beacon: `lighthouse bn --testnet-dir <profile config> --datadir --execution-endpoint
-http://127.0.0.1:<authrpc> --execution-jwt <jwt.hex> --checkpoint-sync-url <server>
---wss-checkpoint <root:epoch> --http --http-address 127.0.0.1 --http-port <scanned> --port
-<scanned>` (QUIC takes port + 1 by default [S9]).
-- validator: `lighthouse vc --testnet-dir --datadir --beacon-nodes http://127.0.0.1:<bn http>
---suggested-fee-recipient <wallet address> --enable-doppelganger-protection` (**N17**, **N10**).
+<jwt.hex>`, `--ipcpath <existing ipcPath.ts>`, `--port <scanned>`, `--bootnodes <profile>`,
+  `--nat none` (N16). The HTTP method allowlist (`security/rpcMethodPolicy.ts`) stays in front.
+- Nimbus: `--network=<profile chainConfig dir>` (a custom network directory with `config.yaml`,
+  `genesis.ssz` and boot ENRs [S19][S29]), `--data-dir`, `--el=http://127.0.0.1:<authrpc>
+--jwt-secret=<jwt.hex>`, `--tcp-port`, `--udp-port`, `--quic-port` (defaults 9000, 9000, 9001,
+  all scanned), `--nat=none` (N16), `--rest --rest-address=127.0.0.1 --rest-port=<scanned>`,
+  `--keymanager --keymanager-address=127.0.0.1 --keymanager-port=<scanned>
+--keymanager-token-file=<keymanager.token>` (N11), `--suggested-fee-recipient=<wallet address>`
+  (N17), `--payload-builder=false` (N17; also the default [S19]), and the checkpoint options in
+  [2.4](#24-checkpoint-sync). `--doppelganger-detection` stays at its default, true (N10).
 
-The engine API and both HTTP APIs bind to 127.0.0.1 only. Only the two P2P ports listen on all
-addresses. Lighthouse's own defaults are 9000 for P2P and 5062 for the validator HTTP API [S9]
-[S10]; every port goes through `ports.ts`' scan (the 8551 collision it already handles applies to
-9000 and 5052 too).
+Only the P2P ports listen on all addresses; the engine API, REST and keymanager bind 127.0.0.1.
+Nimbus's keymanager port defaults to the REST port (5052) [S19]; the app gives it its own scanned
+port so the token-protected API and the open REST API stay apart. Every port goes through
+`ports.ts`' scan (the collision it handles for 8551 applies to 9000 and 5052 too).
 
-**Start order** (runs after the window and IPC handlers exist, as `runNodeStartup` does today):
+**Start order** (after the window and IPC handlers exist, as `runNodeStartup` does today):
 
-1. Stop orphans, **validator first**, then beacon, then geth. A validator orphan must be gone
-   before anything else happens ([3.3](#33-safety-against-slashing)).
-2. Prepare: config dir from the profile, `jwt.hex`, scanned ports.
+1. Stop orphans: Nimbus first, then geth. A Nimbus orphan holds the validator keys; it must be
+   confirmed gone before anything else ([3.3](#33-safety-against-slashing)).
+2. Prepare: verify binaries (2.2), copy the profile's `chainConfig` and check its sha256 (N12),
+   create `jwt.hex` and `keymanager.token`, scan ports.
 3. Spawn geth. Ready when its IPC endpoint answers (`gethReadiness.ts`).
-4. Spawn beacon. Ready when `GET /eth/v1/node/health` answers 200 or 206.
-5. Open the startup gate (UI stops showing "starting").
-6. Validator: only if the user has an active validator here, only after the beacon reports
-   `is_syncing: false` and `is_optimistic: false`, and only after the guard checks in
-   [3.3](#33-safety-against-slashing) pass.
+4. Run the guard checks for the validator key, if there is one ([3.3](#33-safety-against-slashing)).
+   If they fail, the key goes to `hold/` first and Nimbus starts without it.
+5. Spawn Nimbus. Ready when `GET /eth/v1/node/health` answers 200 or 206.
+6. Open the startup gate.
 
-**Stop order** is the reverse: validator, beacon, geth. Each gets SIGINT (CTRL_BREAK through the
-supervisor on Windows), a grace period, then a kill. geth keeps `GETH_GRACEFUL_TIMEOUT_MS =
-15_000`. The beacon and validator grace periods are **UNVERIFIED**; Phase 6 measures them on the
-devnet and sets them with a margin.
+**Stop order** is the reverse: Nimbus, then geth. Each gets SIGINT (on Windows CTRL_BREAK through
+the supervisor), a grace period, then a kill. geth keeps `GETH_GRACEFUL_TIMEOUT_MS = 15_000`.
+Nimbus's grace period and its handling of CTRL_BREAK on Windows are **UNVERIFIED**; Phase 10
+measures them on the devnet and sets the value with a margin.
 
 **Crashes:**
 
 - geth: today's recovery path (classifier, quarantine, stall watchdog, keystore guard).
-- beacon: restart with backoff, at most 3 times in 10 minutes, then an error state with "Retry".
-  A corrupt database gets the same quarantine-then-resync offer geth has.
-- validator: restart with the same backoff, **except** when it stopped because doppelganger
-  protection found the key live elsewhere. Then it never restarts by itself; the app shows a red,
-  blocking alert ([3.3](#33-safety-against-slashing)).
+- Nimbus **exit code 129**: doppelganger detection found the key live elsewhere [S20]. The app
+  never restarts Nimbus with that key: it moves the keystore to `hold/`, sets the key state to
+  `blocked`, restarts Nimbus without it (the full node keeps running), and shows a red, blocking
+  alert ([3.3](#33-safety-against-slashing)).
+- Nimbus, any other exit: restart with backoff, at most 3 times in 10 minutes, then an error state
+  with "Retry". A corrupt database gets the quarantine-then-resync offer geth has.
 
-**Orphans:** `orphanedGeth.ts` becomes one module with three PID files. `isOwnGethCommandLine`
-becomes a matcher per binary (`geth`, `lighthouse bn`, `lighthouse vc`) whose `--datadir` lies
-in our node root. The rest (readiness wait, SIGINT, kill after the grace period) stays.
+**Orphans:** `orphanedGeth.ts` becomes one module with two PID files. `isOwnGethCommandLine`
+becomes a matcher per binary (`geth --datadir`, `nimbus_beacon_node --data-dir`) whose data
+directory lies in our node root. The readiness wait, SIGINT and kill steps stay.
 
 **Windows supervisor:** `native/geth-supervisor` already wraps any executable (`run --grace-ms
---ready-wait-ms -- <binary> args`), but its readiness logic reads geth's log. It is only needed
-for the processes that run on Windows, which is geth alone under N1 option A. Under options B, D
-or E it gets a per-child readiness rule and is renamed `node-supervisor`.
+--ready-wait-ms -- <binary> args`), but its readiness logic reads geth's log. It gets a per-child
+readiness rule for Nimbus and is renamed `node-supervisor`.
 
-**Startup gate:** `NodeStartupSteps` gets `spawnBeacon`; the validator keeps its own state
-machine (`stopped → waiting-for-sync → guard-checks → doppelganger → active`, plus `blocked`)
-so a slow sync never holds the gate.
+**Startup gate:** `NodeStartupSteps` gets `spawnNimbus`. The validator has its own state
+(`none → waiting-for-sync → doppelganger → active`, plus `blocked` and `moved-out`), shown in the
+UI, so a slow sync never holds the gate.
 
-### 2.3 Checkpoint sync, resources, laptops
+### 2.4 Checkpoint sync
 
-**Checkpoint sync.** The beacon starts from a recent finalized state of a CointMU server
-(`--checkpoint-sync-url`) and backfills older blocks afterwards [S14]. The book asks users to
-cross-check the loaded checkpoint against a trusted source [S14]. The app does that for them:
-before starting the beacon it reads the finalized checkpoint from **two** servers, requires them
-to agree, and passes it as `--wss-checkpoint <block_root>:<epoch>` [S9] so the beacon refuses a
-different chain. geth then syncs from P2P, driven by the beacon.
+Nimbus syncs an empty database from a beacon API with `--external-beacon-api-url`, and with
+`--trusted-block-root` it uses its consensus light client to verify the downloaded state against
+the network instead of trusting the server [S19][S21]. The app:
 
-The servers' beacon front must allow the state download (`/eth/v2/debug/beacon/states/finalized`).
-The devnet proxy allows every GET, so it does; mainnet servers need it plus a rate limit (**N13**).
+1. Reads the finalized checkpoint (`/eth/v1/beacon/states/finalized/finality_checkpoints` and the
+   block root) from **two** gateways and requires them to agree.
+2. Starts Nimbus with `--external-beacon-api-url=<a healthy gateway>
+--trusted-block-root=<that root>`.
+3. Nimbus backfills older blocks afterwards [S21]; geth syncs from P2P, driven by Nimbus.
 
-**Resources.** Lighthouse recommends, for Ethereum mainnet with an execution client, a quad-core
-CPU, 32 GB RAM, a 2 TB SSD and 100/20 Mb/s [S6]. Those numbers come from Ethereum's state and
-validator set and do **not** carry over to CointMU, whose chain is much smaller. Real CointMU
-numbers are **UNVERIFIED**: Phase 7 measures disk, RAM and bandwidth of a full node plus one
-validator on the devnet for 7 days, and the release sets the minimums from that with a margin.
-The app checks free disk and RAM before it offers full node mode.
+The gateways must serve the state download (`/eth/v2/debug/beacon/states/finalized`) with a rate
+limit (N13). The devnet proxy allows every GET, so it does. Off campus, full mode cannot checkpoint
+sync from the internal gateways; Phase 10 decides between asking for a one-time ZeroTier connection
+and a slow sync from genesis (**UNVERIFIED** how long that takes on CointMU).
 
-**Laptops that sleep.** A sleeping laptop is an offline validator:
+### 2.5 Resources and laptops
+
+**Resources.** For Ethereum mainnet, Nimbus recommends 4 GB RAM and 200 GB disk for the beacon node
+alone, and a 2 TB SSD with 16 GB RAM for beacon node plus execution client [S26]. CointMU's chain
+is much smaller, so these numbers do not carry over. Real CointMU numbers are **UNVERIFIED**: Phase
+19 measures disk, RAM and bandwidth of geth + Nimbus + one validator on the devnet for 7 days, and
+the release sets minimums from that with a margin. The app checks free disk and RAM before it
+offers full mode.
+
+**Laptops that sleep** are offline validators:
 
 - Missed attestations cost about what they would have earned. Offline is **not** slashable.
-- If the whole chain stops finalizing for more than `MIN_EPOCHS_TO_INACTIVITY_PENALTY = 4` epochs,
-  offline validators lose stake faster (inactivity leak) [S25].
-- After waking, the beacon catches up and the validator resumes. Doppelganger protection does not
-  run again after a sleep, only when the validator process starts [S12].
+- If the chain stops finalizing for more than `MIN_EPOCHS_TO_INACTIVITY_PENALTY = 4` epochs,
+  offline validators lose stake faster (inactivity leak) [S17].
+- After waking, Nimbus catches up and validates again. Doppelganger detection runs when Nimbus
+  starts ("you will miss two attestations when restarting" [S19]), not after a sleep.
 - Sleep cannot be fully prevented: Electron's `prevent-app-suspension` blocker keeps the system
-  from idle sleep but does not stop a closed lid or a user's "Sleep" [S29] (per-platform behavior
-  **UNVERIFIED**, checked in Phase 11).
+  from idle sleep, not from a closed lid or the user's "Sleep" [S28] (per-platform behavior
+  **UNVERIFIED**, checked in Phase 15).
 
-### 2.4 Switching between light and full while the app runs
+### 2.6 Switching between light and full while the app runs
 
 Setting: Settings → Network → Node mode, stored as `node.mode` (`light` default, `full`).
 
-- **Light → full:** start the stack in the background. Reads keep going to the servers. The local
-  node joins the `EndpointSelector` as a preferred candidate once geth reports `eth_syncing:
-false`, the beacon reports not syncing, and the local head is within 2 slots of the servers.
-  Then reads switch to 127.0.0.1 without a restart. Progress shows on the node-status card.
-- **Full → light:** if a validator runs, the app warns that the validator will go offline and asks
-  for confirmation. Then reads switch to the servers at once, and the stack stops in the
-  background in stop order. Data stays on disk; "Delete full node data" is a separate action with
-  a size and a confirmation, and it never deletes the `validator/` folder.
-- Switching never needs a restart, and a failure while switching leaves the app in light mode.
+- **Light → full:** download if needed (2.2), check the fork schedule (N15, [section 6](#6-updates-n15)),
+  start the stack in the background. Reads keep going to the gateways. The local node joins the
+  `EndpointSelector` as the preferred source once geth reports `eth_syncing: false`, Nimbus
+  reports not syncing, and the local head is within 2 slots of the gateways. Reads then switch to
+  127.0.0.1 without a restart.
+- **Full → light:** if a validator runs, the app warns that it goes offline and asks for
+  confirmation. Reads switch to the gateways at once; the stack stops in the background. Data stays
+  on disk; "Delete full node data" is a separate action with a size and a confirmation, and never
+  touches `validators/`, `secrets/` or `hold/`.
+- A failure while switching leaves the app in light mode.
+
+### 2.7 Devnet interop plan: a Nimbus node on devnet 19129
+
+A separate PR in **CointMU-Node** (`feat/devnet-nimbus`). Plan only: it is not written or run as
+part of this PR.
+
+What the devnet is today (`devnet/compose.yaml`, `devnet/config/values.env`): geth + Lighthouse
+beacon (`--target-peers=0`, `--supernode`, no UPnP) + Lighthouse VC for 64 validators, every fork
+up to Fulu from genesis, 6 s slots (`SLOT_DURATION_MS=6000`), an isolated network (`--nodiscover
+--maxpeers=0` on geth).
+
+Changes in that PR:
+
+1. Image `statusim/nimbus-eth2:multiarch-v26.11.2` (the official image [S27]), pinned by tag and
+   digest in `config/devnet.env` and `versions.md`, like the other images.
+2. A second execution client `geth-nimbus` (same pinned geth) with its own datadir and JWT. geth
+   and `geth-nimbus` peer through static nodes; both move from `--maxpeers=0` to a small fixed
+   number and keep `--nodiscover`.
+3. Service `nimbus`: `--network=/genesis/metadata` (the generator's `config.yaml` and
+   `genesis.ssz`), `--el=http://geth-nimbus:8551`, the Lighthouse beacon's ENR as its bootstrap
+   node, `--nat=none`, REST on the compose network only (not published), keymanager on with a
+   token. First start with `--external-beacon-api-url=http://beacon:5052
+--trusted-block-root=<finalized root>`, the same path the app uses.
+4. The Lighthouse beacon moves from `--target-peers=0` to a small number so the two clients peer.
+5. **Key move test:** move 2 validators (for example indices 56–57, not the `vc-offline` 58–59 or
+   the 0x02 60–63) from the Lighthouse VC to Nimbus: stop and export from Lighthouse
+   (`slashing-protection export` [S7]), remove them from its definitions, import into Nimbus
+   (`slashingdb import` [S22]), start. This is the "move validator" flow of
+   [3.3](#33-safety-against-slashing).
+6. The read-only beacon proxy stays on the Lighthouse beacon; the app's devnet profile does not
+   change.
+7. `scripts/check-interop.sh`: Nimbus and Lighthouse agree on head and finalized checkpoints; both
+   finalize; the moved validators are live (`/eth/v1/validator/liveness`); geth-nimbus follows the
+   head.
+8. Doppelganger test, only on a freshly reset devnet: start one key on Nimbus while the Lighthouse
+   VC still runs it; Nimbus must exit with 129 without signing.
+
+**UNVERIFIED** until that PR runs: Nimbus with `SLOT_DURATION_MS=6000` (the code knows the setting
+[S29]) and Fulu column sampling with one Lighthouse supernode peer.
 
 ## 3. Solo validator
 
+One validator per install in 2.0 (N14).
+
 ### 3.1 Keys
 
-**Recommendation (N7): a separate validator mnemonic,** 24 words, generated by the app. Keys come
-from it by EIP-2333 derivation on the EIP-2334 path `m/12381/3600/i/0/0` [S18][S19] and are stored
-as EIP-2335 keystores [S20].
+**A separate validator mnemonic** (N7), 24 words, generated by the app. Keys come from it by
+EIP-2333 derivation on the EIP-2334 path `m/12381/3600/i/0/0` [S10][S11] and are stored as EIP-2335
+keystores [S12]. Reasons:
 
-Why not derive from the wallet mnemonic:
+- **Slashing.** The wallet mnemonic is meant to be typed into several places (this app, the mobile
+  app, the extension, the CLI, other wallets). Every place that holds it could derive and run the
+  same validator key; two signers with one key is what gets a validator slashed.
+- **No mnemonic.** Wallets imported from a private key have none to derive from.
+- **Moving machines** moves validator keys, never the wallet secret.
+- **A lost validator mnemonic loses the signing key, not the stake:** the withdrawal credentials
+  point at the wallet, and the wallet can exit the validator from the execution layer (EIP-7002
+  [S14]).
 
-- **Slashing.** The wallet mnemonic is meant to be typed into several places: this app, the mobile
-  app, the browser extension, the CLI, other wallets. Every place that holds it could derive and
-  run the same validator key, and two signers with one key is the one thing that gets a validator
-  slashed. A validator mnemonic that exists only on paper and in this app cannot leak that way.
-- **No mnemonic.** Wallets imported from a private key have no mnemonic to derive from.
-- **Moving machines** should mean moving validator keys, never exporting the wallet secret.
-- **What a lost validator mnemonic costs:** with 0x01 or 0x02 credentials that point at the wallet
-  address, the funds always go to the wallet, and the wallet can exit the validator from the
-  execution layer (EIP-7002 [S22][S15]). Losing the validator mnemonic loses the signing key, not
-  the stake.
+**Generation, in the main process only.** The renderer never sees validator secrets. Nimbus does
+not generate keys; its book points to the deposit CLI [S22]. Two ways (O1):
 
-The cost is a second backup. The UI says why.
+- **Recommended: in the app**, in a new `src/main/validatorKeys/` module: mnemonic from 32 bytes of
+  `crypto.randomBytes` with ethers `Mnemonic.fromEntropy` (already a dependency) [S30]; EIP-2333
+  key derivation with `node:crypto` HKDF and SHA-256; BLS keys and signatures with `@noble/curves`
+  (N9); EIP-2335 keystore with `node:crypto` scrypt and AES-128-CTR; deposit data with SSZ roots.
+  Tests use the EIP-2333 and EIP-2335 test vectors, and CI cross-checks keys and deposit data for a
+  test mnemonic against `ethstaker-deposit-cli` v1.3.0 [S31]. The same module verifies deposits
+  (3.2) and signs exits (3.5).
+- Alternative: download `ethstaker-deposit-cli` v1.3.0 like geth and Nimbus (it has binaries for
+  all three platforms and a `--devnet_chain_setting` option for custom chains [S31]). It takes the
+  mnemonic as an argument or at an interactive prompt [S31], so the app would drive a prompt over a
+  pipe; and it adds a third pinned binary.
 
-**Generation, in the main process only** (the renderer never sees validator secrets):
+**Keystore password (N8).** The app generates a random password per keystore and keeps it with
+Electron `safeStorage`; where no OS keychain is available it falls back to a 0600 file and says
+so in Settings. Nimbus reads each password from a file in `secrets/` named after the pubkey [S24].
+The app writes that file (0600) just before Nimbus starts and removes it once the keymanager API
+lists the key as loaded. Whether Nimbus needs the file again later (for example after a keymanager
+call) is **UNVERIFIED**; if it does, the file stays for the life of the process, and the fallback
+is a persistent 0600 file.
 
-1. Mnemonic from 32 bytes of `crypto.randomBytes` with ethers' `Mnemonic.fromEntropy` (ethers is
-   already a dependency) [S30].
-2. `lighthouse validator-manager create --testnet-dir <profile> --stdin-inputs --count 1
---first-index <i> --eth1-withdrawal-address <wallet> --suggested-fee-recipient <wallet>
---output-path <temp dir, 0700>` [S11]. The mnemonic goes in over stdin, never into a file or
-   an argument. It writes `validators.json` (keystore and password) and `deposits.json` [S11].
-   With `--compounding` it uses 0x02 credentials instead [S11] (**N6**).
-3. The keystore is imported into the validator client, and the temp dir is deleted.
-4. The mnemonic is shown once, the user confirms 3 random words, and it is wiped from memory.
+**Backup screen:** the mnemonic once, a 3-word check, "Export slashing protection"
+([3.3](#33-safety-against-slashing)), and the message that the mnemonic alone can rebuild the keys.
 
-**Keystore password.** The validator must restart unattended (auto-start on login, crash restart),
-so its keystore password must be readable without the user. Lighthouse keeps it in its
-`validator_definitions.yml` or secrets dir [S10]. **N8**: protect it with Electron `safeStorage`
-where the OS offers a keychain (and fall back to a 0600 file, saying so), or ask for a password at
-every start (no unattended restarts).
-
-**Backup screen:** the mnemonic (once), "Export slashing protection" ([3.3](#33-safety-against-slashing)),
-and the plain message that the mnemonic alone can rebuild the keys.
-
-**Import existing keys:** EIP-2335 keystore files plus their password, and an EIP-3076 slashing
-protection file [S21][S13]. Without the file, the user must confirm that the key has not signed
-anywhere for at least the last 2 epochs, and the guard checks in [3.3](#33-safety-against-slashing)
-still run.
+**Import existing keys:** EIP-2335 keystore plus password, and an EIP-3076 slashing protection file
+[S13]. Without the file, the user must confirm that the key has not signed anywhere for at least
+the last 2 epochs, and the guard checks still run.
 
 ### 3.2 Deposit
 
-**Amount:** exactly 32 CMU (`MIN_ACTIVATION_BALANCE` = 32 000 000 000 gwei [S25]). Top-ups are
-out of scope for 2.0.
-
-**Contract:** the profile's deposit contract address. Before every deposit the app checks it
-against `/eth/v1/config/deposit_contract` of two servers (or the local beacon) and refuses on any
-difference. Since EIP-6110 [S24] the consensus layer takes deposits from execution blocks as
-requests, so the deposit shows as pending soon after the transaction is included.
-
-**Withdrawal credentials (N6). Recommendation: 0x01 pointing at the user's wallet address.**
-
-- 0x01: everything above 32 CMU is swept to the wallet automatically. That matches the "earned"
-  numbers #181/#183/#184 show, and needs no extra transaction to get rewards out.
-- 0x02 (EIP-7251 [S23]): rewards compound into the stake (effective balance up to 2048), but
-  rewards leave only through EIP-7002 partial-withdrawal requests [S22], which need a fee and more
-  UI. The switch from 0x01 to 0x02 is possible later and one-way; 0x02 cannot go back to 0x01
-  without an exit and a new deposit [S16].
-- The devnet has both kinds (validators 60–63 are 0x02), so the status UI already handles both.
+- **Amount:** exactly 32 CMU (`MIN_ACTIVATION_BALANCE` = 32 000 000 000 gwei [S17]). Top-ups are
+  out of scope for 2.0.
+- **Contract:** the profile's deposit contract (N12), checked against
+  `/eth/v1/config/deposit_contract` of two gateways or the local Nimbus; any difference refuses.
+  Since EIP-6110 [S16] the consensus layer takes deposits from execution blocks as requests, so the
+  deposit shows as pending soon after inclusion.
+- **Withdrawal credentials (N6):** **0x01 to the wallet address by default.** Rewards above 32 CMU
+  are swept to the wallet automatically, which matches the "earned" figures of #181/#183/#184.
+  **0x02 is an advanced option** behind "Advanced: compounding (0x02)" with this explanation:
+  rewards stay in the stake (effective balance up to 2048 [S15]) and leave only through EIP-7002
+  partial-withdrawal requests [S14], which cost a fee; 0x02 cannot go back to 0x01 without an exit
+  and a new deposit [S8]. The devnet has both kinds (60–63 are 0x02), so the status UI handles both.
 
 **Checks before sending.** The deposit contract checks only the deposit data root; the BLS
-signature is checked later by the consensus layer, and a deposit for a new key with a bad
-signature is skipped ("Verify the deposit signature (proof of possession) which is not checked by
-the deposit contract" [S25]). The 32 CMU would be gone. So the app checks, in the main process:
+signature is checked later by the consensus layer, and a deposit for a new key with a bad signature
+is skipped ("Verify the deposit signature (proof of possession) which is not checked by the deposit
+contract" [S17]). The 32 CMU would be gone. So the main process checks:
 
 1. `pubkey` equals the keystore's public key.
-2. `withdrawal_credentials` equals `0x01 ‖ 11 zero bytes ‖ wallet address` (or 0x02 the same way).
+2. `withdrawal_credentials` equals `0x01 ‖ 11 zero bytes ‖ wallet address` (or `0x02` the same way).
 3. `amount` is 32 000 000 000 gwei.
 4. `fork_version` equals the profile's genesis fork version.
-5. `deposit_message_root` and `deposit_data_root` recomputed (SSZ `hash_tree_root`, about 60 lines
-   of sha256 with spec test vectors) equal the file's.
-6. The BLS signature verifies over the deposit domain (**N9**: needs a BLS12-381 library).
+5. `deposit_message_root` and `deposit_data_root` recomputed (SSZ `hash_tree_root`) equal the
+   file's.
+6. The BLS signature verifies over the deposit domain with `@noble/curves` (N9).
 7. The pubkey is not already on chain (`/eth/v1/beacon/states/head/validators?id=<pubkey>`). A
-   deposit for an existing key only adds balance, and its withdrawal credentials are ignored
-   [S25]: the app refuses it in 2.0.
+   deposit for an existing key only adds balance and its withdrawal credentials are ignored [S17]:
+   refused in 2.0.
 
 **Warning, before signing:** one screen that says the deposit is irreversible; the 32 CMU are
 locked until the validator exits and is withdrawn; the validator must stay online or it loses CMU;
-and running the same key twice gets it slashed. The user types the amount to confirm. The
-transaction goes through the existing wallet signing and approval path, with the decoded fields
-shown.
+running the same key twice gets it slashed. The user types the amount to confirm. The transaction
+goes through the existing wallet signing and approval path, with the decoded fields shown.
 
 ### 3.3 Safety against slashing
 
-- **Doppelganger protection on by default** (`--enable-doppelganger-protection` [S10]). The
-  validator stays silent for 2–3 epochs after each start and shuts down if it sees its key live
-  on the network [S12]. With 32-slot epochs that is about 12–20 min on 12 s slots [S12]; CointMU's
-  slot time is **N12**. **N10**: recommendation is no toggle in 2.0.
-- **Slashing protection database.** Lighthouse keeps it in the validator dir and imports and
-  exports the EIP-3076 interchange format (`lighthouse account validator slashing-protection
-import|export` [S13]). The app exports it on "Move validator", and requires it on import. The
-  validator dir is never moved, copied or deleted by chain-data actions.
+- **Doppelganger detection, always on, no toggle** (N10). Nimbus has it on by default: it "listens
+  for 2 epochs for attestations from a validator with the same index ... before sending an
+  attestation itself" and shuts down with exit code 129 when it finds one [S19][S20]. The app never
+  passes `--doppelganger-detection=off`, and a test asserts the argument list. Nimbus notes that
+  detection can miss a duplicate [S20], which is why the guards below exist.
+- **Slashing protection database.** Nimbus imports and exports the EIP-3076 interchange format
+  (`nimbus_beacon_node slashingdb import|export` [S22]). The keymanager API's key deletion returns
+  the key's slashing protection data in the same format [S32], so "Move validator" can take it while
+  Nimbus runs. Chain-data actions never move, copy or delete `validators/`, `secrets/`, `hold/` or
+  the slashing database.
 - **Hard guard: one key never runs in two places from this app.**
-  1. The app already holds a single-instance lock (`app.requestSingleInstanceLock` in
-     `app/index.ts`), so one install runs at most one validator client.
-  2. Before spawning the validator, the orphan step must have **confirmed** that no older
-     validator process of ours is alive. If it cannot confirm, the validator does not start.
-  3. A liveness pre-check: the app asks the beacon API (servers, or local) for
-     `POST /eth/v1/validator/liveness/{epoch}` for the last 2 epochs. If the key was live while our
-     validator was stopped, the app blocks with "This validator is running somewhere else". The
-     devnet proxy already allows this call, and #183 uses it.
-  4. Each key has a state in the store: `active-here`, `moved-out`, `exited`. "Move validator"
-     stops the validator, exports keystore and slashing data, and sets `moved-out`. A `moved-out`
-     key is never loaded again in this install until it is re-imported with a newer slashing file.
-  5. Doppelganger protection is the last line.
-- The UI shows the validator state at all times in the node-status card and the tray icon, and a
-  `blocked` state is red and needs the user's action.
+  1. The app holds a single-instance lock (`app.requestSingleInstanceLock` in `app/index.ts`), and
+     each install has at most one validator (N14).
+  2. Before Nimbus starts with a key, the orphan step must have **confirmed** that no older Nimbus
+     of ours is alive. If it cannot confirm, the key goes to `hold/` and Nimbus starts without it.
+  3. A liveness pre-check: `POST /eth/v1/validator/liveness/{epoch}` for the last 2 epochs, on the
+     gateways (and the local Nimbus once synced). If the key was live while our Nimbus did not run
+     it, the key goes to `hold/` with "This validator is running somewhere else". The devnet proxy
+     allows this call and #183 already uses it.
+  4. Each key has a state in the store: `active-here`, `blocked`, `moved-out`, `exited`. "Move
+     validator" deletes the key through the keymanager API, saves the returned slashing protection
+     data with the keystore to a file the user chooses, moves the keystore to `hold/`, and sets
+     `moved-out`. A `moved-out` key is never loaded again in this install unless it is re-imported
+     with a newer slashing file.
+  5. Doppelganger detection is the last line.
+- The validator state shows in the node-status card and the tray icon at all times. `blocked` is
+  red and needs the user's action.
 
-### 3.4 Voluntary exit and withdrawal
+### 3.4 Keymanager API (N11)
 
-- **Exit, primary path:** consensus-layer voluntary exit, signed by the validator key
-  (`lighthouse account validator exit` [S15]). No fee. The CLI itself warns "THIS IS AN
-  IRREVERSIBLE OPERATION" [S15]; the app shows the same warning and asks the user to type the
-  validator index.
+- Enabled with `--keymanager` on `127.0.0.1` and its own scanned port; the bearer token comes from
+  `keymanager.token` (0600) via `--keymanager-token-file` [S19][S32].
+- Only the main process calls it, through a small client with an allowlist of the routes it needs
+  (list keystores, delete keystore, get and set fee recipient). No renderer IPC takes a route, a URL
+  or a token; renderer IPC takes only enum commands such as `validator:move-out`.
+- The token never leaves the main process and is never logged. It is regenerated when the file is
+  missing.
+- Keys are loaded at Nimbus start from `validators/`; adding a key restarts Nimbus, so doppelganger
+  detection always applies to it. Whether Nimbus applies doppelganger detection to keys added at
+  runtime through the keymanager API is **UNVERIFIED**, and the design does not depend on it.
+
+### 3.5 Voluntary exit and withdrawal
+
+- **Exit, primary path:** a consensus-layer voluntary exit signed by the validator key in the app's
+  `validatorKeys/` module and submitted to `POST /eth/v1/beacon/pool/voluntary_exits` [S33] on the
+  local Nimbus and the gateways. No fee. Nimbus's own `deposits exit --validator=<keystore>` [S34]
+  is the reference the module is tested against on the devnet. The app warns that the exit is
+  irreversible and asks the user to type the validator index.
 - **Exit, fallback:** if the validator keys are lost, an execution-layer exit from the wallet
-  (EIP-7002 [S22]). It needs Prague's withdrawal-request system contract on the chain; the devnet
-  runs every fork up to Fulu from genesis, and 1912 PoS must too (**N12**).
-- A validator can exit only after `SHARD_COMMITTEE_PERIOD = 256` epochs of activity, and the funds
-  become withdrawable `MIN_VALIDATOR_WITHDRAWABILITY_DELAY = 256` epochs after the exit epoch
-  [S25]. The UI states both with times computed from the profile's slot time.
-- **Withdrawal** is automatic: the sweep pays the balance to the withdrawal address. No
-  transaction.
-- **Status** reuses the #181/#183 validator card and liveness row: pending → active → exiting →
-  exited → withdrawable → withdrawn, plus slashed. "Your validator" gets a badge so it is not
-  mixed up with tracked validators.
+  (EIP-7002 [S14]). It needs Prague's withdrawal-request contract on the chain: the devnet runs
+  every fork up to Fulu from genesis, and the 1912 fork schedule must include it (N12).
+- An exit is possible only after `SHARD_COMMITTEE_PERIOD = 256` epochs of activity, and funds
+  become withdrawable `MIN_VALIDATOR_WITHDRAWABILITY_DELAY = 256` epochs after the exit epoch [S17].
+  The UI states both as times from the profile's slot duration.
+- **Withdrawal** is automatic: the sweep pays the balance to the withdrawal address.
+- **Status** reuses the #181/#183 validator card and liveness row (pending, active, exiting, exited,
+  withdrawable, withdrawn, slashed), with a "Your validator" badge.
 
-### 3.5 Penalties when offline
+### 3.6 Penalties when offline
 
-Shown before the deposit and on the validator card:
+Shown before the deposit and on the validator card: offline loses about what it would have earned;
+not slashable; more loss if the chain stops finalizing for more than 4 epochs [S17]; slashing only
+for signing two conflicting messages; at the ejection balance the protocol exits the validator (the
+value is read from the beacon spec at runtime).
 
-- Offline: loses about what it would have earned per epoch; not slashable.
-- Chain not finalizing for more than 4 epochs: offline validators lose more (inactivity leak)
-  [S25].
-- Slashing happens only for signing two conflicting messages. That is why the guards in
-  [3.3](#33-safety-against-slashing) exist.
-- When the balance falls to the ejection balance, the validator is exited by the protocol. The
-  CointMU value is read from the beacon spec at runtime.
+### 3.7 Keeping the validator online
 
-### 3.6 Keeping the validator online
-
-- **Tray / background:** while a validator is active, closing the window hides it to the tray
-  (`app/tray.ts`). The tray icon shows the validator state.
-- **Auto-start on login:** `app/loginItem.ts` already supports Windows and macOS for packaged
-  builds. Linux has none today; Phase 11 adds an XDG autostart entry (**N16**). Turning on a
-  validator offers auto-start.
-- **Sleep:** while the validator is active, `powerSaveBlocker.start('prevent-app-suspension')`.
-  On `powerMonitor` `suspend` the app records the time; on `resume` it shows how long the
-  validator was offline [S29].
+- **Tray:** while a validator is active, closing the window hides it to the tray (`app/tray.ts`);
+  the tray icon shows the validator state.
+- **Auto-start on login:** `app/loginItem.ts` covers Windows and macOS for packaged builds. Linux
+  gets an XDG autostart entry (`~/.config/autostart/cointmu.desktop`) (N16). Turning on a validator
+  offers auto-start.
+- **Sleep:** while the validator is active, `powerSaveBlocker.start('prevent-app-suspension')`; on
+  `powerMonitor` `suspend` the app records the time, on `resume` it shows how long the validator was
+  offline [S28].
 - **Quit:** the A12 confirmation becomes "Quitting stops your validator. It will miss duties until
-  you open CointMU again." Quit from the tray asks the same.
-- **Updates:** an app update restarts the validator, and doppelganger protection makes that cost
-  2–3 epochs. The update prompt says so.
+  you open CointMU again." Tray quit asks the same.
+- **App updates** restart Nimbus, and doppelganger detection makes that cost 2 epochs. The update
+  prompt says so.
 
-## 4. Delegation
+## 4. Explorer block index (N20)
 
-Stays a mock until the pool contracts are implemented and deployed.
+The existing index worker (`src/main/explorerIndex/`) keeps a local SQLite index (`node:sqlite`,
+`blocks.sqlite`) in `<userData>/explorer-index/<networkId>/`, schema version 1 (`PRAGMA
+user_version`): `blocks (number, hash, parent_hash, timestamp, miner_id)`, `miners`, `miner_days`
+with triggers, and `meta` (genesis hash).
+
+### 4.1 Keep the 1.x index
+
+Chain 1912 continues through an in-place merge, so every PoW block a 1.x install indexed stays
+valid. The index is **never deleted and never rebuilt from scratch** by 2.0. That needs changes,
+because today's indexer deletes the folder in several cases (`blockIndexer.ts`):
+
+| Today                                                                                                                                                                      | 2.0                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unreadable database: `openOrRecreate` deletes the folder (`rmSync`) and starts over                                                                                        | Rename the file to `blocks.sqlite.broken-<time>`, restore the newest backup (4.3) if there is one, otherwise start a new index. Never delete.                          |
+| Schema version not 0 or 1: `BlockStoreInvalidError`, then the same delete                                                                                                  | Older version: migrate (4.3). Newer version (a downgrade): leave the file untouched, run without the index, show "The block index was made by a newer CointMU".        |
+| Source head below the index tip: `rewind` from the head; if the head is more than `MAX_REORG_DEPTH` (128) below the tip, no common block is found and the index is rebuilt | Wait. A syncing local geth or a lagging gateway is behind, not reorged. Rewind only when the source is synced and reports a different hash at a height the index has.  |
+| Different genesis hash: rebuild                                                                                                                                            | Profiles keep networks apart (4.2), so this means a broken source: stop indexing, keep the index, report it.                                                           |
+| No common block within 128 blocks of the tip: rebuild                                                                                                                      | Post-merge, blocks below the finalized block cannot reorg. Rewind at most to the finalized block; deeper disagreement stops indexing and is reported, the index stays. |
+
+### 4.2 One index per network profile
+
+The folder is named after the profile, not the chain ID: `explorer-index/mainnet/`,
+`explorer-index/devnet/` (each inside its own profile's userData folder). At start, before the
+worker opens anything:
+
+- If `explorer-index/1912/` exists and `explorer-index/mainnet/` does not, rename it (one
+  `fs.rename` in the same folder, atomic on the same volume).
+- In the devnet userData folder, an `explorer-index/1912/` left by a #180 dev session (it holds
+  devnet blocks under the old name) is renamed to `explorer-index/devnet/` the same way.
+- If both names exist, keep the profile-named one, and leave the old one alone, reported once.
+
+The stored genesis hash still guards against a mix-up.
+
+### 4.3 Schema version 2
+
+Added in one migration from version 1 (existing rows unchanged):
+
+| Change                                                                                                                                                          | For                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `blocks.slot INTEGER NULL`                                                                                                                                      | post-merge blocks: `(timestamp − beaconGenesisTime) / slot duration` from the profile (N12); no beacon call                             |
+| `blocks.difficulty TEXT NULL`, `blocks.nonce BLOB NULL`                                                                                                         | pre-merge blocks indexed from now on; rows from 1.x keep NULL (O3)                                                                      |
+| `withdrawals (block_number, idx, validator_index, address, amount_gwei, PRIMARY KEY (block_number, idx)) WITHOUT ROWID`, with a delete trigger tied to `blocks` | post-merge withdrawals                                                                                                                  |
+| `meta` keys `finalizedNumber` (updated from `eth_getBlockByNumber("finalized")`) and `mergeBlockNumber`                                                         | the finalized marker: every row at or below it is final; and where PoS starts                                                           |
+| `miner_id`, `miners`, `miner_days` unchanged                                                                                                                    | the header's coinbase field is the miner before the merge and the fee recipient after it; the UI already labels it fee recipient (#185) |
+
+v1 stored no nonce or difficulty, so there is nothing PoW-specific to carry over besides the coinbase
+already in `miner_id`.
+
+Migration steps, in the worker before indexing starts:
+
+1. `PRAGMA wal_checkpoint(TRUNCATE)`, then `VACUUM INTO 'blocks.v1.backup.sqlite'` [S35], a
+   consistent copy of the v1 file. If the backup fails (for example the disk is full), stop: no
+   migration and no indexing, with a message.
+2. `BEGIN IMMEDIATE`; the `ALTER TABLE` and `CREATE` statements; `PRAGMA user_version = 2`;
+   `COMMIT`. Any error rolls back to version 1.
+3. Run the existing contiguity check. On failure, restore the backup and stop indexing.
+4. Keep the backup until the next start after a successful migration, then delete it.
+
+Repeating it is safe: at version 2 the migration does nothing, and a crash during step 2 leaves
+version 1 and the backup, so the next start runs it again. Two details are **UNVERIFIED** and get
+tests in Phase 6: that `PRAGMA user_version` inside the transaction rolls back with it [S35], and
+that `VACUUM INTO` works through `node:sqlite` in the Electron version in use.
+
+### 4.4 Data source and backfill
+
+- **Full mode:** the local geth, through the same `nodeHttpUrl` path. geth 1.17.11 keeps all chain
+  history by default (`HistoryMode: KeepAll` [S36]), so backfill toward genesis works locally as it
+  does today.
+- **Light mode:** the gateway RPC through the `EndpointSelector`, incrementally from the last
+  indexed block.
+- **First backfill cap (N13):** only when the index is empty (a new install, or a new profile) and
+  only in light mode, the worker seeds at the head and backfills to `head − 7 days` (by block
+  timestamp, `LIGHT_FIRST_BACKFILL_SECONDS = 604_800`), then stops going back. A 1.x index is not
+  empty: it continues forward from its tip, however old the tip is, and its older blocks stay.
+  Switching to full mode lets the backfill continue toward genesis from the local geth.
+- The token scanner (`tokens/tokenScanner.ts`) follows the same rule: first scan capped to 7 days
+  in light mode, incremental from its last scanned block afterwards.
+
+### 4.5 Future work, not in 2.0
+
+Batch-size tuning per source, index compaction and a `VACUUM` schedule, pruning old `miner_days`,
+re-reading nonce and difficulty for 1.x rows (O3), and a server-side index for light clients.
+
+## 5. Delegation
+
+Stays a mock until the pool contracts are implemented and deployed. The pool validators run on the
+CointMU servers (N1).
 
 - **Integration point:** the `StakingPoolService` interface in
   `src/renderer/src/entities/staking-pool/api/staking-pool.service.ts`. The UI talks only to it.
   `staking-pool.instance.ts` is the single line that picks the implementation; today it is
   `MockStakingPoolService`.
-- **Shape source:** `staking-pool.types.ts` mirrors the delegator-facing part of `IStakingPool`
-  and `IStakingPoolRegistry` from Cointmu-ORG/CointMU-Contracts PR #1 (`c55b27f`).
+- **Shape source:** `staking-pool.types.ts` mirrors the delegator-facing part of `IStakingPool` and
+  `IStakingPoolRegistry` from Cointmu-ORG/CointMU-Contracts PR #1 (`c55b27f`).
 - **When contracts ship:**
-  1. Add `@cointmu/contracts-abi` at an exact version. The package is **UNVERIFIED**: the
-     maintainers must first create the `cointmu` npm org and publish it.
-  2. A `ContractStakingPoolService` implements the interface with ethers `Contract` over the ABI.
-     Reads go through the main-process RPC path, so they use the `EndpointSelector` in light mode
-     and the local geth in full mode. Writes are signed by the wallet through the existing
-     approval path.
+  1. Add `@cointmu/contracts-abi` at an exact version. The package is **UNVERIFIED**: the `cointmu`
+     npm org has to exist and the package has to be published first.
+  2. A `ContractStakingPoolService` implements the interface with ethers `Contract`. Reads go
+     through the main-process RPC path (gateways in light mode, the local geth in full mode); writes
+     are signed by the wallet through the existing approval path.
   3. The registry address comes from `profile.stakingPoolRegistry`; `null` keeps the mock (devnet)
      or hides delegation (mainnet).
   4. A test checks that every ABI function the TS types mirror exists with the same inputs and
-     outputs, so a new ABI version that breaks the shape fails CI.
-- Solo and delegated positions share the staking view; the validator card is solo, the pool cards
-  are delegation.
+     outputs, so a breaking ABI version fails CI.
 
-## 5. Updates
+## 6. Updates (N15)
 
-Full nodes and validators must update their clients before each hard fork; a client that does not
-know the fork stops following the chain, and its validator goes offline. Separate auto-update of
-the node clients was deferred, so the clients ship only inside app releases: **an app update is a
-client update**.
+Full nodes and validators must run client versions that know every scheduled fork; a client that
+does not stops following the chain and its validator goes offline. Clients arrive only through app
+releases (`pins.json`, N19), so **an app update is a client update**.
 
-Proposed minimum:
+1. **Fork-schedule check.** `pins.json` lists the forks each pinned client version supports. The
+   app reads the fork schedule from the profile's pinned `chainConfig` (N12) and from
+   `/eth/v1/config/fork_schedule` of the gateways or the local Nimbus. If a fork is scheduled that
+   the pinned geth or Nimbus does not support:
+   - **Full mode refuses to start**, with "This version of CointMU can't run a full node past the
+     {fork} upgrade at epoch {N} (about {date}). Update CointMU to use full node mode." Light mode
+     keeps working.
+   - **A running full node or validator is never stopped by the app.** It gets a non-dismissable
+     banner with the countdown, and a tray notification.
+2. **Signed feed notice.** A new item type in the signed announcement feed (verified by
+   `verifySignedFeed`): `mandatory-update` with `minAppVersion`, `profile` and `deadline`. It shows
+   the same banner. The link goes only to the fixed release page (`isAllowedReleasePageUrl`), never
+   to a URL from the feed. The publisher side is a CointMU-Bot PR.
+3. The normal updater (`app/updater.ts`) delivers the release; macOS builds that are not notarized
+   stay notify-only.
 
-1. **Fork-schedule check, no network trust beyond the beacon API.** Each app release records, per
-   profile, the last fork epoch its bundled Lighthouse config knows. The app reads
-   `/eth/v1/config/fork_schedule` from the servers (or the local beacon). If the schedule has a fork
-   the bundled config does not know, the app shows "Update required before epoch N (≈ date)",
-   non-dismissable in full mode, and a tray notification. Lighthouse's behavior with an unknown
-   future fork is **UNVERIFIED**; this check does not depend on it.
-2. **Signed feed notice.** A new item type in the signed announcement feed (verified with
-   `verifySignedFeed`): `mandatory-update` with `minAppVersion`, `profile` and `deadline`. The
-   banner links only to the fixed release page (`isAllowedReleasePageUrl`), never to a URL from
-   the feed.
-3. The normal updater (`app/updater.ts`) delivers the release. macOS builds that are not
-   notarized stay notify-only.
-4. The app never stops a validator because of an update notice. It warns, loudly.
+Risks: the feed is reachable only where the telemetry server is (campus or ZeroTier), so off campus
+only check 1 works; a stolen feed key can only show a false notice that links to the real release
+page; users who ignore the notice go offline at the fork; a release with a broken client reaches
+every full node, so each release candidate runs the devnet soak ([7.2](#72-test-plan)) and ships as
+a prerelease first.
 
-Risks:
+## 7. Security and tests
 
-- The feed is reachable only where the pinned telemetry server is reachable; off that network
-  users see only check 1.
-- A stolen feed key could show false "update now" notices. Because the notice links only to the
-  fixed release page and triggers nothing, the worst case is noise.
-- Users who ignore the notice go offline at the fork and lose rewards.
-- A release with a broken client reaches every full node at once. Mitigation: devnet soak of every
-  release candidate ([6.2](#62-test-plan)) and a staged rollout through `allowPrerelease`.
+### 7.1 Threat model
 
-## 6. Security
+| Asset or surface    | Threat                                                              | Mitigation                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Wallet mnemonic     | Leaks into validator code                                           | Separate validator mnemonic (N7); validator code receives the wallet **address** only.                                                                                               |
+| Validator mnemonic  | Stored or logged                                                    | Shown once; held in main-process memory only during generation; never written or logged; telemetry redaction gains tests for mnemonics and BLS keys.                                 |
+| Validator keystores | Read by another local user or malware                               | EIP-2335 encryption; 0700/0600 (user-only ACLs on Windows); password in `safeStorage` (N8), password file present only while Nimbus loads keys.                                      |
+| Double signing      | Same key in two places                                              | [3.3](#33-safety-against-slashing): single instance, one validator, confirmed orphan stop, liveness pre-check, key states, `hold/`, doppelganger.                                    |
+| Deposit             | Wrong contract, wrong credentials, bad signature, phishing calldata | Profile constant cross-checked with two sources; checks 1–7; decoded fields in the approval view.                                                                                    |
+| Renderer            | XSS reaches node control or keys                                    | Unchanged `sandbox`, `contextIsolation`, no node integration; validator IPC takes enum commands only; no path, URL, token or argument goes from renderer to a spawn or an HTTP call. |
+| IPC                 | A compromised renderer asks main to exit a validator or deposit     | Exit, move-out and deposit need a main-process confirmation dialog plus the wallet approval.                                                                                         |
+| Localhost ports     | Local processes or web pages call engine, REST or keymanager APIs   | 127.0.0.1 only; engine API needs the JWT; keymanager needs the token; REST without `--rest-allow-origin`, so browsers' CORS blocks web pages; REST exposes no key operations.        |
+| Gateways            | Fake data, censorship, chain swap, TLS interception                 | Fixed profiles; SPKI pins on internal endpoints; chain, genesis root and deposit contract checks; signing with the profile chain ID; cross-check (N5).                               |
+| Checkpoint sync     | A gateway serves a fake state                                       | Two gateways must agree on the root; Nimbus verifies the state with its light client (`--trusted-block-root`).                                                                       |
+| Downloaded binaries | Tampered download or cache                                          | Exact pinned sha256 at download and before each spawn; PGP, signed tag and SHA512 checked in CI when pins change; mac geth reproducible on two runners.                              |
+| Update channel      | Malicious update, fake notice, silent staleness                     | electron-updater checks as today; notices link only to the release page; weekly pin check opens PRs or issues.                                                                       |
+| Explorer index      | Data loss during migration                                          | Backup with `VACUUM INTO` before migrating; one transaction; never deleted.                                                                                                          |
+| Telemetry           | Leaks pubkeys, paths, addresses                                     | Existing sanitizer; new tests for BLS pubkeys and validator indices.                                                                                                                 |
 
-### 6.1 Threat model
+### 7.2 Test plan
 
-| Asset or surface    | Threat                                                                       | Mitigation                                                                                                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wallet mnemonic     | Leaks into validator tooling                                                 | Separate validator mnemonic (N7). Validator code paths never receive the wallet secret; they get the wallet **address** only.                                                           |
-| Validator mnemonic  | Stored or logged                                                             | Shown once; passed to Lighthouse over stdin only; never written; telemetry redaction gains a BLS key and mnemonic pattern test.                                                         |
-| Validator keystores | Read by another local user or malware                                        | EIP-2335 encryption; validator dir 0700; password per N8.                                                                                                                               |
-| Double signing      | Same key in two places                                                       | [3.3](#33-safety-against-slashing): single instance, confirmed orphan stop, liveness pre-check, key state, doppelganger.                                                                |
-| Deposit             | Wrong contract, wrong credentials, bad signature, phishing calldata          | Profile constant cross-checked with two servers; checks 1–7 in [3.2](#32-deposit); decoded fields in the approval view.                                                                 |
-| Renderer            | XSS reaches node control or keys                                             | Unchanged `sandbox`, `contextIsolation`, no node integration. Validator and node IPC take only enum commands and validated ids; no path, URL or argument goes from renderer to a spawn. |
-| IPC                 | A compromised renderer asks main to exit a validator or send a deposit       | Exit and deposit need a main-process confirmation dialog (not a renderer modal) plus the wallet approval.                                                                               |
-| Localhost ports     | Other local processes or web pages call the engine, beacon or validator APIs | Bind 127.0.0.1 only; engine API needs the JWT (0600); validator HTTP (if N11) needs its token; beacon HTTP has no `--http-allow-origin`, so browsers' CORS blocks web pages.            |
-| Light-mode servers  | Fake data, censorship, chain swap                                            | Fixed profiles; chain, genesis root and deposit contract checks; signing with the profile chain ID; optional cross-check; TLS pins (N4).                                                |
-| Checkpoint sync     | A server serves a fake finalized state                                       | Two servers must agree; `--wss-checkpoint`.                                                                                                                                             |
-| Bundled binaries    | Tampered download or install                                                 | PGP + sha256 at build; mac geth reproducible across two runners; sha256 check before each spawn; code signing as today.                                                                 |
-| Update channel      | Malicious update or fake notice                                              | electron-updater signature checks as today; notices link only to the fixed release page.                                                                                                |
-| Telemetry           | Leaks pubkeys, paths, addresses                                              | Existing sanitizer; new tests for BLS pubkeys and validator indices.                                                                                                                    |
+**Unit (vitest, every PR):** profiles (packaged ignores env, QA flag, endpoint kinds and pins),
+endpoint selector (health rules, failover, backoff, chain check before first call, off-campus
+classification), cross-check mismatch, store migration `mining.lowPriority` → `node.lowPriority` on
+the 1.6.18, 1.7.1 and 1.10.0 fixtures with wallet keys deep-equal, `pins.json` verification
+(mismatch deletes and refuses), fork-schedule check, argument builders (doppelganger never off,
+loopback addresses), PID matchers, validator state machine, `validatorKeys/` against EIP-2333 and
+EIP-2335 vectors, deposit checks 1–7 with wrong fork version, credentials and signature, keymanager
+client allowlist, explorer index: folder rename, v1 → v2 migration on a real 1.x fixture (rows
+deep-equal after), crash mid-migration, repeat run, newer version left untouched, head-below-tip
+waits instead of rebuilding, light-mode first backfill cap.
 
-### 6.2 Test plan
+**Integration (CI, Linux):** the pinned geth and Nimbus on a throwaway local devnet inside CI (not
+the devnet host): start and stop order, crash restart, exit-129 handling with a forced duplicate,
+orphan stop, port binding (nothing but P2P on non-loopback), keymanager token required. A CI-only
+cross-check of `validatorKeys/` against `ethstaker-deposit-cli`.
 
-**Unit (vitest, every PR):** profile resolution (packaged ignores env), endpoint selector (health
-rules, failover, backoff, chain check before first call), cross-check mismatch, store migration
-`mining.lowPriority` → `node.lowPriority` on the 1.6.18, 1.7.1 and 1.10.0 fixtures with wallet
-keys deep-equal, process argument builders, PID matchers per binary, validator state machine,
-deposit checks 1–7 against spec test vectors and against a deposit made with a wrong fork version,
-wrong credentials and a bad signature, key state transitions, fork-schedule check.
+**End to end on the devnet host** (after the CointMU-Node interop PR, [2.7](#27-devnet-interop-plan-a-nimbus-node-on-devnet-19129);
+the app is the only writer, through normal transactions): light mode and the gateway-down UI;
+full mode with checkpoint sync and light ↔ full switching; a new validator from mnemonic to
+deposit, activation, attesting, doppelganger on restart, liveness block while the key runs on
+another client, move-out and import, exit, withdrawal; the 1.x index fixture migrated and extended
+past the merge; a 7-day soak of one validator for the resource numbers.
 
-**Integration (CI, Linux):** spawn the pinned geth and Lighthouse on a throwaway local devnet in CI
-(no devnet host): start order, stop order, crash restart, orphan stop of each process, JWT and
-port binding (assert nothing listens on non-loopback except the P2P ports).
+**Per platform** (Linux AppImage and deb, Windows x64, macOS arm64): binary download and checks,
+full mode, validator, sleep and resume, login auto-start (XDG on Linux), quit confirmation, tray.
+Whether the downloaded Nimbus and CI-built geth start on macOS without Gatekeeper prompts is
+**UNVERIFIED** and checked here.
 
-**End to end on the devnet host (read-only for the host; the app is the only writer, through
-normal transactions):**
+## 8. Implementation phases
 
-- Light mode against the devnet profile; then kill the endpoint and check the all-down UI.
-- Full mode: checkpoint sync from the devnet beacon, switch light ↔ full without a restart.
-- Validator: new mnemonic, deposit of 32 CMU from a funded test wallet, activation, attesting,
-  doppelganger on restart, liveness block with the key running in a second VC, move-out and
-  import, exit, withdrawal.
-- 7-day soak of one validator for the resource numbers in [2.3](#23-checkpoint-sync-resources-laptops).
+Small PRs into `MainPoS` (plus one in CointMU-Node), in order. Estimates are engineer-days
+including tests and review fixes.
 
-**Per platform:** Linux (AppImage and deb), macOS arm64 (signed, notarized build if available),
-Windows x64 (light mode and delegation; full mode only if N1 is not option A). Sleep and resume,
-login auto-start, quit confirmation, tray, on each.
+| #   | PR                                                                                                                                                                                           | Depends on                      | Estimate |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------- |
+| 0   | This design doc                                                                                                                                                                              | –                               | done     |
+| 1   | `network/` profiles with endpoint kinds and pins, QA-only devnet flag, pinned `chainConfig` (placeholder files until CointMU-Node ships them)                                                | 0                               | 2–3      |
+| 2   | `EndpointSelector` on the pinned session: probes, failover, backoff, chain check on connect, gateway-down and off-campus UI                                                                  | 1                               | 3–4      |
+| 3   | Light mode default: no geth at start, genesis init and bundled geth removed, `node.lowPriority` migration, A12, token-scan first-backfill cap, supply removed, 1.x chain data deletion offer | 2                               | 3–4      |
+| 4   | Beacon for every profile: beacon IPC outside devnet, staking view and dashboard tiles from gateways                                                                                          | 2                               | 2        |
+| 5   | Cross-check (finalized, sends) and two-gateway broadcast                                                                                                                                     | 2                               | 2        |
+| 6   | Explorer index: per-profile folders, v2 migration with backup, no-delete rules, finalized marker, light first-backfill cap, source switch                                                    | 2                               | 4–5      |
+| 7   | `pins.json`, downloader with cache and checks, macOS geth 1.17.11 CI build published as a release asset                                                                                      | 0                               | 4–5      |
+| 8   | Weekly `node-pins.yml` workflow                                                                                                                                                              | 7                               | 1–2      |
+| N   | **CointMU-Node:** Nimbus on devnet 19129, interop and key-move checks ([2.7](#27-devnet-interop-plan-a-nimbus-node-on-devnet-19129))                                                         | 0                               | 2–3      |
+| 9   | Process manager: two PID files and matchers, orphan stop order, port scan for Nimbus, `node-supervisor` with a Nimbus readiness rule                                                         | 7                               | 3–4      |
+| 10  | Full mode: geth PoS args and the 1912 genesis from CointMU-Node, Nimbus with checkpoint sync, readiness, start and stop, light ↔ full, fork-schedule refusal                                 | 9, N, CointMU-Node chain config | 5–7      |
+| 11  | `validatorKeys/`: EIP-2333/2334/2335, deposit data, SSZ roots, BLS sign and verify, vectors, deposit-cli cross-check                                                                         | 0                               | 4–6      |
+| 12  | Validator keys UI: mnemonic, backup, import with EIP-3076, `safeStorage` password, keymanager client                                                                                         | 10, 11                          | 4–5      |
+| 13  | Deposit flow with checks 1–7, 0x01 default and 0x02 advanced, warning, approval view                                                                                                         | 11, 12                          | 3        |
+| 14  | Validator lifecycle and guards: state machine, exit 129, `hold/`, liveness pre-check, key states, move-out through the keymanager API                                                        | 12                              | 4–5      |
+| 15  | Online keeping: tray, XDG autostart, power blocker, sleep report, quit text                                                                                                                  | 14                              | 2–3      |
+| 16  | Exit and withdrawal (signed in `validatorKeys/`, EL fallback), "Your validator" on the #181/#183 card                                                                                        | 14                              | 2–3      |
+| 17  | Update notices: fork-schedule banner, `mandatory-update` feed item (and the CointMU-Bot publisher PR)                                                                                        | 4, 10                           | 2–3      |
+| 18  | Delegation: `ContractStakingPoolService` and the ABI shape test                                                                                                                              | contracts deployed, npm package | 3–4      |
+| 19  | End to end on the devnet per platform, 7-day soak, release checklist, README                                                                                                                 | 1–17, N                         | 5–7      |
 
-## 7. Implementation phases
+Total without 18: about 56–74 engineer-days (CointMU-Node PR included). Phases 1–6 (light mode and
+the index) ship and get tested before any full-node work; 7–8, N and 11 can run in parallel with
+them.
 
-Small PRs into `MainPoS`, in order. Estimates are engineer-days including tests and review fixes.
+## 9. Decisions
 
-| #   | PR                                                                                                                          | Depends on                      | Estimate |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------- |
-| 0   | This design doc                                                                                                             | –                               | done     |
-| 1   | `network/` profiles: move devnet config and chain check, profile type, packaged-build rule                                  | 0, N3, N12 (fields only)        | 2–3      |
-| 2   | `EndpointSelector`: probes, failover, backoff, chain check on connect, all-down UI                                          | 1                               | 3–4      |
-| 3   | Light mode default: no geth at start, genesis init deleted, `node.lowPriority` migration, A12, explorer and token scan caps | 2, N13, N18                     | 3–4      |
-| 4   | Beacon for every profile: beacon IPC outside devnet, staking view and dashboard tiles from servers                          | 2                               | 2        |
-| 5   | Cross-check setting and two-server broadcast                                                                                | 2, N5                           | 2        |
-| 6   | Binary pipeline: pins, PGP and sha256 fetch script, mac geth 1.17.11 CI build, spawn-time hash check                        | 0, N1, N2, N19                  | 3–5      |
-| 7   | Process manager: three PID files, matchers, orphan stop order, port scan, supervisor change if needed                       | 6                               | 3–4      |
-| 8   | Full mode: geth PoS args, JWT, beacon with checkpoint sync and `--wss-checkpoint`, readiness, start/stop, light ↔ full      | 7, N12, N13                     | 5–7      |
-| 9   | Validator keys: mnemonic, `validator-manager create`, keystore storage, backup and import UI                                | 8, N7, N8, N11                  | 4–5      |
-| 10  | Deposit: checks 1–7, SSZ roots, BLS verify, warning, approval view                                                          | 9, N6, N9                       | 3–4      |
-| 11  | Validator lifecycle and guards: state machine, doppelganger, liveness pre-check, key states, move-out                       | 9, N10                          | 4–5      |
-| 12  | Online keeping: tray, Linux autostart, power blocker, sleep report, quit text                                               | 11, N16                         | 2–3      |
-| 13  | Exit and withdrawal flow, "your validator" status on the #181/#183 card                                                     | 11                              | 2–3      |
-| 14  | Update notices: fork-schedule check, `mandatory-update` feed item (with a CointMU-Bot PR for the publisher)                 | 4, N15                          | 2–3      |
-| 15  | Delegation: `ContractStakingPoolService` and ABI shape test                                                                 | contracts deployed, npm package | 3–4      |
-| 16  | E2E on the devnet per platform, 7-day soak, release checklist and README                                                    | 1–14                            | 4–6      |
+### 9.1 Maintainer decisions, 2026-12-06
 
-Total without 15: about 45–60 engineer-days. 1–5 (light mode) can ship and be tested before any
-full-node work; 6–8 can run in parallel with 4–5.
+| #   | Decision                                                                                                                                                                                                                                                                                       | Applied in    |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| N1  | Ethereum's model: the 6 servers are validators (pool, Lighthouse) and gateways (RPC, beacon API, checkpoint state); full mode uses P2P. Users may only delegate (light) or solo-validate (full) on every PC. The app runs Nimbus, the servers Lighthouse. Devnet interop plan in CointMU-Node. | 0, 2, 3, 2.7  |
+| N2  | macOS geth 1.17.11 built in CI from the pinned tag, the #167 pattern.                                                                                                                                                                                                                          | 2.1           |
+| N3  | Public releases mainnet only; devnet only in internal QA builds.                                                                                                                                                                                                                               | 1.1           |
+| N4  | Internal and public endpoint kinds; only internal ones (SPKI-pinned) filled in now; going public is a profile change. The UI explains off-campus and suggests ZeroTier or full mode.                                                                                                           | 1.1, 1.4      |
+| N5  | Cross-check on for sends and the finalized check.                                                                                                                                                                                                                                              | 1.3           |
+| N6  | 0x01 to the wallet by default; 0x02 as an advanced option.                                                                                                                                                                                                                                     | 3.2           |
+| N7  | Separate validator mnemonic.                                                                                                                                                                                                                                                                   | 3.1           |
+| N8  | `safeStorage`, with a 0600 file fallback.                                                                                                                                                                                                                                                      | 3.1           |
+| N9  | Add `@noble/curves` for the BLS check of the deposit signature.                                                                                                                                                                                                                                | 3.1, 3.2      |
+| N10 | Doppelganger detection always on, no toggle.                                                                                                                                                                                                                                                   | 3.3           |
+| N11 | Keymanager API on 127.0.0.1 only with a 0600 token file, used only by main.                                                                                                                                                                                                                    | 2.3, 3.4      |
+| N12 | CointMU-Node owns the chain parameters (`config.yaml`, `genesis.ssz`, ENRs, deposit contract, fork schedule); the app bundles a copy pinned by sha256.                                                                                                                                         | 1.1, 2.3      |
+| N13 | Gateways serve finalized state for checkpoint sync with a rate limit; light clients cap the first explorer and token backfill to 7 days, then incremental; no supply figure in light mode.                                                                                                     | 1.5, 2.4, 4.4 |
+| N14 | One validator per install in 2.0.                                                                                                                                                                                                                                                              | 3             |
+| N15 | Fork-schedule check plus a `mandatory-update` feed item; the app never stops a validator for an update; full mode refuses to start when the pinned client is too old for a scheduled fork.                                                                                                     | 6             |
+| N16 | XDG autostart on Linux; NAT off by default (`--nat none` for geth, `--nat=none` for Nimbus).                                                                                                                                                                                                   | 2.3, 3.7      |
+| N17 | Fee recipient = wallet address; no external builders.                                                                                                                                                                                                                                          | 2.3           |
+| N18 | Offer deletion of the 1.x chain data like the DAG files; not the explorer index.                                                                                                                                                                                                               | 1.5           |
+| N19 | geth and Nimbus not in the installer; downloaded on first use, exact pinned versions, verified, cached; a weekly workflow opens bump PRs or issues.                                                                                                                                            | 2.2           |
+| N20 | Keep and migrate the explorer index: valid PoW blocks stay, versioned schema with PoS fields, safe repeatable migration, one index per profile, local geth or gateway source, incremental; optimization later.                                                                                 | 4             |
 
-## 8. Open decisions for the maintainers
+### 9.2 Follow-up questions
 
-- **N1. Windows full node and solo validator.** Lighthouse has no Windows binary since v8.0.1.
-  Options A–E in [2.1](#21-bundle-versions-and-platform-matrix). Recommendation: **A** (Windows:
-  light mode and delegation in 2.0).
-- **N2. macOS geth source.** Build v1.17.11 in CI from the tag with a pinned sha256 (recommended,
-  the #167 pattern), or repackage Homebrew's bottle.
-- **N3. Profiles in packaged builds.** Recommendation: public releases mainnet only; devnet in
-  internal QA builds.
-- **N4. Server transport.** Are the 6 servers reachable from the public internet? Domain with a
-  public certificate, or IPs with self-signed certificates and SPKI pins like the telemetry
-  server? Without public reachability light mode works only on campus.
-- **N5. Cross-check default.** On or off? Recommendation: on for sends (nonce/balance, two-server
-  broadcast), on for the finalized check.
-- **N6. Withdrawal credentials.** 0x01 (recommended) or 0x02, and whether to offer 0x02 as an
-  advanced choice.
-- **N7. Validator mnemonic.** Separate (recommended) or derived from the wallet mnemonic.
-- **N8. Keystore password.** `safeStorage` with a 0600-file fallback (recommended), plain 0600 file,
-  or a password at every start.
-- **N9. BLS signature check of the deposit.** Add `@noble/curves` as an explicit dependency (it
-  has BLS12-381; ethers already pulls a version of it) to verify the signature, or skip check 6
-  and rely on Lighthouse having produced the data. Recommendation: add it; a bad signature loses
-  32 CMU.
-- **N10. Doppelganger protection toggle.** Always on (recommended) or an advanced toggle.
-- **N11. Validator HTTP API.** Enable it on 127.0.0.1 with its token so the app manages keys
-  through the keymanager API and `validator-manager import`, or manage keys only with the client
-  stopped through CLI commands.
-- **N12. 1912 PoS chain parameters.** Who provides and signs off the consensus config
-  (`config.yaml`, `genesis.ssz`, boot ENRs), genesis validators root, deposit contract address and
-  block, slot time, fork schedule (including Prague for EIP-7002 exits), execution bootnodes.
-  Proposal: CointMU-Node owns them, and the app bundles a copy pinned by sha256.
-- **N13. Server load.** Do mainnet servers expose the finalized-state download for checkpoint
-  sync, with what rate limit? Do light clients cap explorer indexing and token scans to a recent
-  window (recommended: 7 days), and does the supply figure come back?
-- **N14. Validators per install.** One (recommended for 2.0) or several.
-- **N15. Update policy.** Fork-schedule check plus `mandatory-update` feed item (recommended),
-  and confirm that the app never stops a validator on its own for an update.
-- **N16. Linux auto-start and UPnP.** Add an XDG autostart entry on Linux (recommended); keep
-  Lighthouse's UPnP on or pass `--disable-upnp`.
-- **N17. Fee recipient and builders.** Fee recipient = the wallet address (recommended); no
-  external block builders in 2.0.
-- **N18. 1.x chain data.** Offer deletion like the DAG files (recommended), or leave it.
-- **N19. Bundle or download.** Ship geth and Lighthouse in every installer (+165–210 MB), or
-  download on first use of full mode with the same pins (smaller installer, needs reachability
-  at that moment).
+These came out of applying N1 and N20. Each has a recommendation; the phases assume it.
 
-## 9. Sources
+- **O1. Validator key generation.** In the app with `@noble/curves` and `node:crypto`, tested
+  against the EIP vectors and cross-checked in CI against `ethstaker-deposit-cli` (recommended), or
+  download `ethstaker-deposit-cli` as a third pinned binary. Nimbus does not generate keys.
+- **O2. What "PGP + sha256 before use" means for Nimbus.** Nimbus signs its git tag but not its
+  binaries; it publishes SHA512 sums in the release notes. Recommendation: CI checks the signed tag
+  and the SHA512 sums when a pin changes, and the app checks the pinned sha256 at download and
+  before every spawn.
+- **O3. Nonce and difficulty for 1.x rows.** The v1 index never stored them. Recommendation: add the
+  columns, fill them for blocks indexed from now on, and leave 1.x rows NULL rather than re-read
+  them (a re-read is close to the rebuild N20 rules out).
+- **O4. Hosting the CI-built macOS geth.** As an asset of the CointMU App GitHub release, pinned by
+  sha256 (recommended).
+- **O5. Nimbus validator inside the beacon node** (recommended, Nimbus's default and advice
+  [S23]) instead of the separate `nimbus_validator_client`.
+
+## 10. Sources
 
 All checked on 2026-12-06.
 
 - [S1] geth v1.17.11 release, 2026-12-03: https://github.com/ethereum/go-ethereum/releases/tag/v1.17.11
 - [S2] geth downloads page (builder keys; "Mac users should get their builds from Homebrew or compile themselves"): https://geth.ethereum.org/downloads
 - [S3] Official geth build store listings: https://gethstore.blob.core.windows.net/builds?restype=container&comp=list&prefix=geth-linux-amd64-1.17.11 , `…prefix=geth-windows-amd64-1.17.11`, `…prefix=geth-darwin-arm64` (latest stable 1.15.6)
-- [S4] Lighthouse v8.3.3 release, 2026-11-09 (assets; PGP key `15E66D941F697E28F49381F426416DC3F30674B0`): https://github.com/sigp/lighthouse/releases/tag/v8.3.3
-- [S5] Lighthouse v8.0.0 release notes, "last Lighthouse release supporting Windows": https://github.com/sigp/lighthouse/releases/tag/v8.0.0
-- [S6] Lighthouse book v8.3.3, installation (Windows not officially supported; system requirements): https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/installation.md
-- [S7] Lighthouse book v8.3.3, binary platforms: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/installation_binaries.md
-- [S8] Lighthouse v8.1.0 notes ("Remove Windows CI jobs (#8362)", "Remove Windows in the documentation (#8628)"): https://github.com/sigp/lighthouse/releases/tag/v8.1.0 ; open issue "Regular panic crash on Windows": https://github.com/sigp/lighthouse/issues/6467
-- [S9] Lighthouse v8.3.3 `bn` CLI reference: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/help_bn.md
-- [S10] Lighthouse v8.3.3 `vc` CLI reference: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/help_vc.md
-- [S11] Lighthouse v8.3.3 `validator-manager create` reference and guide: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/help_vm_create.md , https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_manager_create.md
-- [S12] Lighthouse book, doppelganger protection: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_doppelganger.md
-- [S13] Lighthouse book, slashing protection (EIP-3076 import/export): https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_slashing_protection.md
-- [S14] Lighthouse book, checkpoint sync: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/advanced_checkpoint_sync.md
-- [S15] Lighthouse book, voluntary exits (CL exit, EL exit after Pectra): https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_voluntary_exit.md
-- [S16] Lighthouse book, consolidation (0x02 one-way): https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_consolidation.md
-- [S17] geth v1.17.11 flags: https://github.com/ethereum/go-ethereum/blob/v1.17.11/cmd/utils/flags.go
-- [S18] EIP-2333, BLS12-381 key generation: https://eips.ethereum.org/EIPS/eip-2333
-- [S19] EIP-2334, BLS12-381 deterministic account hierarchy: https://eips.ethereum.org/EIPS/eip-2334
-- [S20] EIP-2335, BLS12-381 keystore: https://eips.ethereum.org/EIPS/eip-2335
-- [S21] EIP-3076, slashing protection interchange format: https://eips.ethereum.org/EIPS/eip-3076
-- [S22] EIP-7002, execution layer triggerable withdrawals: https://eips.ethereum.org/EIPS/eip-7002
-- [S23] EIP-7251, increase the MAX_EFFECTIVE_BALANCE: https://eips.ethereum.org/EIPS/eip-7251
-- [S24] EIP-6110, supply validator deposits on chain: https://eips.ethereum.org/EIPS/eip-6110
-- [S25] Consensus specs: phase0 constants (`MIN_EPOCHS_TO_INACTIVITY_PENALTY`, `SHARD_COMMITTEE_PERIOD`, `MIN_VALIDATOR_WITHDRAWABILITY_DELAY`) https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md ; Electra (`MIN_ACTIVATION_BALANCE`, `COMPOUNDING_WITHDRAWAL_PREFIX`, `apply_pending_deposit`, `process_deposit_request`, signature "not checked by the deposit contract") https://github.com/ethereum/consensus-specs/blob/master/specs/electra/beacon-chain.md
-- [S26] Nimbus v26.11.2 release (Linux amd64, Windows amd64, macOS arm64): https://github.com/status-im/nimbus-eth2/releases/tag/v26.11.2
-- [S27] Prysm v7.3.3 release (linux-amd64, windows-amd64, darwin-arm64 for beacon-chain and validator): https://github.com/OffchainLabs/prysm/releases/tag/v7.3.3
-- [S28] Homebrew `ethereum` formula (1.17.11, arm64 bottles): https://formulae.brew.sh/formula/ethereum
-- [S29] Electron `powerSaveBlocker` and `powerMonitor`: https://github.com/electron/electron/blob/main/docs/api/power-save-blocker.md , https://github.com/electron/electron/blob/main/docs/api/power-monitor.md
+- [S4] Lighthouse v8.3.3 release (no Windows asset): https://github.com/sigp/lighthouse/releases/tag/v8.3.3
+- [S5] Lighthouse v8.0.0 release notes, "the last Lighthouse release supporting Windows": https://github.com/sigp/lighthouse/releases/tag/v8.0.0
+- [S6] Lighthouse v8.1.0 notes ("Remove Windows CI jobs (#8362)"): https://github.com/sigp/lighthouse/releases/tag/v8.1.0 ; open issue "Regular panic crash on Windows": https://github.com/sigp/lighthouse/issues/6467
+- [S7] Lighthouse book v8.3.3, slashing protection export: https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_slashing_protection.md
+- [S8] Lighthouse book v8.3.3, consolidation (0x02 one-way): https://github.com/sigp/lighthouse/blob/v8.3.3/book/src/validator_consolidation.md
+- [S9] geth v1.17.11 flags: https://github.com/ethereum/go-ethereum/blob/v1.17.11/cmd/utils/flags.go
+- [S10] EIP-2333, BLS12-381 key generation: https://eips.ethereum.org/EIPS/eip-2333
+- [S11] EIP-2334, BLS12-381 deterministic account hierarchy: https://eips.ethereum.org/EIPS/eip-2334
+- [S12] EIP-2335, BLS12-381 keystore: https://eips.ethereum.org/EIPS/eip-2335
+- [S13] EIP-3076, slashing protection interchange format: https://eips.ethereum.org/EIPS/eip-3076
+- [S14] EIP-7002, execution layer triggerable withdrawals: https://eips.ethereum.org/EIPS/eip-7002
+- [S15] EIP-7251, increase the MAX_EFFECTIVE_BALANCE: https://eips.ethereum.org/EIPS/eip-7251
+- [S16] EIP-6110, supply validator deposits on chain: https://eips.ethereum.org/EIPS/eip-6110
+- [S17] Consensus specs: phase0 constants (`MIN_EPOCHS_TO_INACTIVITY_PENALTY`, `SHARD_COMMITTEE_PERIOD`, `MIN_VALIDATOR_WITHDRAWABILITY_DELAY`) https://github.com/ethereum/consensus-specs/blob/master/specs/phase0/beacon-chain.md ; Electra (`MIN_ACTIVATION_BALANCE`, `apply_pending_deposit`, `process_deposit_request`, signature "not checked by the deposit contract") https://github.com/ethereum/consensus-specs/blob/master/specs/electra/beacon-chain.md
+- [S18] Nimbus v26.11.2 release, 2026-12-01 (assets for Linux, Windows, macOS arm64; SHA512 sums; urgency): https://github.com/status-im/nimbus-eth2/releases/tag/v26.11.2 ; signed tag object: https://api.github.com/repos/status-im/nimbus-eth2/git/tags/ac9323d58516e942930c9f05fac2bb8edcd90e13
+- [S19] Nimbus book v26.11.2, command line options (`--network`, `--el`, `--jwt-secret`, ports, `--nat`, `--external-beacon-api-url`, `--trusted-block-root`, `--rest*`, `--keymanager*`, `--doppelganger-detection`, `--suggested-fee-recipient`, `--payload-builder`): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/options.md
+- [S20] Nimbus book, doppelganger detection (on by default, exit code 129): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/doppelganger-detection.md
+- [S21] Nimbus book, trusted node sync (light-client verification, backfill): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/trusted-node-sync.md
+- [S22] Nimbus book, migration (`slashingdb export`/`import`, EIP-3076) and key generation pointer: https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/migration.md , https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/more-keys.md
+- [S23] Nimbus book, separate validator client (integrated by default; slashing warning): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/validator-client.md
+- [S24] Nimbus book, data directory (`secrets` files per pubkey; 0700/0600 and Windows ACLs): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/data-dir.md
+- [S25] Nimbus book, checksums: https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/checksums.md
+- [S26] Nimbus book, system requirements: https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/hardware.md
+- [S27] Nimbus Docker image `statusim/nimbus-eth2:multiarch-v26.11.2` (published 2026-12-01): https://hub.docker.com/r/statusim/nimbus-eth2/tags ; Nimbus book, Docker: https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/docker.md
+- [S28] Electron `powerSaveBlocker` and `powerMonitor`: https://github.com/electron/electron/blob/main/docs/api/power-save-blocker.md , https://github.com/electron/electron/blob/main/docs/api/power-monitor.md
+- [S29] Nimbus v26.11.2 source: custom network files (`config.yaml`, `genesis.ssz`, `bootstrap_nodes.yaml`, `boot_enr.yaml`) https://github.com/status-im/nimbus-eth2/blob/v26.11.2/beacon_chain/networking/network_metadata.nim ; `SLOT_DURATION_MS` https://github.com/status-im/nimbus-eth2/blob/v26.11.2/beacon_chain/spec/presets.nim
 - [S30] ethers v6 `Mnemonic`: https://docs.ethers.org/v6/api/wallet/#Mnemonic
+- [S31] ethstaker-deposit-cli v1.3.0 release (binaries for Linux, Windows, macOS) and `existing-mnemonic` options (`--devnet_chain_setting`, `--compounding`, `--mnemonic`): https://github.com/eth-educators/ethstaker-deposit-cli/releases/tag/v1.3.0 , https://github.com/eth-educators/ethstaker-deposit-cli/blob/v1.3.0/docs/src/existing_mnemonic.md
+- [S32] Keymanager API specification (bearer token; deleting a keystore returns its EIP-3076 slashing protection data): https://ethereum.github.io/keymanager-APIs/ ; Nimbus book, Keymanager API: https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/keymanager-api.md
+- [S33] Beacon API specification (genesis, syncing, deposit contract, finality checkpoints, liveness, voluntary exit pool, fork schedule): https://ethereum.github.io/beacon-APIs/
+- [S34] Nimbus book, voluntary exit (`deposits exit`): https://github.com/status-im/nimbus-eth2/blob/v26.11.2/docs/the_nimbus_book/src/voluntary-exit.md
+- [S35] SQLite `VACUUM INTO` and `PRAGMA user_version`: https://www.sqlite.org/lang_vacuum.html#vacuuminto , https://www.sqlite.org/pragma.html#pragma_user_version
+- [S36] geth v1.17.11 defaults (`HistoryMode: KeepAll`): https://github.com/ethereum/go-ethereum/blob/v1.17.11/eth/ethconfig/config.go
+- [S37] GitHub Docs, events triggered by `GITHUB_TOKEN` do not start new workflow runs: https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication#using-the-github_token-in-a-workflow
