@@ -281,7 +281,8 @@ npm run dev
 - **No extension bridge.** The extension sync server (port 8765) does not start, so the Chrome extension, which only knows chain 1912, never receives devnet data.
 - **Separate profile.** User data lives in a folder named after the usual one with `-devnet` added (on Linux, `~/.config/CointMU-devnet`). Keystores, settings and caches never mix with mainnet data.
 - **Marker.** The title bar shows `DEVNET 19129`, and the sidebar names the devnet instead of CointMU Mainnet.
-- **Beacon API.** Main reads the beacon node through a small read-only client (`src/main/devnet/beaconClient.ts`). It supports the chain spec (slot length), validators, balances, liveness, rewards and duties. The renderer calls it through `window.api.beacon` and never fetches the beacon node directly.
+- **Beacon API.** Main reads the beacon node through a small read-only client (`src/main/beacon/beaconClient.ts`). It supports the chain spec (slot length), validators, balances, liveness, rewards and duties. The renderer calls it through `window.api.beacon` and never fetches the beacon node directly.
+- **Network profiles.** Devnet mode is the `devnet` profile in `src/main/network/` (2.0 design, section 1.1). A build with `MAIN_VITE_QA_DEVNET=1` is an internal QA build that runs only the devnet profile; this version refuses to start one, because gateway calls through the pinned endpoint selector come in a later release. The release workflow never sets that flag. Gateway lists (`MAIN_VITE_MAINNET_GATEWAYS`, `MAIN_VITE_DEVNET_GATEWAYS`) are baked in at build time and are not read from the environment at runtime.
 
 The devnet only accepts connections from the campus LAN.
 

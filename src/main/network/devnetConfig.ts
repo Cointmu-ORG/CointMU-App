@@ -1,15 +1,12 @@
+import { NetworkConfigError } from "./networkConfigError";
+
 /**
  * Dev-only devnet mode: an unpackaged app (npm run dev) started with
  * MAIN_VITE_DEVNET=1 talks to the PoS devnet (Cointmu-ORG/CointMU-Node
  * devnet/) instead of spawning its bundled geth. A packaged app ignores every
- * devnet variable, even one baked in at build time.
+ * one of these variables, even one baked in at build time. The chain ID and
+ * userData suffix come from the devnet profile (networkProfiles.ts).
  */
-
-/** The only chain a devnet session may talk to; checked at startup. */
-export const DEVNET_CHAIN_ID = 19129;
-
-/** Suffix of the userData folder, so devnet keystores and caches stay apart. */
-export const DEVNET_USER_DATA_SUFFIX = "-devnet";
 
 const DEVNET_FLAG_ON = "1";
 const ALLOWED_PROTOCOLS: ReadonlySet<string> = new Set(["http:", "https:"]);
@@ -28,25 +25,20 @@ export interface DevnetEnv {
   readonly MAIN_VITE_DEVNET_BEACON?: string;
 }
 
-/** MAIN_VITE_DEVNET=1 was set in a dev run, but an endpoint is missing or unusable. */
-export class DevnetConfigError extends Error {
-  override name = "DevnetConfigError";
-}
-
 /**
  * @param name - The variable name, for the error message.
  * @param raw - Its value.
  * @returns The URL as given, without a trailing slash.
- * @throws {DevnetConfigError} When it is missing, not http(s), carries
+ * @throws {NetworkConfigError} When it is missing, not http(s), carries
  *   credentials, a path, a query or a fragment.
  */
 function parseEndpoint(name: string, raw: string | undefined): string {
-  if (!raw) throw new DevnetConfigError(`${name} is not set`);
+  if (!raw) throw new NetworkConfigError(`${name} is not set`);
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new DevnetConfigError(`${name} is not a URL`);
+    throw new NetworkConfigError(`${name} is not a URL`);
   }
   const hasExtras =
     url.username !== "" ||
@@ -55,7 +47,7 @@ function parseEndpoint(name: string, raw: string | undefined): string {
     url.search !== "" ||
     url.hash !== "";
   if (!ALLOWED_PROTOCOLS.has(url.protocol) || hasExtras) {
-    throw new DevnetConfigError(`${name} must be a bare http(s) origin`);
+    throw new NetworkConfigError(`${name} must be a bare http(s) origin`);
   }
   return url.origin;
 }
@@ -66,7 +58,7 @@ function parseEndpoint(name: string, raw: string | undefined): string {
  * @param isPackaged - app.isPackaged; true ignores the devnet variables.
  * @param env - The build-time environment (import.meta.env).
  * @returns The endpoints, or null for a normal session.
- * @throws {DevnetConfigError} When devnet mode is on in a dev run but an
+ * @throws {NetworkConfigError} When devnet mode is on in a dev run but an
  *   endpoint is unusable; there is no default endpoint.
  */
 export function resolveDevnetConfig(

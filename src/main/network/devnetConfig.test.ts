@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  DevnetConfigError,
-  resolveDevnetConfig,
-  type DevnetEnv,
-} from "./devnetConfig";
+import { resolveDevnetConfig, type DevnetEnv } from "./devnetConfig";
+import { NetworkConfigError } from "./networkConfigError";
 
 const RPC = "http://10.0.0.7:8586";
 const BEACON = "http://10.0.0.7:8587";
@@ -57,7 +54,7 @@ describe("resolveDevnetConfig", () => {
     (name) => {
       expect(() =>
         resolveDevnetConfig(false, { ...DEVNET_ENV, [name]: undefined }),
-      ).toThrow(DevnetConfigError);
+      ).toThrow(NetworkConfigError);
     },
   );
 
@@ -72,6 +69,6 @@ describe("resolveDevnetConfig", () => {
   ])("rejects the endpoint %s", (raw) => {
     expect(() =>
       resolveDevnetConfig(false, { ...DEVNET_ENV, MAIN_VITE_DEVNET_RPC: raw }),
-    ).toThrow(DevnetConfigError);
+    ).toThrow(NetworkConfigError);
   });
 });

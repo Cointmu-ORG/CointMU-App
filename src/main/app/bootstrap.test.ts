@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NetworkProfile } from "../network/networkProfiles";
 
 const electronApp = vi.hoisted(() => ({
   isPackaged: false,
@@ -83,7 +84,7 @@ describe("bootstrap devnet mode", () => {
   const BEACON = "http://10.0.0.7:8587";
 
   async function activeDevnet(): Promise<unknown> {
-    const { getDevnetConfig } = await import("../devnet/devnetConfig");
+    const { getDevnetConfig } = await import("../network/devnetConfig");
     return getDevnetConfig();
   }
 
@@ -129,11 +130,86 @@ describe("bootstrap devnet mode", () => {
     await runBootstrap();
 
     expect(electronApp.showErrorBox).toHaveBeenCalledWith(
-      "CointMU devnet mode",
+      "CointMU network settings",
       "MAIN_VITE_DEVNET_RPC is not set",
     );
     expect(electronApp.exit).toHaveBeenCalledWith(1);
     expect(await activeDevnet()).toBeNull();
     expect(electronApp.setPath).not.toHaveBeenCalled();
+  });
+
+  it("records the devnet profile in a dev run", async () => {
+    electronApp.isPackaged = false;
+
+    await runBootstrap();
+
+    expect((await activeProfile()).id).toBe("devnet");
+  });
+});
+
+async function activeProfile(): Promise<NetworkProfile> {
+  const { getActiveProfile } = await import("../network/activeNetwork");
+  return getActiveProfile();
+}
+
+describe("bootstrap network profile", () => {
+  const PIN = Buffer.alloc(32, 7).toString("base64");
+  const GATEWAYS = JSON.stringify([
+    {
+      id: "gw1",
+      kind: "internal",
+      rpcUrl: "https://10.0.0.7:8545",
+      beaconUrl: "https://10.0.0.7:5052",
+      pins: [PIN],
+    },
+  ]);
+
+  beforeEach(() => {
+    electronApp.appPath = mkdtempSync(join(tmpdir(), "cointmu-env-"));
+    electronApp.isPackaged = true;
+  });
+
+  afterEach(() => {
+    rmSync(electronApp.appPath, { recursive: true, force: true });
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+  });
+
+  it("runs mainnet with the gateways baked into the build", async () => {
+    vi.stubEnv("MAIN_VITE_MAINNET_GATEWAYS", GATEWAYS);
+
+    await runBootstrap();
+
+    const profile = await activeProfile();
+    expect(profile.id).toBe("mainnet");
+    expect(profile.endpoints).toHaveLength(1);
+    expect(electronApp.setPath).not.toHaveBeenCalled();
+    expect(electronApp.exit).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start a packaged QA build it cannot route yet", async () => {
+    vi.stubEnv("MAIN_VITE_QA_DEVNET", "1");
+    vi.stubEnv("MAIN_VITE_DEVNET_GATEWAYS", GATEWAYS);
+
+    await runBootstrap();
+
+    expect(electronApp.showErrorBox).toHaveBeenCalledWith(
+      "CointMU network settings",
+      "This QA build runs the devnet, but this version cannot reach devnet gateways yet",
+    );
+    expect(electronApp.exit).toHaveBeenCalledWith(1);
+    expect(electronApp.setPath).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start with a broken gateway list", async () => {
+    vi.stubEnv("MAIN_VITE_MAINNET_GATEWAYS", "[{");
+
+    await runBootstrap();
+
+    expect(electronApp.showErrorBox).toHaveBeenCalledWith(
+      "CointMU network settings",
+      "MAIN_VITE_MAINNET_GATEWAYS is not valid JSON",
+    );
+    expect(electronApp.exit).toHaveBeenCalledWith(1);
   });
 });

@@ -3,7 +3,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { callGethRpc } from "../geth/rpc/rpcUtils";
 import { COINTMU_NETWORK } from "../../bridge/network";
 import { ipcMain, BrowserWindow } from "electron";
-import { getDevnetConfig } from "../devnet/devnetConfig";
+import { getDevnetConfig } from "../network/devnetConfig";
 import {
   BRIDGE_NOT_PAIRED_MESSAGE,
   BridgeAccess,

@@ -3,28 +3,32 @@ import { existsSync } from "node:fs";
 import { join } from "path";
 import { initLogging } from "../diagnostics/logging";
 import { initErrorReporting } from "../diagnostics/errorReporting";
+import { setDevnetConfig } from "../network/devnetConfig";
 import {
-  DEVNET_USER_DATA_SUFFIX,
-  DevnetConfigError,
-  resolveDevnetConfig,
-  setDevnetConfig,
-} from "../devnet/devnetConfig";
+  resolveActiveNetwork,
+  setActiveProfile,
+} from "../network/activeNetwork";
+import { NetworkConfigError } from "../network/networkConfigError";
 
-// Before logging and the store touch userData: a devnet session keeps its
-// logs, keystores, settings and caches in a separate "-devnet" profile.
+// Before logging and the store touch userData: each network profile keeps its
+// logs, keystores, settings and caches in its own userData folder.
 try {
-  const devnet = resolveDevnetConfig(app.isPackaged, {
+  const { profile, devnetEndpoint } = resolveActiveNetwork(app.isPackaged, {
     MAIN_VITE_DEVNET: import.meta.env.MAIN_VITE_DEVNET,
     MAIN_VITE_DEVNET_RPC: import.meta.env.MAIN_VITE_DEVNET_RPC,
     MAIN_VITE_DEVNET_BEACON: import.meta.env.MAIN_VITE_DEVNET_BEACON,
+    MAIN_VITE_QA_DEVNET: import.meta.env.MAIN_VITE_QA_DEVNET,
+    MAIN_VITE_MAINNET_GATEWAYS: import.meta.env.MAIN_VITE_MAINNET_GATEWAYS,
+    MAIN_VITE_DEVNET_GATEWAYS: import.meta.env.MAIN_VITE_DEVNET_GATEWAYS,
   });
-  if (devnet !== null) {
-    app.setPath("userData", app.getPath("userData") + DEVNET_USER_DATA_SUFFIX);
+  if (profile.userDataSuffix !== "") {
+    app.setPath("userData", app.getPath("userData") + profile.userDataSuffix);
   }
-  setDevnetConfig(devnet);
+  setActiveProfile(profile);
+  setDevnetConfig(devnetEndpoint);
 } catch (err) {
-  if (!(err instanceof DevnetConfigError)) throw err;
-  dialog.showErrorBox("CointMU devnet mode", err.message);
+  if (!(err instanceof NetworkConfigError)) throw err;
+  dialog.showErrorBox("CointMU network settings", err.message);
   app.exit(1);
 }
 

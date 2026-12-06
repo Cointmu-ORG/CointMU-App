@@ -150,6 +150,11 @@ jobs:
           # empty build without the announcement banner.
           MAIN_VITE_ANNOUNCE_FEED_URL: ${{ vars.ANNOUNCE_FEED_URL }}
           MAIN_VITE_ANNOUNCE_SIGNER: ${{ vars.ANNOUNCE_SIGNER }}
+          # The mainnet gateway list (JSON, see src/main/network/
+          # gatewayEndpoints.ts): internal addresses and SPKI pins stay out
+          # of this public repository. Empty builds without gateways. A
+          # release never sets MAIN_VITE_QA_DEVNET (N3).
+          MAIN_VITE_MAINNET_GATEWAYS: ${{ vars.MAINNET_GATEWAYS }}
 
       # Runs after the upload, but a failure here fails the build job, so
       # release-notes never publishes the draft.

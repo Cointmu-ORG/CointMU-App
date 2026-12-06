@@ -4,7 +4,7 @@ vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
 
 import { ipcMain } from "electron";
 import { BEACON_CHANNELS } from "../../bridge/ipc-channels";
-import type { BeaconClient } from "../devnet/beaconClient";
+import type { BeaconClient } from "../beacon/beaconClient";
 import {
   MAX_VALIDATOR_IDS,
   beaconHandlers,

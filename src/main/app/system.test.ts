@@ -2,10 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FALLBACK_BUILD_ID, readAppInfo } from "./system";
+import { DEVNET, MAINNET } from "../network/networkProfiles";
+import { devnetChainIdOf, FALLBACK_BUILD_ID, readAppInfo } from "./system";
 
 // The real module downloads the Electron binary on first require (#74).
 vi.mock("electron", () => ({ app: {}, ipcMain: {} }));
+
+describe("devnetChainIdOf", () => {
+  it("gives the devnet chain ID in a devnet session", () => {
+    expect(devnetChainIdOf({ ...DEVNET, endpoints: [] })).toBe(19129);
+  });
+
+  it("gives null on mainnet", () => {
+    expect(devnetChainIdOf({ ...MAINNET, endpoints: [] })).toBeNull();
+  });
+});
 
 describe("readAppInfo", () => {
   let appRoot: string;

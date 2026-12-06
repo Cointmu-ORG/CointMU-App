@@ -1,7 +1,7 @@
 import type { JsonRpcEnvelope } from "../../../bridge/types";
 import { isPrivilegedNodeMethod } from "../../security/rpcMethodPolicy";
 import { callGethIpc, internalErrorEnvelope } from "./gethIpcClient";
-import { getDevnetConfig } from "../../devnet/devnetConfig";
+import { getDevnetConfig } from "../../network/devnetConfig";
 
 const GETH_IPC_DEFAULT_TIMEOUT_MS = 10_000;
 

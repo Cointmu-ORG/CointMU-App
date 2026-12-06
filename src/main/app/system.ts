@@ -4,7 +4,16 @@ import { cpus } from "node:os";
 import { join } from "node:path";
 import { SYSTEM_CHANNELS } from "../../bridge/ipc-channels";
 import type { AppInfo } from "../../bridge/types";
-import { DEVNET_CHAIN_ID, getDevnetConfig } from "../devnet/devnetConfig";
+import { getActiveProfile } from "../network/activeNetwork";
+import { NetworkId, type NetworkProfile } from "../network/networkProfiles";
+
+/**
+ * @param profile - This run's network profile.
+ * @returns Its chain ID in a devnet session (the title-bar marker), else null.
+ */
+export function devnetChainIdOf(profile: NetworkProfile): number | null {
+  return profile.id === NetworkId.DEVNET ? profile.chainId : null;
+}
 
 const CPU_SAMPLE_DELAY_MS = 200;
 export const FALLBACK_BUILD_ID = "00000000";
@@ -82,7 +91,7 @@ export function registerSystemHandlers(): void {
   const appInfo: AppInfo = {
     ...readAppInfo(app.getAppPath()),
     startedAtMs: Date.now() - process.uptime() * MS_PER_SECOND,
-    devnetChainId: getDevnetConfig() === null ? null : DEVNET_CHAIN_ID,
+    devnetChainId: devnetChainIdOf(getActiveProfile()),
   };
   // Synchronous on purpose: the preload builds window.systemInfo before the
   // page runs, and the renderer reads it synchronously while rendering.

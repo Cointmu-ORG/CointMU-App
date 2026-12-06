@@ -70,7 +70,8 @@ An endpoint has a `kind` (N4):
 The pins are checked the way `diagnostics/telemetryTransport.ts` checks them: a dedicated Electron
 session partition with `setCertificateVerifyProc`, and requests through that session's `fetch`.
 Gateway calls move from Node's global `fetch` (what `callGethHttp` uses today) to that session.
-Going public later adds `public` entries and changes nothing else.
+Going public later adds `public` entries and changes nothing else. Endpoint lists are build-time
+variables, not source, because this repository is public (P1–P3, [9.3](#93-phase-1-decisions-2026-12-06)).
 
 Rules:
 
@@ -923,6 +924,17 @@ phases assume it.
   sha256 (recommended).
 - **O5. Nimbus validator inside the beacon node** (recommended, Nimbus's default and advice
   [S23]) instead of the separate `nimbus_validator_client`.
+
+### 9.3 Phase 1 decisions, 2026-12-06
+
+Starting Phase 1 surfaced four gaps between 1.1 and the code. The maintainers chose:
+
+| #   | Gap                                                                                   | Decision                                                                                                                                                                                                                                               |
+| --- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1  | The repository is public, so internal gateway addresses and pins cannot be in source. | The profile code holds the structure; each profile's gateway list (id, kind, origins, pins) is a JSON build-time variable (`MAIN_VITE_MAINNET_GATEWAYS`, `MAIN_VITE_DEVNET_GATEWAYS`) set from repository variables, as telemetry does. Empty for now. |
+| P2  | The devnet serves plain HTTP, but `internal` endpoints need SPKI pins.                | Unpackaged dev runs keep #180's HTTP variables. QA builds need TLS and pins: the devnet proxy gets a self-signed certificate in a CointMU-Node PR; until then the devnet gateway list stays empty.                                                     |
+| P3  | 1.1 does not say how a QA build picks devnet.                                         | A build with `MAIN_VITE_QA_DEVNET=1` runs only the devnet profile, in its `-devnet` userData folder. No runtime switch. Until Phase 2 routes gateways through the pinned session, such a build refuses to start.                                       |
+| P4  | The devnet `reset.sh` regenerates genesis, which changes the pinned files.            | The devnet is pinned like mainnet (placeholders now); every devnet reset needs a PR that updates the files and pins, and a new QA build.                                                                                                               |
 
 ## 10. Sources
 
