@@ -2,7 +2,8 @@
 
 Status: **maintainer decisions N1–N20 recorded on 2026-12-06** ([section 9](#9-decisions)). Docs
 only. Implementation starts with Phase 1 ([section 8](#8-implementation-phases)) once the
-maintainers approve this revision and answer the follow-up questions O1–O5.
+maintainers approve this revision and answer the follow-up questions O2–O5 (O1 was decided on
+2026-12-06, [9.1](#91-maintainer-decisions-2026-12-06)).
 
 Branch: `docs/node-architecture-2.0`, PR #186 into `MainPoS`. The version stays at 1.10.0.
 
@@ -475,20 +476,55 @@ keystores [S12]. Reasons:
   point at the wallet, and the wallet can exit the validator from the execution layer (EIP-7002
   [S14]).
 
-**Generation, in the main process only.** The renderer never sees validator secrets. Nimbus does
-not generate keys; its book points to the deposit CLI [S22]. Two ways (O1):
+**Generation, in the main process only** (O1, decided). The renderer never sees validator secrets.
+Nimbus does not generate keys; its book points to the deposit CLI [S22]. The app does **not**
+implement EIP-2333/2334 derivation, the EIP-2335 keystore or deposit signing itself. A new
+`src/main/validatorKeys/` module wires together libraries that a production consensus client
+ships, at exact versions (no `^` in `package.json`, `package-lock.json` integrity hashes):
 
-- **Recommended: in the app**, in a new `src/main/validatorKeys/` module: mnemonic from 32 bytes of
-  `crypto.randomBytes` with ethers `Mnemonic.fromEntropy` (already a dependency) [S30]; EIP-2333
-  key derivation with `node:crypto` HKDF and SHA-256; BLS keys and signatures with `@noble/curves`
-  (N9); EIP-2335 keystore with `node:crypto` scrypt and AES-128-CTR; deposit data with SSZ roots.
-  Tests use the EIP-2333 and EIP-2335 test vectors, and CI cross-checks keys and deposit data for a
-  test mnemonic against `ethstaker-deposit-cli` v1.3.0 [S31]. The same module verifies deposits
-  (3.2) and signs exits (3.5).
-- Alternative: download `ethstaker-deposit-cli` v1.3.0 like geth and Nimbus (it has binaries for
-  all three platforms and a `--devnet_chain_setting` option for custom chains [S31]). It takes the
-  mnemonic as an argument or at an interactive prompt [S31], so the app would drive a prompt over a
-  pipe; and it adds a third pinned binary.
+| Job                                                                                                    | Library, pinned                                     | License    | Status on 2026-12-06                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mnemonic → master key → EIP-2334 path → secret keys                                                    | `@chainsafe/bls-keygen` 0.4.0 [S38]                 | Apache-2.0 | Latest release 2022-02-22; repository not archived, last push 2025-03-31. Lodestar v2.0.0 (2026-11-30) depends on it in `@lodestar/cli` [S41]. Derivation itself is in `@chainsafe/bls-hd-key` 0.3.0 (Apache-2.0, 2022-02-09) on `@noble/hashes`.                      |
+| EIP-2335 keystore create, decrypt, schema check                                                        | `@chainsafe/bls-keystore` 3.1.0 [S39]               | MIT        | Latest release 2024-07-15; repository not archived, last push 2024-07-15, 8 open issues. Lodestar v2.0.0 depends on it in `@lodestar/cli` [S41]. Crypto from `ethereum-cryptography` 2.x.                                                                              |
+| BLS: secret key → public key, sign, verify                                                             | `@chainsafe/blst` 2.2.0 [S40]                       | Apache-2.0 | Latest release 2024-10-29; repository last push 2025-12-05. Node-API wrapper of supranational `blst`; prebuilt for `linux-x64-gnu`, `win32-x64-msvc` and `darwin-arm64`. Lodestar used it through v1.46.0 and replaced it with its own native module in v1.47.0 [S41]. |
+| SSZ containers and roots (`DepositMessage`, `DepositData`, `ForkData`, `SigningData`, `VoluntaryExit`) | `@lodestar/types` 2.0.0 with `@chainsafe/ssz` [S42] | Apache-2.0 | Lodestar's own type package, released with v2.0.0; `@chainsafe/ssz` 1.9.3 released 2026-12-04.                                                                                                                                                                         |
+
+The mnemonic itself (24 words from 32 bytes of `crypto.randomBytes`) uses ethers `Mnemonic`, already
+a dependency [S30]. The only glue the app writes is `compute_domain` and `compute_signing_root` from
+the consensus specs [S17] (a few lines over the `ForkData` and `SigningData` containers), because
+Lodestar's versions live in `@lodestar/state-transition`, which pulls in `@lodestar/native`, and that
+has no Windows build [S41]. The CI cross-check below covers that glue.
+
+Audit status, stated plainly: no published audit was found for `bls-keygen`, `bls-hd-key`,
+`bls-keystore` or the `blst-ts` binding. The primitives under them are audited: supranational `blst`
+by NCC Group in 2021, with formal verification by Galois ongoing [S43]; `@noble/hashes` and
+`ethereum-cryptography` by Cure53 [S44]; `@scure/bip39` [S44]. "Production" here means
+Lodestar uses or used the package, not that it was audited.
+
+Library rules:
+
+- `@chainsafe/bls-keystore` defaults to PBKDF2 [S39]. The app passes scrypt parameters explicitly
+  (`n = 262144`, `dklen = 32`, a random salt), the KDF `ethstaker-deposit-cli` uses.
+- `create()` does not check that the public key matches the secret [S39]. The app computes the
+  public key with `blst`, then decrypts the new keystore and compares before it writes anything.
+- `@noble/curves` is **not** added: `blst` already verifies signatures (N9 amended, see 9.1).
+- `blst` is a native module. That it loads in Electron's main process on all three platforms, and
+  that electron-builder unpacks the prebuilt `.node` file from the asar archive, is **UNVERIFIED**
+  (Phase 11). If it fails, the fallback is ChainSafe's `@chainsafe/bls` with its WASM back end,
+  decided with the maintainers then.
+- Bumps go through a normal reviewed PR that reruns the CI checks below.
+
+**CI checks** (Phase 11, every PR that touches `validatorKeys/` or these packages):
+
+1. The official EIP-2333 test cases [S10] and EIP-2335 test vectors (scrypt and PBKDF2) [S12]
+   run against the `validatorKeys/` module.
+2. Cross-check against `ethstaker-deposit-cli` v1.3.0 [S31], pinned by archive sha256
+   (`ethstaker_deposit-cli-d8016bc-linux-amd64.tar.gz`,
+   `89ecdfd5bb312c723b1feb7e09762be2510fd75df03d91876fad7f247b7238f2`, equal to the release's
+   `.sha256` file on 2026-12-06): for a fixed test mnemonic, chain settings from the profile
+   (`--devnet_chain_setting`) and both 0x01 and 0x02 credentials, the public keys, withdrawal
+   credentials, `deposit_message_root`, `deposit_data_root` and signatures must be equal, and each
+   tool must decrypt the other's keystore. Linux CI only; the CLI never ships in the app.
 
 **Keystore password (N8).** The app generates a random password per keystore and keeps it with
 Electron `safeStorage`; where no OS keychain is available it falls back to a 0600 file and says
@@ -531,7 +567,7 @@ contract" [S17]). The 32 CMU would be gone. So the main process checks:
 4. `fork_version` equals the profile's genesis fork version.
 5. `deposit_message_root` and `deposit_data_root` recomputed (SSZ `hash_tree_root`) equal the
    file's.
-6. The BLS signature verifies over the deposit domain with `@noble/curves` (N9).
+6. The BLS signature verifies over the deposit domain with `@chainsafe/blst` (N9 amended).
 7. The pubkey is not already on chain (`/eth/v1/beacon/states/head/validators?id=<pubkey>`). A
    deposit for an existing key only adds balance and its withdrawal credentials are ignored [S17]:
    refused in 2.0.
@@ -762,22 +798,23 @@ a prerelease first.
 
 ### 7.1 Threat model
 
-| Asset or surface    | Threat                                                              | Mitigation                                                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Wallet mnemonic     | Leaks into validator code                                           | Separate validator mnemonic (N7); validator code receives the wallet **address** only.                                                                                               |
-| Validator mnemonic  | Stored or logged                                                    | Shown once; held in main-process memory only during generation; never written or logged; telemetry redaction gains tests for mnemonics and BLS keys.                                 |
-| Validator keystores | Read by another local user or malware                               | EIP-2335 encryption; 0700/0600 (user-only ACLs on Windows); password in `safeStorage` (N8), password file present only while Nimbus loads keys.                                      |
-| Double signing      | Same key in two places                                              | [3.3](#33-safety-against-slashing): single instance, one validator, confirmed orphan stop, liveness pre-check, key states, `hold/`, doppelganger.                                    |
-| Deposit             | Wrong contract, wrong credentials, bad signature, phishing calldata | Profile constant cross-checked with two sources; checks 1–7; decoded fields in the approval view.                                                                                    |
-| Renderer            | XSS reaches node control or keys                                    | Unchanged `sandbox`, `contextIsolation`, no node integration; validator IPC takes enum commands only; no path, URL, token or argument goes from renderer to a spawn or an HTTP call. |
-| IPC                 | A compromised renderer asks main to exit a validator or deposit     | Exit, move-out and deposit need a main-process confirmation dialog plus the wallet approval.                                                                                         |
-| Localhost ports     | Local processes or web pages call engine, REST or keymanager APIs   | 127.0.0.1 only; engine API needs the JWT; keymanager needs the token; REST without `--rest-allow-origin`, so browsers' CORS blocks web pages; REST exposes no key operations.        |
-| Gateways            | Fake data, censorship, chain swap, TLS interception                 | Fixed profiles; SPKI pins on internal endpoints; chain, genesis root and deposit contract checks; signing with the profile chain ID; cross-check (N5).                               |
-| Checkpoint sync     | A gateway serves a fake state                                       | Two gateways must agree on the root; Nimbus verifies the state with its light client (`--trusted-block-root`).                                                                       |
-| Downloaded binaries | Tampered download or cache                                          | Exact pinned sha256 at download and before each spawn; PGP, signed tag and SHA512 checked in CI when pins change; mac geth reproducible on two runners.                              |
-| Update channel      | Malicious update, fake notice, silent staleness                     | electron-updater checks as today; notices link only to the release page; weekly pin check opens PRs or issues.                                                                       |
-| Explorer index      | Data loss during migration                                          | Backup with `VACUUM INTO` before migrating; one transaction; never deleted.                                                                                                          |
-| Telemetry           | Leaks pubkeys, paths, addresses                                     | Existing sanitizer; new tests for BLS pubkeys and validator indices.                                                                                                                 |
+| Asset or surface    | Threat                                                              | Mitigation                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wallet mnemonic     | Leaks into validator code                                           | Separate validator mnemonic (N7); validator code receives the wallet **address** only.                                                                                                             |
+| Validator mnemonic  | Stored or logged                                                    | Shown once; held in main-process memory only during generation; never written or logged; telemetry redaction gains tests for mnemonics and BLS keys.                                               |
+| Validator keystores | Read by another local user or malware                               | EIP-2335 encryption; 0700/0600 (user-only ACLs on Windows); password in `safeStorage` (N8), password file present only while Nimbus loads keys.                                                    |
+| Double signing      | Same key in two places                                              | [3.3](#33-safety-against-slashing): single instance, one validator, confirmed orphan stop, liveness pre-check, key states, `hold/`, doppelganger.                                                  |
+| Key libraries       | Bug or supply-chain attack in a key or BLS package                  | Exact versions with lockfile integrity; EIP vectors and the `ethstaker-deposit-cli` cross-check in CI; the public key is recomputed and the keystore decrypted before use; bumps are reviewed PRs. |
+| Deposit             | Wrong contract, wrong credentials, bad signature, phishing calldata | Profile constant cross-checked with two sources; checks 1–7; decoded fields in the approval view.                                                                                                  |
+| Renderer            | XSS reaches node control or keys                                    | Unchanged `sandbox`, `contextIsolation`, no node integration; validator IPC takes enum commands only; no path, URL, token or argument goes from renderer to a spawn or an HTTP call.               |
+| IPC                 | A compromised renderer asks main to exit a validator or deposit     | Exit, move-out and deposit need a main-process confirmation dialog plus the wallet approval.                                                                                                       |
+| Localhost ports     | Local processes or web pages call engine, REST or keymanager APIs   | 127.0.0.1 only; engine API needs the JWT; keymanager needs the token; REST without `--rest-allow-origin`, so browsers' CORS blocks web pages; REST exposes no key operations.                      |
+| Gateways            | Fake data, censorship, chain swap, TLS interception                 | Fixed profiles; SPKI pins on internal endpoints; chain, genesis root and deposit contract checks; signing with the profile chain ID; cross-check (N5).                                             |
+| Checkpoint sync     | A gateway serves a fake state                                       | Two gateways must agree on the root; Nimbus verifies the state with its light client (`--trusted-block-root`).                                                                                     |
+| Downloaded binaries | Tampered download or cache                                          | Exact pinned sha256 at download and before each spawn; PGP, signed tag and SHA512 checked in CI when pins change; mac geth reproducible on two runners.                                            |
+| Update channel      | Malicious update, fake notice, silent staleness                     | electron-updater checks as today; notices link only to the release page; weekly pin check opens PRs or issues.                                                                                     |
+| Explorer index      | Data loss during migration                                          | Backup with `VACUUM INTO` before migrating; one transaction; never deleted.                                                                                                                        |
+| Telemetry           | Leaks pubkeys, paths, addresses                                     | Existing sanitizer; new tests for BLS pubkeys and validator indices.                                                                                                                               |
 
 ### 7.2 Test plan
 
@@ -795,7 +832,7 @@ waits instead of rebuilding, light-mode first backfill cap.
 **Integration (CI, Linux):** the pinned geth and Nimbus on a throwaway local devnet inside CI (not
 the devnet host): start and stop order, crash restart, exit-129 handling with a forced duplicate,
 orphan stop, port binding (nothing but P2P on non-loopback), keymanager token required. A CI-only
-cross-check of `validatorKeys/` against `ethstaker-deposit-cli`.
+cross-check of `validatorKeys/` against the pinned `ethstaker-deposit-cli` ([3.1](#31-keys)).
 
 **End to end on the devnet host** (after the CointMU-Node interop PR, [2.7](#27-devnet-interop-plan-a-nimbus-node-on-devnet-19129);
 the app is the only writer, through normal transactions): light mode and the gateway-down UI;
@@ -828,7 +865,7 @@ including tests and review fixes.
 | N   | **CointMU-Node:** Nimbus on devnet 19129, interop and key-move checks ([2.7](#27-devnet-interop-plan-a-nimbus-node-on-devnet-19129))                                                         | 0                               | 2–3      |
 | 9   | Process manager: two PID files and matchers, orphan stop order, port scan for Nimbus, `node-supervisor` with a Nimbus readiness rule                                                         | 7                               | 3–4      |
 | 10  | Full mode: geth PoS args and the 1912 genesis from CointMU-Node, Nimbus with checkpoint sync, readiness, start and stop, light ↔ full, fork-schedule refusal                                 | 9, N, CointMU-Node chain config | 5–7      |
-| 11  | `validatorKeys/`: EIP-2333/2334/2335, deposit data, SSZ roots, BLS sign and verify, vectors, deposit-cli cross-check                                                                         | 0                               | 4–6      |
+| 11  | `validatorKeys/` on the pinned ChainSafe and Lodestar packages, domain glue, EIP vectors, deposit-cli cross-check, `blst` load check per platform                                            | 0                               | 4–6      |
 | 12  | Validator keys UI: mnemonic, backup, import with EIP-3076, `safeStorage` password, keymanager client                                                                                         | 10, 11                          | 4–5      |
 | 13  | Deposit flow with checks 1–7, 0x01 default and 0x02 advanced, warning, approval view                                                                                                         | 11, 12                          | 3        |
 | 14  | Validator lifecycle and guards: state machine, exit 129, `hold/`, liveness pre-check, key states, move-out through the keymanager API                                                        | 12                              | 4–5      |
@@ -856,7 +893,7 @@ them.
 | N6  | 0x01 to the wallet by default; 0x02 as an advanced option.                                                                                                                                                                                                                                     | 3.2           |
 | N7  | Separate validator mnemonic.                                                                                                                                                                                                                                                                   | 3.1           |
 | N8  | `safeStorage`, with a 0600 file fallback.                                                                                                                                                                                                                                                      | 3.1           |
-| N9  | Add `@noble/curves` for the BLS check of the deposit signature.                                                                                                                                                                                                                                | 3.1, 3.2      |
+| N9  | BLS check of the deposit signature. Amended on 2026-12-06 by O1: done with `@chainsafe/blst`, so `@noble/curves` is not added.                                                                                                                                                                 | 3.1, 3.2      |
 | N10 | Doppelganger detection always on, no toggle.                                                                                                                                                                                                                                                   | 3.3           |
 | N11 | Keymanager API on 127.0.0.1 only with a 0600 token file, used only by main.                                                                                                                                                                                                                    | 2.3, 3.4      |
 | N12 | CointMU-Node owns the chain parameters (`config.yaml`, `genesis.ssz`, ENRs, deposit contract, fork schedule); the app bundles a copy pinned by sha256.                                                                                                                                         | 1.1, 2.3      |
@@ -868,14 +905,13 @@ them.
 | N18 | Offer deletion of the 1.x chain data like the DAG files; not the explorer index.                                                                                                                                                                                                               | 1.5           |
 | N19 | geth and Nimbus not in the installer; downloaded on first use, exact pinned versions, verified, cached; a weekly workflow opens bump PRs or issues.                                                                                                                                            | 2.2           |
 | N20 | Keep and migrate the explorer index: valid PoW blocks stay, versioned schema with PoS fields, safe repeatable migration, one index per profile, local geth or gateway source, incremental; optimization later.                                                                                 | 4             |
+| O1  | Key generation with pinned production libraries (`@chainsafe/bls-keygen`, `@chainsafe/bls-keystore`, `@chainsafe/blst`, `@lodestar/types`), not our own crypto; CI keeps the EIP vectors and the pinned `ethstaker-deposit-cli` cross-check.                                                   | 3.1, 7.1, 8   |
 
 ### 9.2 Follow-up questions
 
-These came out of applying N1 and N20. Each has a recommendation; the phases assume it.
+These came out of applying N1 and N20 (O1 is decided, see 9.1). Each has a recommendation; the
+phases assume it.
 
-- **O1. Validator key generation.** In the app with `@noble/curves` and `node:crypto`, tested
-  against the EIP vectors and cross-checked in CI against `ethstaker-deposit-cli` (recommended), or
-  download `ethstaker-deposit-cli` as a third pinned binary. Nimbus does not generate keys.
 - **O2. What "PGP + sha256 before use" means for Nimbus.** Nimbus signs its git tag but not its
   binaries; it publishes SHA512 sums in the release notes. Recommendation: CI checks the signed tag
   and the SHA512 sums when a pin changes, and the app checks the pinned sha256 at download and
@@ -929,3 +965,10 @@ All checked on 2026-12-06.
 - [S35] SQLite `VACUUM INTO` and `PRAGMA user_version`: https://www.sqlite.org/lang_vacuum.html#vacuuminto , https://www.sqlite.org/pragma.html#pragma_user_version
 - [S36] geth v1.17.11 defaults (`HistoryMode: KeepAll`): https://github.com/ethereum/go-ethereum/blob/v1.17.11/eth/ethconfig/config.go
 - [S37] GitHub Docs, events triggered by `GITHUB_TOKEN` do not start new workflow runs: https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication#using-the-github_token-in-a-workflow
+- [S38] `@chainsafe/bls-keygen` 0.4.0 (npm metadata, README with EIP-2333/2334 API) and `@chainsafe/bls-hd-key` 0.3.0: https://www.npmjs.com/package/@chainsafe/bls-keygen , https://github.com/ChainSafe/bls-keygen , https://github.com/ChainSafe/bls-hd-key
+- [S39] `@chainsafe/bls-keystore` 3.1.0 (npm metadata; `create()` signature and PBKDF2 default in `src/functional.ts`, scrypt module in `src/kdf/scrypt.ts`, EIP-2335 vectors in `test/vectors`): https://www.npmjs.com/package/@chainsafe/bls-keystore , https://github.com/ChainSafe/bls-keystore
+- [S40] `@chainsafe/blst` 2.2.0 (npm metadata with Node-API platform packages; README): https://www.npmjs.com/package/@chainsafe/blst , https://github.com/ChainSafe/blst-ts
+- [S41] Lodestar v2.0.0 release (2026-11-30) and `packages/cli/package.json` at `v2.0.0` (bls-keygen ^0.4.0, bls-keystore ^3.1.0); `packages/beacon-node/package.json` at `v1.46.0` (has `@chainsafe/blst`) and `v1.47.0` (does not); `@lodestar/native` 2.0.0 platform packages (no Windows): https://github.com/ChainSafe/lodestar/releases/tag/v2.0.0 , https://github.com/ChainSafe/lodestar/blob/v2.0.0/packages/cli/package.json , https://www.npmjs.com/package/@lodestar/native
+- [S42] `@lodestar/types` 2.0.0 (`DepositMessage`, `DepositData`, `ForkData`, `SigningData` in `src/phase0/sszTypes.ts`) and `@chainsafe/ssz` 1.9.3: https://github.com/ChainSafe/lodestar/blob/v2.0.0/packages/types/src/phase0/sszTypes.ts , https://www.npmjs.com/package/@chainsafe/ssz
+- [S43] supranational `blst` README (NCC Group audit, January 2021; Galois formal verification ongoing): https://github.com/supranational/blst
+- [S44] `ethereum-cryptography` README (audited noble and scure dependencies; Cure53 audit of the hashing libraries, 2022-01-05) and `@scure/bip39` README: https://github.com/ethereum/js-ethereum-cryptography , https://github.com/paulmillr/scure-bip39
