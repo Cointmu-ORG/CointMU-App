@@ -11,6 +11,7 @@ export const BreadcrumbCategory = {
   GETH: "geth",
   RECOVERY: "recovery",
   ANNOUNCEMENTS: "announcements",
+  GATEWAY: "gateway",
 } as const;
 
 export const ReportTag = {

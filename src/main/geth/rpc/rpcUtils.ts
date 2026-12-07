@@ -2,6 +2,7 @@ import type { JsonRpcEnvelope } from "../../../bridge/types";
 import { isPrivilegedNodeMethod } from "../../security/rpcMethodPolicy";
 import { callGethIpc, internalErrorEnvelope } from "./gethIpcClient";
 import { getDevnetConfig } from "../../network/devnetConfig";
+import { callGatewayRpc, getGatewaySelector } from "../../network/gatewayRpc";
 
 const GETH_IPC_DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -31,6 +32,11 @@ async function callGethHttp(
   params: unknown[],
   timeoutMs?: number,
 ): Promise<JsonRpcEnvelope> {
+  // A devnet session: the selector picks a chain-checked gateway (design 1.2).
+  const selector = getGatewaySelector();
+  if (selector !== null) {
+    return callGatewayRpc(selector, method, params, timeoutMs);
+  }
   try {
     const response = await fetch(nodeHttpUrl(rpcPort), {
       method: "POST",

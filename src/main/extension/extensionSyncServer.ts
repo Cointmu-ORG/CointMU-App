@@ -3,7 +3,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { callGethRpc } from "../geth/rpc/rpcUtils";
 import { COINTMU_NETWORK } from "../../bridge/network";
 import { ipcMain, BrowserWindow } from "electron";
-import { getDevnetConfig } from "../network/devnetConfig";
+import { isDevnetSession } from "../network/activeNetwork";
 import {
   BRIDGE_NOT_PAIRED_MESSAGE,
   BridgeAccess,
@@ -156,7 +156,7 @@ export function startExtensionSyncServer(
   win: BrowserWindow,
 ): { close: () => void } {
   // The extension only knows chain 1912; it must never see devnet data.
-  if (getDevnetConfig() !== null) {
+  if (isDevnetSession()) {
     console.warn(
       `[extension-sync] Devnet mode: the extension bridge on port ${EXTENSION_SYNC_PORT} stays off`,
     );

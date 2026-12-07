@@ -33,7 +33,7 @@ import { gethLog } from "../../diagnostics/logging";
 import { recordGethLine } from "../../diagnostics/gethReporting";
 import type { GethRecovery } from "../recovery/gethRecovery";
 import type { AppStore } from "../../store/appStore";
-import { getDevnetConfig } from "../../network/devnetConfig";
+import { isDevnetSession } from "../../network/activeNetwork";
 import {
   startExplorerIndex,
   stopExplorerIndex,
@@ -96,7 +96,7 @@ function scheduleGethRestart(store: AppStore): void {
  */
 export async function spawnGethProcess(store: AppStore): Promise<void> {
   // Every spawn path (launch, restart, resync, recovery) ends here.
-  if (getDevnetConfig() !== null) {
+  if (isDevnetSession()) {
     console.warn("[geth:spawn] Devnet mode: the bundled geth is not started");
     return;
   }

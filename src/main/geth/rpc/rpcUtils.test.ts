@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDevnetConfig } from "../../network/devnetConfig";
+import { createEndpointSelector } from "../../network/endpointSelector";
+import { createFakeGateway } from "../../network/fakeGateway.fixtures";
+import { probeExecution } from "../../network/gatewayProbe";
+import { setGatewaySelector } from "../../network/gatewayRpc";
 import { callGethRpcRaw, nodeHttpUrl } from "./rpcUtils";
 
 const DEVNET = {
@@ -9,6 +13,7 @@ const DEVNET = {
 
 afterEach(() => {
   setDevnetConfig(null);
+  setGatewaySelector(null);
   vi.unstubAllGlobals();
 });
 
@@ -34,6 +39,32 @@ describe("node RPC endpoint", () => {
 
     expect(envelope).toEqual({ result: "0x4ab9" });
     expect(fetchFn).toHaveBeenCalledWith(DEVNET.rpcUrl, expect.anything());
+  });
+
+  it("sends HTTP calls through the gateway selector while one runs", async () => {
+    const gateway = createFakeGateway();
+    const selector = createEndpointSelector({
+      endpoints: [
+        {
+          id: "gw-1",
+          rpcUrl: "https://gw1.test",
+          beaconUrl: "https://gw1.test",
+          fetch: gateway.fetch,
+        },
+      ],
+      probeExecution: (endpoint) => probeExecution(endpoint, 19129),
+      probeBeacon: () => Promise.resolve({ isOk: true }),
+      now: () => 0,
+    });
+    setGatewaySelector(selector);
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+
+    const envelope = await callGethRpcRaw(8585, "eth_blockNumber");
+
+    expect(envelope).toEqual({ result: "0x3e8" });
+    expect(gateway.state.rpcCalls.at(-1)).toBe("eth_blockNumber");
+    expect(fetchFn).not.toHaveBeenCalled();
   });
 
   it("never sends admin or miner calls to the devnet", async () => {

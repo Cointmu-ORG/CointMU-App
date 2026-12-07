@@ -187,15 +187,30 @@ describe("bootstrap network profile", () => {
     expect(electronApp.exit).not.toHaveBeenCalled();
   });
 
-  it("refuses to start a packaged QA build it cannot route yet", async () => {
+  it("runs a packaged QA build on the devnet gateways in its -devnet folder", async () => {
     vi.stubEnv("MAIN_VITE_QA_DEVNET", "1");
     vi.stubEnv("MAIN_VITE_DEVNET_GATEWAYS", GATEWAYS);
 
     await runBootstrap();
 
+    const profile = await activeProfile();
+    expect(profile.id).toBe("devnet");
+    expect(profile.endpoints).toHaveLength(1);
+    expect(electronApp.setPath).toHaveBeenCalledWith(
+      "userData",
+      expect.stringMatching(/-devnet$/),
+    );
+    expect(electronApp.exit).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start a packaged QA build without devnet gateways", async () => {
+    vi.stubEnv("MAIN_VITE_QA_DEVNET", "1");
+
+    await runBootstrap();
+
     expect(electronApp.showErrorBox).toHaveBeenCalledWith(
       "CointMU network settings",
-      "This QA build runs the devnet, but this version cannot reach devnet gateways yet",
+      "This QA build runs the devnet but was built without MAIN_VITE_DEVNET_GATEWAYS",
     );
     expect(electronApp.exit).toHaveBeenCalledWith(1);
     expect(electronApp.setPath).not.toHaveBeenCalled();

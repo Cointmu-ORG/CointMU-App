@@ -27,19 +27,18 @@ vi.mock("../../diagnostics/gethReporting", () => ({
 }));
 
 import { spawn } from "child_process";
-import { setDevnetConfig } from "../../network/devnetConfig";
+import { setActiveProfile } from "../../network/activeNetwork";
+import { DEVNET, MAINNET } from "../../network/networkProfiles";
 import type { AppStore } from "../../store/appStore";
 import { resolveGethLaunch } from "./gethInit";
 import { spawnGethProcess } from "./gethProcess";
 
-afterEach(() => setDevnetConfig(null));
+afterEach(() => setActiveProfile({ ...MAINNET, endpoints: [] }));
 
 describe("spawnGethProcess in devnet mode", () => {
   it("never starts the bundled geth", async () => {
-    setDevnetConfig({
-      rpcUrl: "http://10.0.0.7:8586",
-      beaconUrl: "http://10.0.0.7:8587",
-    });
+    // A QA build: the devnet profile, and no dev-run env endpoint.
+    setActiveProfile({ ...DEVNET, endpoints: [] });
 
     await spawnGethProcess({} as AppStore);
 

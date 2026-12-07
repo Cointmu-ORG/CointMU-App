@@ -1,44 +1,46 @@
-import { app, dialog } from "electron";
-import { callGethRpcRaw } from "../geth/rpc/rpcUtils";
-import { getRpcPort } from "../geth/process/ports";
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
-import { checkChainId } from "./chainIdCheck";
-import { DEVNET } from "./networkProfiles";
-
-const CHAIN_CHECK_TIMEOUT_MS = 10_000;
-const ERROR_TITLE = "CointMU devnet mode";
-const EXIT_REFUSED = 1;
+import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
+import { broadcastGatewayStatus } from "../ipc/gatewayIpc";
+import { getActiveProfile } from "./activeNetwork";
+import { getDevnetConfig } from "./devnetConfig";
+import {
+  routedEndpoints,
+  startGatewayService,
+  type GatewayService,
+} from "./gatewayService";
 
 /**
  * Devnet startup: no orphan stop, genesis init, IPC endpoint, supervisor or
- * geth spawn. Only the explorer index starts, reading the devnet RPC.
+ * geth spawn. A dev run also starts the explorer index on its env RPC; a QA
+ * build does not until phase 6, because the index worker cannot use the
+ * pinned gateway session.
  */
 export const DEVNET_STARTUP_STEPS: NodeStartupSteps = {
   stopOrphan: () => Promise.resolve(),
   initGenesis: () => Promise.resolve(),
   prepareIpc: () => Promise.resolve(),
   spawn: () => {
-    startExplorerIndex();
+    if (getDevnetConfig() !== null) startExplorerIndex();
     return Promise.resolve();
   },
 };
 
 /**
- * Checks the devnet's eth_chainId before anything else runs. On a mismatch
- * or an unreachable node it shows why and exits, so the app never runs on
- * the wrong chain.
- * @returns True when the session may go on.
+ * Starts the devnet session's endpoint selector (design 1.2) and sends its
+ * status to the windows. A gateway on another chain is never used: the
+ * selector checks the chain on every connect, the banner says why, and
+ * telemetry gets the endpoint id. Replaces the 1.x exit on a wrong chain.
+ * @returns The running service.
  */
-export async function confirmDevnetChainOrExit(): Promise<boolean> {
-  const check = await checkChainId(
-    () =>
-      callGethRpcRaw(getRpcPort(), "eth_chainId", [], CHAIN_CHECK_TIMEOUT_MS),
-    DEVNET.chainId,
-  );
-  if (check.isOk) return true;
-  console.error(`[devnet] Refusing to start: ${check.reason}`);
-  dialog.showErrorBox(ERROR_TITLE, `Refusing to start: ${check.reason}`);
-  app.exit(EXIT_REFUSED);
-  return false;
+export function startDevnetGateways(): GatewayService {
+  const profile = getActiveProfile();
+  const service = startGatewayService({
+    endpoints: routedEndpoints(profile, getDevnetConfig()),
+    chainId: profile.chainId,
+    chainParams: profile.chainParams,
+    reportChainFailure: reportGatewayChainFailure,
+  });
+  broadcastGatewayStatus(service.selector);
+  return service;
 }

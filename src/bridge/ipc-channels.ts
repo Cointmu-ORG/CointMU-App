@@ -88,6 +88,13 @@ export const ANNOUNCEMENT_CHANNELS = {
   DISMISS: "announcements:dismiss",
 } as const;
 
+/** Gateway status of a devnet session (design 1.4); null in a local-node session. */
+export const GATEWAY_CHANNELS = {
+  GET_STATUS: "gateway:get-status",
+  STATUS: "gateway:status",
+  RETRY: "gateway:retry",
+} as const;
+
 /** Read-only beacon API queries; registered in devnet mode only. */
 export const BEACON_CHANNELS = {
   SLOT_DURATION_MS: "beacon:slot-duration-ms",

@@ -1,4 +1,5 @@
 import type {
+  GatewayStatus,
   Announcement,
   AssetLogos,
   BootnodeSaveResult,
@@ -198,6 +199,13 @@ interface CointmuAPI {
   window: {
     minimize: () => void;
     close: () => void;
+  };
+  /** The devnet session's gateway status; null on the local node. */
+  gateway: {
+    getStatus: () => Promise<GatewayStatus | null>;
+    /** Probes every gateway now (the banner's Retry). */
+    retry: () => Promise<GatewayStatus | null>;
+    onStatus: (callback: (status: GatewayStatus) => void) => () => void;
   };
   node: {
     onRecovery: (callback: (event: NodeRecoveryEvent) => void) => () => void;
