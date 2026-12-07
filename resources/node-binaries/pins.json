@@ -1,0 +1,65 @@
+{
+  "geth": {
+    "version": "1.17.11",
+    "forks": [
+      "ALTAIR",
+      "BELLATRIX",
+      "CAPELLA",
+      "DENEB",
+      "ELECTRA",
+      "FULU",
+      "GLOAS"
+    ],
+    "platforms": {
+      "linux-x64": {
+        "url": "https://gethstore.blob.core.windows.net/builds/geth-linux-amd64-1.17.11-8f1cb155.tar.gz",
+        "archiveSha256": "47e139a3c1f5920fe334edc1b0001d373918ab65dbb8a019adc349c6072025ab",
+        "archiveBytes": 26295415,
+        "binaryPath": "geth-linux-amd64-1.17.11-8f1cb155/geth",
+        "binarySha256": "0abd10aa1ade75ef4caab7a18cfd2a5b3cdc8ba2ef2acdba5a3bf749ffb406a2"
+      },
+      "win32-x64": {
+        "url": "https://gethstore.blob.core.windows.net/builds/geth-windows-amd64-1.17.11-8f1cb155.zip",
+        "archiveSha256": "bfe129ff2047f9a0086a98bc689cc14e61562d8b2a4e370059aa30392e125187",
+        "archiveBytes": 48182021,
+        "binaryPath": "geth-windows-amd64-1.17.11-8f1cb155/geth.exe",
+        "binarySha256": "74200074afe84afae1e37e8b6b74e3a38713564bde184da14e59a2622f18e36b"
+      }
+    }
+  },
+  "nimbus": {
+    "version": "26.11.2",
+    "forks": [
+      "ALTAIR",
+      "BELLATRIX",
+      "CAPELLA",
+      "DENEB",
+      "ELECTRA",
+      "FULU",
+      "GLOAS"
+    ],
+    "platforms": {
+      "linux-x64": {
+        "url": "https://github.com/status-im/nimbus-eth2/releases/download/v26.11.2/nimbus-eth2_Linux_amd64_26.11.2_a90a9ded.tar.gz",
+        "archiveSha256": "333fd1d9b01168e7afc2ecbff2b8043621be74f3e87029297fc7015346cca64e",
+        "archiveBytes": 61188599,
+        "binaryPath": "nimbus-eth2_Linux_amd64_26.11.2_a90a9ded/build/nimbus_beacon_node",
+        "binarySha256": "0ed1687ff83243a34e6dcc515d641d0cec7e090ee1e9064ef758affd7bdce366"
+      },
+      "win32-x64": {
+        "url": "https://github.com/status-im/nimbus-eth2/releases/download/v26.11.2/nimbus-eth2_Windows_amd64_26.11.2_a90a9ded.tar.gz",
+        "archiveSha256": "ce3e4689627bc751171ec9e33023c579e56d0e532f2616bfb20d70f98edbb802",
+        "archiveBytes": 40900230,
+        "binaryPath": "nimbus-eth2_Windows_amd64_26.11.2_a90a9ded/build/nimbus_beacon_node.exe",
+        "binarySha256": "1e763ee988bade7b077a03ae4c59495c7c91f4aeec116300a87622ff77db1f48"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/status-im/nimbus-eth2/releases/download/v26.11.2/nimbus-eth2_macOS_arm64_26.11.2_a90a9ded.tar.gz",
+        "archiveSha256": "70d22ceef5eb47cc9346e2de3c28cd43acbd9a1f87b877d0eca0617bacb52421",
+        "archiveBytes": 60568618,
+        "binaryPath": "nimbus-eth2_macOS_arm64_26.11.2_a90a9ded/build/nimbus_beacon_node",
+        "binarySha256": "9f3f45367af65e32c227b37848a65f969fc8900ec203bc378084bafcb412a705"
+      }
+    }
+  }
+}
