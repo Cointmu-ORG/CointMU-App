@@ -1,4 +1,11 @@
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
+import { resolveGethBinaryPath } from "../geth/process/gethBinary";
+import { supervisorFor } from "../geth/process/gethSupervisor";
+import { resolveDataRoot } from "../geth/process/networkConfig";
+import {
+  GETH_GRACEFUL_TIMEOUT_MS,
+  stopOrphanedGeth,
+} from "../geth/process/orphanedGeth";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
 import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
 import { broadcastGatewayStatus } from "../ipc/gatewayIpc";
@@ -9,6 +16,19 @@ import {
   startGatewayService,
   type GatewayService,
 } from "./gatewayService";
+
+/**
+ * Stops a geth a 1.x version left running. Finds it by PID file and command
+ * line; stops it by signal, or on Windows through geth-supervisor.exe, which
+ * still ships where geth.exe was. The geth binary itself need not exist.
+ */
+export function stopLegacyOrphan(): Promise<void> {
+  return stopOrphanedGeth(
+    resolveDataRoot(),
+    GETH_GRACEFUL_TIMEOUT_MS,
+    supervisorFor(resolveGethBinaryPath()),
+  );
+}
 
 export interface LightStartupDeps {
   /** Stops a geth a 1.x version left running (design 1.5, row D). */

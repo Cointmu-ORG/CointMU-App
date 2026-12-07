@@ -8,11 +8,7 @@ import { registerRendererRpcHandler } from "../ipc/rendererRpc";
 import { startExtensionSyncServer } from "../extension/extensionSyncServer";
 import { registerDiagnosticsHandlers } from "../diagnostics/diagnosticsIpc";
 import { getRpcPort, resolveGethPorts } from "../geth/process/ports";
-import {
-  loadNetworkId,
-  resolveDataRoot,
-  setDataRoot,
-} from "../geth/process/networkConfig";
+import { loadNetworkId, setDataRoot } from "../geth/process/networkConfig";
 import { storedDataRoot } from "../geth/process/chainDataMove";
 import { registerChainDataHandlers } from "../ipc/chainDataIpc";
 import { registerChainResyncHandlers } from "../ipc/chainResyncIpc";
@@ -25,15 +21,13 @@ import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
 import { runNodeStartup } from "../geth/process/nodeStartup";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { resolveGethBinaryPath } from "../geth/process/gethBinary";
-import { supervisorFor } from "../geth/process/gethSupervisor";
-import {
-  GETH_GRACEFUL_TIMEOUT_MS,
-  stopOrphanedGeth,
-} from "../geth/process/orphanedGeth";
 import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
-import { lightStartupSteps, startGateways } from "../network/lightSession";
+import {
+  lightStartupSteps,
+  startGateways,
+  stopLegacyOrphan,
+} from "../network/lightSession";
 import { makeRoutedBeaconFetch } from "../network/gatewayBeacon";
 import { getGatewaySelector } from "../network/gatewayRpc";
 import { registerGatewayHandlers } from "../ipc/gatewayIpc";
@@ -180,13 +174,7 @@ app.whenReady().then(async () => {
   try {
     await runNodeStartup(
       lightStartupSteps({
-        // geth-supervisor.exe still ships next to where geth.exe was.
-        stopOrphan: () =>
-          stopOrphanedGeth(
-            resolveDataRoot(),
-            GETH_GRACEFUL_TIMEOUT_MS,
-            supervisorFor(resolveGethBinaryPath()),
-          ),
+        stopOrphan: stopLegacyOrphan,
         firstRound: gateways.firstRound,
       }),
     );

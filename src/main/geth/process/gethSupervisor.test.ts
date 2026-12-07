@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,15 @@ const READY_WAIT_MS = 300_000;
 const BIN = join("C:", "app", "bin", "win");
 const GETH = join(BIN, "geth.exe");
 const GETH_ARGS = ["--networkid", "1912", "--datadir", "C:\\a b\\1912"];
+
+describe("supervisorFor", () => {
+  it("names geth-supervisor.exe next to geth.exe, which need not exist", () => {
+    // 2.0 ships no geth.exe; the supervisor path is still derived from it.
+    expect(existsSync(GETH)).toBe(false);
+
+    expect(supervisorFor(GETH)).toBe(join(BIN, "geth-supervisor.exe"));
+  });
+});
 
 describe("gethLaunchCommand", () => {
   it("runs geth under the supervisor on Windows", () => {

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("electron", () => ({
@@ -19,11 +20,25 @@ vi.mock("./devnetConfig", async (importOriginal) => ({
   getDevnetConfig: vi.fn(() => null),
 }));
 
+vi.mock("../geth/process/gethBinary", () => ({
+  resolveGethBinaryPath: vi.fn(),
+}));
+vi.mock("../geth/process/networkConfig", () => ({
+  resolveDataRoot: () => "/data-root",
+}));
+vi.mock("../geth/process/orphanedGeth", () => ({
+  GETH_GRACEFUL_TIMEOUT_MS: 30_000,
+  stopOrphanedGeth: vi.fn(async () => undefined),
+}));
+
+const MISSING_GETH = join("/missing", "bin", "geth");
+const { resolveGethBinaryPath } = await import("../geth/process/gethBinary");
+const { stopOrphanedGeth } = await import("../geth/process/orphanedGeth");
 const { startExplorerIndex } =
   await import("../explorerIndex/explorerIndexService");
 const { getDevnetConfig } = await import("./devnetConfig");
 const { runNodeStartup } = await import("../geth/process/nodeStartup");
-const { lightStartupSteps } = await import("./lightSession");
+const { lightStartupSteps, stopLegacyOrphan } = await import("./lightSession");
 
 const DEV_RUN = {
   rpcUrl: "http://devnet.test:8545",
@@ -32,6 +47,7 @@ const DEV_RUN = {
 
 beforeEach(() => {
   vi.mocked(startExplorerIndex).mockClear();
+  vi.mocked(stopOrphanedGeth).mockClear();
   vi.mocked(getDevnetConfig).mockReturnValue(null);
 });
 
@@ -62,6 +78,24 @@ describe("lightStartupSteps", () => {
 
     expect(calls).toEqual(["stopOrphan", "firstRound"]);
     expect(stopOrphan).toHaveBeenCalledOnce();
+  });
+
+  it("stops the 1.x orphan through the supervisor path, without a bundled geth", async () => {
+    vi.mocked(resolveGethBinaryPath).mockReturnValue(MISSING_GETH);
+
+    await runNodeStartup(
+      lightStartupSteps({
+        stopOrphan: stopLegacyOrphan,
+        firstRound: Promise.resolve(),
+      }),
+    );
+
+    expect(stopOrphanedGeth).toHaveBeenCalledOnce();
+    expect(stopOrphanedGeth).toHaveBeenCalledWith(
+      "/data-root",
+      expect.any(Number),
+      join("/missing", "bin", "geth-supervisor.exe"),
+    );
   });
 
   it("runs the orphan stop exactly once through the startup sequence", async () => {
