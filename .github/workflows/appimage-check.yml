@@ -3,8 +3,14 @@ name: AppImage check
 # Builds the AppImage and runs the signal matrix from scripts/appimage-check
 # (#90): geth must stop cleanly however the app ends, including when the
 # AppImage's FUSE mount goes away first. Not a release gate yet.
+#
+# MainPoS (2.0) bundles no geth since phase 3 and light mode starts none, so
+# the matrix only runs on pull requests into main (the 1.x line) and by hand.
+# Phase 9 replaces it on MainPoS, per docs/node-architecture-2.0.md 1.5 row D:
+# https://github.com/Cointmu-ORG/CointMU-App/issues/199
 on:
   pull_request:
+    branches: [main]
     paths:
       - "src/main/geth/**"
       - "electron-builder.yml"

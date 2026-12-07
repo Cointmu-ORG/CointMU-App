@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { supervisorFor } from "./gethSupervisor";
 import {
   isOwnGethCommandLine,
   isSupervisorCommandLine,
@@ -241,6 +242,25 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
     expect(await exited).toBeNull();
     expect(geth.exitCode).toBe(0);
     expect(existsSync(join(root, "geth.pid"))).toBe(false);
+  });
+
+  it("stops a 1.x orphan when the bundled geth no longer exists", async () => {
+    // 2.0 ships no geth: the path the supervisor is derived from is missing.
+    const missingGeth = join(root, "missing-bin", "geth");
+    const geth = await startFakeGeth({ datadir: join(root, "1912") });
+    const exited = exitSignal(geth);
+    writeGethPidFile(root, geth.pid ?? -1);
+
+    await stopOrphanedGeth(root, SHORT_GRACE_MS, supervisorFor(missingGeth));
+
+    expect(existsSync(missingGeth)).toBe(false);
+    expect(await exited).toBeNull();
+    expect(geth.exitCode).toBe(0);
+    expect(existsSync(join(root, "geth.pid"))).toBe(false);
+    // Stopped once: a second run finds no PID file and does nothing.
+    await expect(
+      stopOrphanedGeth(root, SHORT_GRACE_MS, supervisorFor(missingGeth)),
+    ).resolves.toBeUndefined();
   });
 
   it("kills a geth that ignores SIGINT", async () => {

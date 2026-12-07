@@ -21,6 +21,7 @@ import {
 import { CHAIN_DATA_ROOT_KEY } from "../store/settingRules";
 import type { AppStore } from "../store/appStore";
 import { resolveDialogText } from "./dialogText";
+import { assertFullNodeMode } from "../network/nodeModeGuard";
 
 const PICK_DIALOG = {
   title: "Choose a folder for the chain data",
@@ -59,6 +60,7 @@ export function registerChainDataHandlers(store: AppStore): void {
   ipcMain.handle(
     CHAINDATA_CHANNELS.PICK_TARGET,
     async (_, dialogText: unknown): Promise<ChainDataTarget | null> => {
+      assertFullNodeMode();
       const text = resolveDialogText(dialogText, PICK_DIALOG);
       const picked = await dialog.showOpenDialog({
         title: text.title,
@@ -75,6 +77,7 @@ export function registerChainDataHandlers(store: AppStore): void {
   ipcMain.handle(
     CHAINDATA_CHANNELS.MOVE,
     async (_, target: unknown): Promise<ChainDataMoveResult> => {
+      assertFullNodeMode();
       if (typeof target !== "string" || target !== pickedTarget) {
         throw new TypeError("chaindata:move expects the folder just picked");
       }

@@ -144,6 +144,7 @@
     "nodeOffline": "Node sedang offline",
     "nodeOfflineHint": "Jalankan node atau aktifkan RPC di Pengaturan untuk melihat aktivitas jaringan."
   },
+  "indexPaused": "Explorer lokal akan aktif dalam pembaruan mendatang.",
   "minerDistribution": {
     "title": "Penerima biaya",
     "subtitle": {

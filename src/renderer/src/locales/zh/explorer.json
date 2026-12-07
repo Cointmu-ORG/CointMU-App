@@ -144,6 +144,7 @@
     "nodeOffline": "节点已离线",
     "nodeOfflineHint": "请启动节点或在设置中启用 RPC 以查看网络活动。"
   },
+  "indexPaused": "本地浏览器将在后续更新中启用。",
   "minerDistribution": {
     "title": "手续费接收方",
     "subtitle": {

@@ -18,6 +18,12 @@ import { restartNodeByUser } from "../geth/process/nodeRestart";
 import { registerBootnodeHandlers } from "./bootnodeIpc";
 
 vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
+// These tests cover full mode's live bootnode changes; light refuses them.
+const mode = vi.hoisted(() => ({ current: "full" }));
+vi.mock("../network/nodeMode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../network/nodeMode")>()),
+  getNodeMode: () => mode.current,
+}));
 vi.mock("../geth/process/nodeRestart", () => ({ restartNodeByUser: vi.fn() }));
 vi.mock("../geth/bootnode/staticPeers", () => ({ syncStaticPeers: vi.fn() }));
 vi.mock("../geth/bootnode/bootnodeStatus", () => ({
@@ -73,6 +79,7 @@ function registerWith(store: ReturnType<typeof createStore>): {
 describe("bootnode IPC", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mode.current = "full";
     vi.mocked(restartNodeByUser).mockReturnValue(true);
     vi.mocked(getActiveBootnodeConfig).mockReturnValue(
       resolveBuildBootnodes(undefined),
@@ -88,6 +95,18 @@ describe("bootnode IPC", () => {
       custom: [{ enode: CUSTOM, label: "" }],
       disabled: [],
     });
+  });
+
+  it("refuses a node list change in light mode, saving nothing", async () => {
+    mode.current = "light";
+    const store = createStore(EMPTY_BOOTNODE_SETTINGS);
+    const { invoke } = registerWith(store);
+
+    await expect(invoke(BOOTNODE_CHANNELS.SET, WITH_CUSTOM)).rejects.toThrow(
+      "LIGHT_MODE",
+    );
+    expect(store.set).not.toHaveBeenCalled();
+    expect(syncStaticPeers).not.toHaveBeenCalled();
   });
 
   it("adds a node as a static peer without restarting", async () => {

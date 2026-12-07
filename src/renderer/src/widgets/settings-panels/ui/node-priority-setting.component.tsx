@@ -7,8 +7,8 @@ import {
   SettingsGroup,
 } from "./setting-controls.component";
 
-// The key keeps its 1.x name until the node architecture is decided.
-const LOW_PRIORITY_KEY = "mining.lowPriority";
+// Moved from 1.x's mining.lowPriority by the store migration (design 1.5).
+const LOW_PRIORITY_KEY = "node.lowPriority";
 
 /**
  * Settings → Network → Resource use: geth's CPU priority, applied to the

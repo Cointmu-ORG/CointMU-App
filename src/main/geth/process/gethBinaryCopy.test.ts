@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   appImageMountDir,
   envWithoutMount,
-  LINUX_GETH_SHA256,
   prepareGethLaunch,
   type GethLaunchOptions,
 } from "./gethBinaryCopy";
@@ -31,7 +30,6 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...actual, open: vi.fn(actual.open), access: vi.fn(actual.access) };
 });
 
-const COMMITTED_LINUX_GETH = join("resources", "bin", "linux", "geth");
 const MOUNT = "/tmp/.mount_CointMabc";
 const FAKE_GETH = "#!/bin/sh\necho fake geth\n";
 const FAKE_GETH_SHA256 = createHash("sha256").update(FAKE_GETH).digest("hex");
@@ -45,17 +43,6 @@ function sha256(data: string | Buffer): string {
 function errno(code: string): NodeJS.ErrnoException {
   return Object.assign(new Error(`${code} (test)`), { code });
 }
-
-describe("LINUX_GETH_SHA256", () => {
-  it("matches the committed Linux geth", async () => {
-    const actual = sha256(await readFile(COMMITTED_LINUX_GETH));
-    expect(
-      actual,
-      `${COMMITTED_LINUX_GETH} changed: set LINUX_GETH_SHA256 in gethBinaryCopy.ts ` +
-        `to the output of: sha256sum ${COMMITTED_LINUX_GETH}`,
-    ).toBe(LINUX_GETH_SHA256);
-  });
-});
 
 describe("appImageMountDir", () => {
   const appImageEnv = { APPIMAGE: "/home/u/CointMU.AppImage", APPDIR: MOUNT };

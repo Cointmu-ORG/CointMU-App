@@ -144,8 +144,23 @@ describe("migrateSettingValues", () => {
   it("returns null for a store that needs nothing", () => {
     expect(migrateSettingValues({})).toBeNull();
     expect(
-      migrateSettingValues({ mining: { lowPriority: true }, general: {} }),
+      migrateSettingValues({ node: { lowPriority: true }, general: {} }),
     ).toBeNull();
+  });
+
+  it("keeps an existing node.lowPriority over the 1.x mining one", () => {
+    const migrated = migrateSettingValues({
+      node: { lowPriority: false },
+      mining: { lowPriority: true },
+    });
+
+    expect(migrated).toEqual({ node: { lowPriority: false } });
+  });
+
+  it("does not carry a mining.lowPriority that is not a boolean", () => {
+    expect(migrateSettingValues({ mining: { lowPriority: "yes" } })).toEqual(
+      {},
+    );
   });
 });
 
@@ -188,15 +203,38 @@ describe("upgrade to 2.0 (PoS only)", () => {
   );
 
   it.each(["1.6.18", "1.7.1", "1.10.0"])(
-    "keeps only mining.lowPriority of a %s store's mining settings",
+    "moves mining.lowPriority of a %s store to node.lowPriority",
     (version) => {
       const before = snapshot(version);
-      const lowPriority = (before.mining as Section).lowPriority ?? false;
+      (before.mining as Section).lowPriority = true;
 
       const after = upgrade(before);
 
-      expect(after.mining).toEqual({ lowPriority });
+      expect(after.node).toEqual({ lowPriority: true });
+      expect(after).not.toHaveProperty("mining");
       expect(after.notifications).not.toHaveProperty("mining");
+      for (const key of WALLET_KEYS) {
+        expect(after[key]).toStrictEqual(before[key]);
+      }
+    },
+  );
+
+  it.each(["1.6.18", "1.7.1"])(
+    "gives a %s store without low priority node.lowPriority false",
+    (version) => {
+      const after = upgrade(snapshot(version));
+
+      expect(after.node).toEqual({ lowPriority: false });
+      expect(after).not.toHaveProperty("mining");
+    },
+  );
+
+  it.each(["1.6.18", "1.7.1", "1.10.0"])(
+    "is idempotent on a %s store",
+    (version) => {
+      const once = upgrade(snapshot(version));
+
+      expect(migrateSettingValues(once)).toBeNull();
     },
   );
 
@@ -207,11 +245,13 @@ describe("upgrade to 2.0 (PoS only)", () => {
 
     expect({
       ...after,
+      node: undefined,
       mining: before.mining,
       notifications: before.notifications,
       notificationHistory: before.notificationHistory,
       announcements: before.announcements,
     }).toEqual(before);
+    expect(after.node).toEqual({ lowPriority: true });
     expect(after.notifications).toEqual({
       ...(before.notifications as Section),
       mining: undefined,

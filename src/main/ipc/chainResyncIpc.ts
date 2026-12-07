@@ -18,7 +18,6 @@ import {
   killGethProcess,
   spawnGethProcess,
 } from "../geth/process/gethProcess";
-import { initGethIfNeeded } from "../geth/process/gethInit";
 import { resolveDataDir } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import {
@@ -29,6 +28,7 @@ import { resolveChainDataPath } from "../geth/recovery/recoveryPathGuard";
 import { callGethRpc, safeParseHex } from "../geth/rpc/rpcUtils";
 import { requestIndexRebuild } from "../explorerIndex/explorerIndexService";
 import { setTokenScanPaused } from "../tokens/tokenScanService";
+import { assertFullNodeMode } from "../network/nodeModeGuard";
 import type { AppStore } from "../store/appStore";
 
 /** The head the resync backup had reached; removed once the new chain passes it. */
@@ -91,6 +91,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
     CHAINDATA_CHANNELS.RESYNC,
     async (_, ...args: unknown[]): Promise<ChainResyncResult> => {
       assertNoArgs(CHAINDATA_CHANNELS.RESYNC, args);
+      assertFullNodeMode();
       // A running recovery owns the chain data; a blocked/failed one is cleared.
       const recovery = getNodeRecovery();
       if (recovery && !recovery.resume()) {
@@ -102,7 +103,6 @@ export function registerChainResyncHandlers(store: AppStore): void {
         stopNode: killGethProcess,
         hasGethExited,
         setTokenScanPaused,
-        initGenesis: initGethIfNeeded,
         startNode: () => spawnGethProcess(store),
         requestIndexRebuild,
         saveBackupHead,
@@ -114,6 +114,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
     CHAINDATA_CHANNELS.DELETE_BACKUP,
     async (_, ...args: unknown[]): Promise<void> => {
       assertNoArgs(CHAINDATA_CHANNELS.DELETE_BACKUP, args);
+      assertFullNodeMode();
       assertNodeStarted();
       if (isResyncInProgress()) throw new Error("A resync is running");
       await removeChainDataBackups(resolveDataDir());

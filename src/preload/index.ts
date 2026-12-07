@@ -32,6 +32,7 @@ import type {
   ChainResyncInfo,
   ChainResyncResult,
   DagInfo,
+  LegacyChainDataInfo,
   ChainDataMoveProgress,
   ChainDataMoveResult,
   ChainDataTarget,
@@ -79,6 +80,10 @@ const systemInfo = {
   getUptime: () => (Date.now() - appInfo.startedAtMs) / MS_PER_SECOND,
   // Set only in a dev-only devnet session; the renderer shows a marker.
   devnetChainId: appInfo.devnetChainId,
+  // The active profile's chain id: the only one the wallet signs with (#188).
+  chainId: appInfo.chainId,
+  // "light" hides the geth-only controls (design 1.5).
+  nodeMode: appInfo.nodeMode,
 };
 
 const beacon: BeaconApi = {
@@ -384,6 +389,10 @@ const api = {
       ipcRenderer.invoke(MAINTENANCE_CHANNELS.GET_DAG_INFO),
     deleteDag: (): Promise<void> =>
       ipcRenderer.invoke(MAINTENANCE_CHANNELS.DELETE_DAG),
+    getLegacyChainDataInfo: (): Promise<LegacyChainDataInfo> =>
+      ipcRenderer.invoke(MAINTENANCE_CHANNELS.GET_LEGACY_CHAIN_DATA_INFO),
+    deleteLegacyChainData: (): Promise<void> =>
+      ipcRenderer.invoke(MAINTENANCE_CHANNELS.DELETE_LEGACY_CHAIN_DATA),
   },
   bootnode: {
     get: (): Promise<BootnodeState> =>

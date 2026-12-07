@@ -65,14 +65,14 @@ describe("applySettingRules", () => {
 });
 
 describe("mining settings in 2.0", () => {
-  it("rules only mining.lowPriority, the node priority switch", () => {
+  it("rules node.lowPriority, the node priority switch, and no mining key", () => {
     const ruled = Object.keys(SETTING_RULES).filter((key) =>
       key.startsWith("mining."),
     );
 
-    expect(ruled).toEqual(["mining.lowPriority"]);
-    expect(findInvalidSetting("mining.lowPriority", "yes")).toBe(
-      "mining.lowPriority",
+    expect(ruled).toEqual([]);
+    expect(findInvalidSetting("node.lowPriority", "yes")).toBe(
+      "node.lowPriority",
     );
   });
 });

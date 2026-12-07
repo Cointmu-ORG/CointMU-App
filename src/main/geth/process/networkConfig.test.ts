@@ -1,12 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { join } from "node:path";
-import { GENESIS_BLOCK } from "./genesis";
-import {
-  buildGenesis,
-  getNetworkId,
-  loadNetworkId,
-  resolveDataDir,
-} from "./networkConfig";
+import { setActiveProfile } from "../../network/activeNetwork";
+import { DEVNET, MAINNET } from "../../network/networkProfiles";
+import { getNetworkId, loadNetworkId, resolveDataDir } from "./networkConfig";
 
 // vi.mock is hoisted above the imports, so its constant must be hoisted too.
 const { USER_DATA_DIR } = vi.hoisted(() => ({ USER_DATA_DIR: "/user-data" }));
@@ -15,6 +11,7 @@ vi.mock("electron", () => ({ app: { getPath: () => USER_DATA_DIR } }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  setActiveProfile({ ...MAINNET, endpoints: [] });
 });
 
 describe("loadNetworkId", () => {
@@ -27,26 +24,23 @@ describe("loadNetworkId", () => {
   });
 
   it.each(["not-a-number", "0", ""])(
-    "falls back to the genesis chain id when GETH_NETWORK_ID is %j",
+    "falls back to the mainnet profile's chain id when GETH_NETWORK_ID is %j",
     (value) => {
       vi.stubEnv("GETH_NETWORK_ID", value);
 
       loadNetworkId();
 
-      expect(getNetworkId()).toBe(String(GENESIS_BLOCK.config.chainId));
+      expect(getNetworkId()).toBe("1912");
     },
   );
-});
 
-describe("buildGenesis", () => {
-  it("applies the active network id without touching the rest", () => {
-    vi.stubEnv("GETH_NETWORK_ID", "31337");
+  it("falls back to the active profile's chain id on devnet", () => {
+    vi.stubEnv("GETH_NETWORK_ID", "");
+    setActiveProfile({ ...DEVNET, endpoints: [] });
+
     loadNetworkId();
 
-    const genesis = buildGenesis();
-
-    expect(genesis.config.chainId).toBe(31337);
-    expect({ ...genesis, config: GENESIS_BLOCK.config }).toEqual(GENESIS_BLOCK);
+    expect(getNetworkId()).toBe("19129");
   });
 });
 

@@ -21,10 +21,9 @@ import {
   sep,
 } from "node:path";
 
-// sha256 of the Linux geth committed at resources/bin/linux/geth; the copy run
-// outside an AppImage must match it. After replacing that binary, set it to
-// the output of: sha256sum resources/bin/linux/geth
-// gethBinaryCopy.test.ts fails until it matches the committed file.
+// sha256 of the Linux geth 1.10.26 that 1.x shipped at resources/bin/linux/geth;
+// the copy run outside an AppImage must match it. 2.0 ships no geth (N19), so
+// light mode never copies; full mode's downloader (phase 7) replaces this pin.
 export const LINUX_GETH_SHA256 =
   "a546c93c1c52c2c3cf23956f4d622f87b2fbedbc8dd4d1c6134bafa478ed626b";
 const COPY_ROOT_NAME = "geth-bin";

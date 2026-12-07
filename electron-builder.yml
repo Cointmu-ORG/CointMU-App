@@ -17,11 +17,12 @@ win:
   icon: resources/icon.ico
   target:
     - nsis
+  # geth no longer ships (N19); the supervisor stays for the 1.x orphan stop.
   extraResources:
     - from: resources/bin/win/
       to: bin/win/
       filter:
-        - "**/*"
+        - geth-supervisor.exe
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -49,12 +50,6 @@ mac:
       arch: arm64
     - target: zip
       arch: arm64
-  # Built by scripts/mac-geth/build.sh (npm run build:geth-mac).
-  extraResources:
-    - from: resources/bin/mac/
-      to: bin/mac/
-      filter:
-        - geth
 linux:
   artifactName: linux-cointmu-desktop-${version}-installer.${ext}
   icon: resources/icon.png
@@ -63,11 +58,6 @@ linux:
     - deb
   maintainer: cointmu.org
   category: Utility
-  extraResources:
-    - from: resources/bin/linux/
-      to: bin/linux/
-      filter:
-        - "**/*"
 publish:
   provider: github
   releaseType: release

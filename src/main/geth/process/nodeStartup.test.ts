@@ -6,7 +6,6 @@ type NodeStartup = typeof import("./nodeStartup");
 function okSteps(): Parameters<NodeStartup["runNodeStartup"]>[0] {
   return {
     stopOrphan: vi.fn(async () => undefined),
-    initGenesis: vi.fn(async () => undefined),
     prepareIpc: vi.fn(async () => undefined),
     spawn: vi.fn(async () => undefined),
   };

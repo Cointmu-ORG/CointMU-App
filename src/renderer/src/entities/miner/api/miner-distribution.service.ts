@@ -1,4 +1,4 @@
-import type { MinerRange } from "@bridge/types";
+import { ExplorerIndexPhase, type MinerRange } from "@bridge/types";
 import {
   toMinerDistribution,
   type MinerDistribution,
@@ -14,6 +14,12 @@ export function getCachedMinerDistribution(
   range: MinerRange,
 ): MinerDistribution | undefined {
   return lastByRange.get(range);
+}
+
+/** @returns True while main has not started the block index (until phase 6). */
+export async function isMinerIndexPaused(): Promise<boolean> {
+  const status = await window.api.explorer.getIndexStatus();
+  return status?.phase === ExplorerIndexPhase.PAUSED;
 }
 
 /**

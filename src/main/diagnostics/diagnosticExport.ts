@@ -4,7 +4,7 @@ import { writeFile } from "node:fs/promises";
 import { arch, release, type } from "node:os";
 import { promisify } from "node:util";
 import { readAppInfo } from "../app/system";
-import { resolveGethBinaryPath } from "../geth/process/gethInit";
+import { resolveGethBinaryPath } from "../geth/process/gethBinary";
 import { getNetworkId } from "../geth/process/networkConfig";
 import { resolveDialogText } from "../ipc/dialogText";
 import { collectDiagnosticBundle } from "./diagnosticBundle";

@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { CloseAction } from "@bridge/setting-values";
 import { getShellCapabilities } from "@/shared/api";
+import { isFullNodeMode } from "@/shared/model";
 import {
   SettingChoice,
   SettingRow,
@@ -71,16 +72,19 @@ export function WindowSettings({
           />
         </SettingRow>
       )}
-      <SettingRow
-        title={confirmTitle}
-        description={t("settings:general.confirmQuitDesc")}
-      >
-        <SettingSwitch
-          label={confirmTitle}
-          checked={confirmQuitWhileBusy}
-          onChange={(checked) => onUpdate("confirmQuitWhileBusy", checked)}
-        />
-      </SettingRow>
+      {/* A12: light mode neither mines nor syncs, so main never asks. */}
+      {isFullNodeMode() && (
+        <SettingRow
+          title={confirmTitle}
+          description={t("settings:general.confirmQuitDesc")}
+        >
+          <SettingSwitch
+            label={confirmTitle}
+            checked={confirmQuitWhileBusy}
+            onChange={(checked) => onUpdate("confirmQuitWhileBusy", checked)}
+          />
+        </SettingRow>
+      )}
     </SettingsGroup>
   );
 }

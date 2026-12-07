@@ -8,15 +8,8 @@ import { registerRendererRpcHandler } from "../ipc/rendererRpc";
 import { startExtensionSyncServer } from "../extension/extensionSyncServer";
 import { registerDiagnosticsHandlers } from "../diagnostics/diagnosticsIpc";
 import { getRpcPort, resolveGethPorts } from "../geth/process/ports";
-import {
-  loadNetworkId,
-  resolveDataDir,
-  resolveDataRoot,
-  setDataRoot,
-} from "../geth/process/networkConfig";
+import { loadNetworkId, setDataRoot } from "../geth/process/networkConfig";
 import { storedDataRoot } from "../geth/process/chainDataMove";
-import { watchGethPriority } from "../geth/process/gethPrioritySetup";
-import { restartNodeByUser } from "../geth/process/nodeRestart";
 import { registerChainDataHandlers } from "../ipc/chainDataIpc";
 import { registerChainResyncHandlers } from "../ipc/chainResyncIpc";
 import { registerMaintenanceHandlers } from "../ipc/maintenanceIpc";
@@ -26,29 +19,15 @@ import { startSession } from "./session";
 import { createWindow } from "./window";
 import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
-import { prepareGethIpcEndpoint } from "../geth/process/ipcEndpointLifecycle";
 import { runNodeStartup } from "../geth/process/nodeStartup";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import {
-  attachNodeRecovery,
-  spawnGethProcess,
-} from "../geth/process/gethProcess";
-import {
-  initGethIfNeeded,
-  resolveGethBinaryPath,
-} from "../geth/process/gethInit";
-import { supervisorFor } from "../geth/process/gethSupervisor";
-import {
-  GETH_GRACEFUL_TIMEOUT_MS,
-  stopOrphanedGeth,
-} from "../geth/process/orphanedGeth";
-import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
 import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
 import {
-  DEVNET_STARTUP_STEPS,
-  startDevnetGateways,
-} from "../network/devnetSession";
+  lightStartupSteps,
+  startGateways,
+  stopLegacyOrphan,
+} from "../network/lightSession";
 import { makeRoutedBeaconFetch } from "../network/gatewayBeacon";
 import { getGatewaySelector } from "../network/gatewayRpc";
 import { registerGatewayHandlers } from "../ipc/gatewayIpc";
@@ -72,6 +51,7 @@ import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
 import { createQuitConfirmation } from "./quitConfirmation";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
@@ -113,8 +93,8 @@ app.whenReady().then(async () => {
   });
 
   startSession();
-  // A devnet session talks to chain-checked gateways only (design 1.2).
-  const gateways = isDevnetSession() ? startDevnetGateways() : null;
+  // Light mode: every call goes to chain-checked gateways (design 1.2, 1.5).
+  const gateways = startGateways();
   registerGatewayHandlers(getGatewaySelector);
 
   registerNodeStatusHandlers();
@@ -146,7 +126,8 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
-  if (gateways !== null) {
+  // Beacon IPC outside devnet comes in phase 4.
+  if (isDevnetSession()) {
     // The client passes paths; the routed fetch adds the gateway's origin.
     registerBeaconHandlers(
       createBeaconClient("", makeRoutedBeaconFetch(gateways.selector)),
@@ -157,8 +138,6 @@ app.whenReady().then(async () => {
 
   loadNetworkId();
 
-  attachNodeRecovery(createNodeRecovery(store));
-
   registerRendererRpcHandler(getRpcPort);
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
@@ -168,9 +147,12 @@ app.whenReady().then(async () => {
   initUpdater(win, store);
   registerShellHandlers(
     // Devnet mode shows no tray, as before 2.0.
-    gateways === null ? setupTray(store, win) : Promise.resolve(false),
+    isDevnetSession() ? Promise.resolve(false) : setupTray(store, win),
   );
-  setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  // A12: no "quit while busy" question in light mode; nothing local syncs.
+  if (getNodeMode() === NodeMode.FULL) {
+    setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  }
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
 
@@ -183,30 +165,18 @@ app.whenReady().then(async () => {
   app.on("before-quit", () => {
     extSyncServer.close();
     stopTokenScan();
-    gateways?.stop();
+    gateways.stop();
   });
 
   // After the window and every handler: the orphan stop can wait minutes for
-  // a geth still repairing, and the window shows that wait (#158). Restarts,
-  // moves, resyncs and cache clears wait for this (nodeStartup.ts).
+  // a 1.x geth still repairing, and the window shows that wait (#158).
+  // Restarts, moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
     await runNodeStartup(
-      gateways !== null
-        ? DEVNET_STARTUP_STEPS
-        : {
-            stopOrphan: () =>
-              stopOrphanedGeth(
-                resolveDataRoot(),
-                GETH_GRACEFUL_TIMEOUT_MS,
-                supervisorFor(resolveGethBinaryPath()),
-              ),
-            initGenesis: () => initGethIfNeeded(resolveDataDir()),
-            prepareIpc: () => prepareGethIpcEndpoint(store),
-            spawn: async () => {
-              watchGethPriority(store, () => restartNodeByUser(store));
-              await spawnGethProcess(store);
-            },
-          },
+      lightStartupSteps({
+        stopOrphan: stopLegacyOrphan,
+        firstRound: gateways.firstRound,
+      }),
     );
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);

@@ -7,4 +7,5 @@ export {
 export {
   fetchMinerDistribution,
   getCachedMinerDistribution,
+  isMinerIndexPaused,
 } from "./api/miner-distribution.service";

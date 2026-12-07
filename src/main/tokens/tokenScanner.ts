@@ -133,9 +133,15 @@ export class TokenScanner {
   private headBlock: number | null = null;
   private readonly scanStartedMs = new Map<string, number>();
 
+  /**
+   * @param firstScanStart - The block a new account's first scan starts at;
+   *   light mode caps it to recent history (N13). Defaults to genesis.
+   */
   constructor(
     private readonly rpc: TokenScanRpc,
     private readonly state: TokenScanState,
+    private readonly firstScanStart: (head: number) => Promise<number> = () =>
+      Promise.resolve(0),
   ) {
     // Balances may have moved while the app was closed.
     for (const scan of Object.values(state.accounts)) {
@@ -257,8 +263,10 @@ export class TokenScanner {
     scan: AccountScan,
     head: number,
   ): Promise<void> {
-    if (scan.cursor === NOT_STARTED)
+    if (scan.cursor === NOT_STARTED) {
       this.scanStartedMs.set(account, Date.now());
+      scan.cursor = (await this.firstScanStart(head)) - 1;
+    }
     const from = scan.cursor + 1;
     const to = Math.min(scan.cursor + LOG_BATCH_BLOCKS, head);
     const logs = await this.rpc.transferLogsTo(account, from, to);

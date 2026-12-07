@@ -1,7 +1,6 @@
 import { MinerRange } from "@bridge/types";
 
 export const WEI_PER_CMU = BigInt("1000000000000000000");
-export const BLOCK_REWARD_CMU = 2;
 export const EXPLORER_TX_PAGE_SIZE = 10;
 export const EMPTY_STAT_LABEL = "--";
 export const INSIGHTS_POLL_INTERVAL_MS = 3_000;
