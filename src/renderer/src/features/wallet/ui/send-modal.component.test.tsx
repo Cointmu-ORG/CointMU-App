@@ -7,6 +7,8 @@ import { useWalletUiStore } from "../model/wallet-ui.store";
 import { useAddressNameStore } from "@/entities/address-name";
 import { SendModal } from "./send-modal.component";
 
+// null: writes allowed (local node, or a connected gateway).
+const writeBlock = vi.hoisted(() => ({ reason: null as string | null }));
 const wallet = vi.hoisted(() => ({
   resolveWallet: vi.fn(),
   executeNativeTransfer: vi.fn(),
@@ -30,6 +32,7 @@ vi.mock("@/shared/model", () => ({
       removePendingTransaction: vi.fn(),
       fetchGlobalStats: vi.fn(),
     }),
+  useWriteBlockReason: () => writeBlock.reason,
 }));
 vi.mock("@/shared/api", () => ({
   call: vi.fn().mockResolvedValue("0x1"),
@@ -141,6 +144,7 @@ function click(button: HTMLButtonElement): void {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  writeBlock.reason = null;
   assets.nativeBalance = 100n * 10n ** 18n;
   wallet.getSetting.mockResolvedValue(undefined);
   useWalletUiStore.getState().resetSendForm();
@@ -230,6 +234,29 @@ describe("SendModal two-step flow", () => {
       expect.anything(),
       expect.anything(),
     );
+  });
+
+  it("disables Confirm with the reason while the gateways are down, sending nothing", async () => {
+    wallet.getSetting.mockResolvedValue(false);
+    wallet.resolveWallet.mockResolvedValue({});
+    await renderFilledForm();
+    click(buttonByText("wallet:modals.send.continueBtn"));
+    writeBlock.reason = "Connection lost";
+    // Same element type and props: React keeps the confirm step's state.
+    await act(async () =>
+      root.render(
+        <SendModal
+          activeAccount={ACCOUNT}
+          activeWalletAddress={ACCOUNT.address}
+          accounts={[ACCOUNT]}
+          onDone={vi.fn()}
+        />,
+      ),
+    );
+
+    expect(buttonByText("Connection lost").disabled).toBe(true);
+    await act(async () => dialog()!.requestSubmit());
+    expect(wallet.executeNativeTransfer).not.toHaveBeenCalled();
   });
 
   it("skips the password field when the setting is off", async () => {

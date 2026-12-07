@@ -11,6 +11,7 @@ import {
   CLIPBOARD_CHANNELS,
   DIAGNOSTICS_CHANNELS,
   EXPLORER_CHANNELS,
+  GATEWAY_CHANNELS,
   NODE_CHANNELS,
   RPC_CHANNELS,
   SHELL_CHANNELS,
@@ -19,6 +20,7 @@ import {
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
 import type {
+  GatewayStatus,
   Announcement,
   AppInfo,
   AssetLogos,
@@ -318,6 +320,18 @@ const api = {
   window: {
     minimize: (): void => ipcRenderer.send("window-minimize"),
     close: (): void => ipcRenderer.send("window-close"),
+  },
+  gateway: {
+    getStatus: (): Promise<GatewayStatus | null> =>
+      ipcRenderer.invoke(GATEWAY_CHANNELS.GET_STATUS),
+    retry: (): Promise<GatewayStatus | null> =>
+      ipcRenderer.invoke(GATEWAY_CHANNELS.RETRY),
+    onStatus: (callback: (status: GatewayStatus) => void) => {
+      const handler = (_: unknown, status: GatewayStatus): void =>
+        callback(status);
+      ipcRenderer.on(GATEWAY_CHANNELS.STATUS, handler);
+      return () => ipcRenderer.removeListener(GATEWAY_CHANNELS.STATUS, handler);
+    },
   },
   node: {
     onRecovery: (callback: (event: NodeRecoveryEvent) => void) => {

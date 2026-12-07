@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowUp, ArrowDown, Check, Copy } from "lucide-react";
 import { PrivateAmount } from "@/shared/ui";
+import { useBalanceFreshness, useWriteBlockReason } from "@/shared/model";
 import { AccountLabelEditor } from "./account-label-editor.component";
 
 interface AccountHeroCardProps {
@@ -32,6 +33,8 @@ function AccountHeroCard({
   onRename,
 }: AccountHeroCardProps): JSX.Element {
   const { t } = useTranslation();
+  const writeBlock = useWriteBlockReason();
+  const freshness = useBalanceFreshness();
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-slate-800 via-slate-850 to-slate-950 p-7 text-white relative overflow-hidden">
@@ -77,7 +80,7 @@ function AccountHeroCard({
           </div>
         </div>
 
-        <div className="mb-5">
+        <div className={freshness.isStale ? "mb-5 opacity-50" : "mb-5"}>
           <div className="flex items-baseline gap-2.5">
             <span className="text-4xl font-bold tracking-tight">
               <PrivateAmount>{balance}</PrivateAmount>
@@ -85,17 +88,18 @@ function AccountHeroCard({
             <span className="text-lg font-semibold text-white/60">CMU</span>
           </div>
           <p className="text-sm text-white/40 mt-1">
-            {t("wallet:balanceFromNode")}
+            {freshness.caption ?? t("wallet:balanceFromNode")}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             onClick={onSend}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-accent/20 backdrop-blur-sm text-xs font-semibold text-accent hover:bg-accent hover:text-white transition-colors"
+            disabled={writeBlock !== null}
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-accent/20 backdrop-blur-sm text-xs font-semibold text-accent hover:bg-accent hover:text-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-accent/20 disabled:hover:text-accent"
           >
             <ArrowUp width={12} height={12} strokeWidth={2.5} />
-            {t("wallet:send")}
+            {writeBlock ?? t("wallet:send")}
           </button>
           <button
             onClick={onReceive}

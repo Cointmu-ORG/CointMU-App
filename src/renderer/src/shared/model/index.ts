@@ -10,3 +10,13 @@ export {
   BALANCE_DECIMAL_OPTIONS,
 } from "./display-prefs.store";
 export type { DisplayPrefsState, BalanceDecimals } from "./display-prefs.store";
+export {
+  useGatewayStatus,
+  syncGatewayStatus,
+  writeBlockKeyOf,
+  isStaleStatus,
+} from "./gateway-status";
+export {
+  useWriteBlockReason,
+  useBalanceFreshness,
+} from "./gateway-status.hook";

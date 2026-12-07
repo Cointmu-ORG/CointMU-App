@@ -43,12 +43,15 @@ import {
   stopOrphanedGeth,
 } from "../geth/process/orphanedGeth";
 import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
-import { getDevnetConfig } from "../network/devnetConfig";
+import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
 import {
-  confirmDevnetChainOrExit,
   DEVNET_STARTUP_STEPS,
+  startDevnetGateways,
 } from "../network/devnetSession";
+import { makeRoutedBeaconFetch } from "../network/gatewayBeacon";
+import { getGatewaySelector } from "../network/gatewayRpc";
+import { registerGatewayHandlers } from "../ipc/gatewayIpc";
 import { registerBeaconHandlers } from "../ipc/beaconIpc";
 import { registerActivityHandlers } from "../ipc/activityIpc";
 import { registerWindowHandlers } from "../ipc/windowIpc";
@@ -110,8 +113,9 @@ app.whenReady().then(async () => {
   });
 
   startSession();
-  const devnet = getDevnetConfig();
-  if (devnet !== null && !(await confirmDevnetChainOrExit())) return;
+  // A devnet session talks to chain-checked gateways only (design 1.2).
+  const gateways = isDevnetSession() ? startDevnetGateways() : null;
+  registerGatewayHandlers(getGatewaySelector);
 
   registerNodeStatusHandlers();
 
@@ -142,8 +146,11 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
-  if (devnet !== null) {
-    registerBeaconHandlers(createBeaconClient(devnet.beaconUrl));
+  if (gateways !== null) {
+    // The client passes paths; the routed fetch adds the gateway's origin.
+    registerBeaconHandlers(
+      createBeaconClient("", makeRoutedBeaconFetch(gateways.selector)),
+    );
   }
 
   await resolveGethPorts();
@@ -161,7 +168,7 @@ app.whenReady().then(async () => {
   initUpdater(win, store);
   registerShellHandlers(
     // Devnet mode shows no tray, as before 2.0.
-    devnet === null ? setupTray(store, win) : Promise.resolve(false),
+    gateways === null ? setupTray(store, win) : Promise.resolve(false),
   );
   setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
 
@@ -176,6 +183,7 @@ app.whenReady().then(async () => {
   app.on("before-quit", () => {
     extSyncServer.close();
     stopTokenScan();
+    gateways?.stop();
   });
 
   // After the window and every handler: the orphan stop can wait minutes for
@@ -183,7 +191,7 @@ app.whenReady().then(async () => {
   // moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
     await runNodeStartup(
-      devnet !== null
+      gateways !== null
         ? DEVNET_STARTUP_STEPS
         : {
             stopOrphan: () =>

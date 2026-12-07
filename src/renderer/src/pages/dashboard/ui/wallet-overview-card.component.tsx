@@ -2,6 +2,7 @@ import { type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { Wallet, Copy, ArrowUp, ArrowDown } from "lucide-react";
 import { PrivateAmount } from "@/shared/ui";
+import { useBalanceFreshness, useWriteBlockReason } from "@/shared/model";
 import { TokenIcon } from "@/features/wallet";
 
 interface WalletOverviewCardProps {
@@ -28,6 +29,8 @@ function WalletOverviewCard({
   onReceive,
 }: WalletOverviewCardProps): JSX.Element {
   const { t } = useTranslation(["common", "dashboard"]);
+  const writeBlock = useWriteBlockReason();
+  const freshness = useBalanceFreshness();
 
   return (
     <div className="rounded-2xl bg-accent p-7 text-white relative overflow-hidden flex flex-col h-full">
@@ -59,7 +62,7 @@ function WalletOverviewCard({
           </button>
         </div>
 
-        <div className="mb-6">
+        <div className={freshness.isStale ? "mb-6 opacity-50" : "mb-6"}>
           <div className="flex items-center gap-2.5">
             <TokenIcon address="native" symbol="CMU" size="md" />
             <span className="text-4xl font-bold tracking-tight">
@@ -68,17 +71,18 @@ function WalletOverviewCard({
             <span className="text-lg font-semibold text-white/70">CMU</span>
           </div>
           <p className="text-sm text-white/50 mt-1">
-            {t("dashboard:walletOverview.balanceFromNode")}
+            {freshness.caption ?? t("dashboard:walletOverview.balanceFromNode")}
           </p>
         </div>
 
         <div className="mt-auto flex items-center gap-2.5">
           <button
             onClick={onSend}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white hover:bg-white/25 transition-colors"
+            disabled={writeBlock !== null}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white hover:bg-white/25 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <ArrowUp className="w-3 h-3 text-white" strokeWidth={2.5} />
-            {t("dashboard:walletOverview.send")}
+            {writeBlock ?? t("dashboard:walletOverview.send")}
           </button>
           <button
             onClick={onReceive}

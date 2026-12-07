@@ -5,7 +5,12 @@ import {
 } from "./devnetConfig";
 import { parseGatewayEndpoints } from "./gatewayEndpoints";
 import { NetworkConfigError } from "./networkConfigError";
-import { DEVNET, MAINNET, type NetworkProfile } from "./networkProfiles";
+import {
+  DEVNET,
+  MAINNET,
+  NetworkId,
+  type NetworkProfile,
+} from "./networkProfiles";
 
 const FLAG_ON = "1";
 
@@ -33,7 +38,7 @@ export interface ActiveNetwork {
  * @param env - The build-time environment.
  * @returns The profile with its gateways, and the dev-run endpoint if any.
  * @throws {NetworkConfigError} When a gateway list or the dev-run endpoints
- *   are invalid, or a QA build has no gateway it can reach yet.
+ *   are invalid, or a QA build has no devnet gateways.
  */
 export function resolveActiveNetwork(
   isPackaged: boolean,
@@ -53,11 +58,11 @@ export function resolveActiveNetwork(
     "MAIN_VITE_DEVNET_GATEWAYS",
     env.MAIN_VITE_DEVNET_GATEWAYS,
   );
-  // shortcut: gateway calls need the pinned EndpointSelector (phase 2); until
-  // then only a dev run's env endpoints can carry a devnet session.
-  if (devnetEndpoint === null) {
+  // A dev run reaches the devnet through its env endpoint; a QA build only
+  // through the baked-in gateways, so without any it could reach nothing.
+  if (devnetEndpoint === null && endpoints.length === 0) {
     throw new NetworkConfigError(
-      "This QA build runs the devnet, but this version cannot reach devnet gateways yet",
+      "This QA build runs the devnet but was built without MAIN_VITE_DEVNET_GATEWAYS",
     );
   }
   return { profile: { ...DEVNET, endpoints }, devnetEndpoint };
@@ -76,4 +81,12 @@ export function setActiveProfile(profile: NetworkProfile): void {
 /** @returns This run's profile; mainnet without gateways until bootstrap sets it. */
 export function getActiveProfile(): NetworkProfile {
   return activeProfile;
+}
+
+/**
+ * @returns True in a devnet session (dev run or QA build): no local geth,
+ *   no extension bridge, and calls go through the endpoint selector.
+ */
+export function isDevnetSession(): boolean {
+  return activeProfile.id === NetworkId.DEVNET;
 }

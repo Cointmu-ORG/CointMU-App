@@ -43,5 +43,23 @@
       "needs-resync": "自動復旧では解決しませんでした。「最初から再同期」でチェーンを再ダウンロードします。ウォレットと設定は保持されます。"
     },
     "resync": "最初から再同期"
+  },
+  "gateway": {
+    "banner": {
+      "unreachable": "CointMU サーバーに接続できません。現在、サーバーにはキャンパスネットワークまたは ZeroTier 経由でのみ接続できます。ZeroTier に接続してから再試行してください。",
+      "lost": "CointMU サーバーとの接続が切れました。以下の残高は {{time}} 時点のものです。",
+      "lostNoTime": "CointMU サーバーとの接続が切れました。以下の残高は最新でない可能性があります。",
+      "wrong-chain": "CointMU サーバーが別のネットワークのデータを返しました。何も送信されていません。"
+    },
+    "retry": "再試行",
+    "retrying": "再試行中...",
+    "writeBlocked": {
+      "connecting": "接続中...",
+      "unreachable": "サーバーに接続不可",
+      "lost": "接続切れ",
+      "wrong-chain": "ネットワークが違います"
+    },
+    "balanceReadAt": "{{time}} に取得",
+    "balanceNotRead": "未取得"
   }
 }

@@ -7,7 +7,8 @@ vi.mock("electron", () => ({
 }));
 
 import { ipcMain, type BrowserWindow } from "electron";
-import { setDevnetConfig } from "../network/devnetConfig";
+import { setActiveProfile } from "../network/activeNetwork";
+import { DEVNET, MAINNET } from "../network/networkProfiles";
 
 const LISTEN_WAIT_MS = 2_000;
 const RETRY_MS = 20;
@@ -67,7 +68,7 @@ beforeAll(async () => {
 afterEach(() => {
   running?.close();
   running = null;
-  setDevnetConfig(null);
+  setActiveProfile({ ...MAINNET, endpoints: [] });
   vi.mocked(ipcMain.on).mockClear();
 });
 
@@ -79,10 +80,8 @@ describe("extension sync server", () => {
   });
 
   it("does not listen in devnet mode, so the extension gets no devnet data", async () => {
-    setDevnetConfig({
-      rpcUrl: "http://10.0.0.7:8586",
-      beaconUrl: "http://10.0.0.7:8587",
-    });
+    // A QA build: the devnet profile, and no dev-run env endpoint.
+    setActiveProfile({ ...DEVNET, endpoints: [] });
 
     start();
 

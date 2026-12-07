@@ -43,5 +43,23 @@
       "needs-resync": "Die automatische Wiederherstellung hat nicht geholfen. „Neu synchronisieren“ lädt die Chain erneut herunter; Wallets und Einstellungen bleiben erhalten."
     },
     "resync": "Neu synchronisieren"
+  },
+  "gateway": {
+    "banner": {
+      "unreachable": "Die CointMU-Server sind nicht erreichbar. Vorerst sind sie nur aus dem Campusnetz oder über ZeroTier erreichbar. Verbinden Sie sich mit ZeroTier und versuchen Sie es dann erneut.",
+      "lost": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind vom {{time}}.",
+      "lostNoTime": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind eventuell veraltet.",
+      "wrong-chain": "Die CointMU-Server haben Daten eines anderen Netzwerks geliefert. Es wurde nichts gesendet."
+    },
+    "retry": "Erneut versuchen",
+    "retrying": "Wird erneut versucht...",
+    "writeBlocked": {
+      "connecting": "Verbinde...",
+      "unreachable": "Server nicht erreichbar",
+      "lost": "Verbindung verloren",
+      "wrong-chain": "Falsches Netzwerk"
+    },
+    "balanceReadAt": "Gelesen am {{time}}",
+    "balanceNotRead": "Noch nicht gelesen"
   }
 }

@@ -85,15 +85,29 @@ describe("resolveActiveNetwork", () => {
   });
 
   it.each([PACKAGED, UNPACKAGED])(
-    "makes a QA build (packaged %s) a devnet build, refused until the pinned selector routes it",
+    "makes a QA build (packaged %s) a devnet build on the devnet gateways",
     (isPackaged) => {
+      const { profile, devnetEndpoint } = resolveActiveNetwork(isPackaged, {
+        MAIN_VITE_QA_DEVNET: "1",
+        MAIN_VITE_DEVNET_GATEWAYS: GATEWAYS,
+      });
+
+      expect(profile.id).toBe(NetworkId.DEVNET);
+      expect(profile.endpoints).toEqual([GATEWAY]);
+      expect(devnetEndpoint).toBeNull();
+    },
+  );
+
+  it.each([undefined, "", "[]"])(
+    "refuses a QA build whose devnet gateway list is %j",
+    (gateways) => {
       expect(() =>
-        resolveActiveNetwork(isPackaged, {
+        resolveActiveNetwork(PACKAGED, {
           MAIN_VITE_QA_DEVNET: "1",
-          MAIN_VITE_DEVNET_GATEWAYS: GATEWAYS,
+          MAIN_VITE_DEVNET_GATEWAYS: gateways,
         }),
       ).toThrow(
-        "This QA build runs the devnet, but this version cannot reach devnet gateways yet",
+        "This QA build runs the devnet but was built without MAIN_VITE_DEVNET_GATEWAYS",
       );
     },
   );

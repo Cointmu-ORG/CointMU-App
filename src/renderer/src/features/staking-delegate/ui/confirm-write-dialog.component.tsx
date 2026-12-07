@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { MockBadge } from "@/entities/staking-pool";
 import { DIALOG_BUTTON_CLASS, Notice, SettingsDialog } from "@/shared/ui";
+import { useWriteBlockReason } from "@/shared/model";
 import type { WriteOutcome } from "../model/simulated-write";
 
 export interface SummaryRow {
@@ -49,11 +50,12 @@ export function ConfirmWriteDialog({
     null,
   );
   const [isBusy, setIsBusy] = useState(false);
+  const writeBlock = useWriteBlockReason();
   const isBusyRef = useRef(false);
 
   const handleSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (isBusyRef.current) return;
+    if (isBusyRef.current || writeBlock !== null) return;
     if (!password) {
       setError({
         field: "password",
@@ -93,9 +95,9 @@ export function ConfirmWriteDialog({
             type="submit"
             form={inputId + "-form"}
             className={DIALOG_BUTTON_CLASS.primary}
-            disabled={isBusy}
+            disabled={isBusy || writeBlock !== null}
           >
-            {confirmLabel}
+            {writeBlock ?? confirmLabel}
           </button>
         </>
       }

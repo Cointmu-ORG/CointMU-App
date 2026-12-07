@@ -43,5 +43,23 @@
       "needs-resync": "Pemulihan otomatis tidak berhasil. Sinkron ulang dari awal mengunduh ulang chain; wallet dan pengaturan tetap ada."
     },
     "resync": "Sinkron ulang dari awal"
+  },
+  "gateway": {
+    "banner": {
+      "unreachable": "Server CointMU tidak dapat dihubungi. Untuk saat ini server hanya dapat diakses dari jaringan kampus atau melalui ZeroTier. Hubungkan perangkat Anda ke ZeroTier, lalu coba lagi.",
+      "lost": "Koneksi ke server CointMU terputus. Saldo di bawah ini adalah data pada {{time}}.",
+      "lostNoTime": "Koneksi ke server CointMU terputus. Saldo di bawah ini mungkin sudah tidak terbaru.",
+      "wrong-chain": "Server CointMU mengirim data dari jaringan lain. Tidak ada yang dikirim dari akun Anda."
+    },
+    "retry": "Coba lagi",
+    "retrying": "Mencoba lagi...",
+    "writeBlocked": {
+      "connecting": "Menghubungkan...",
+      "unreachable": "Server tidak terjangkau",
+      "lost": "Koneksi terputus",
+      "wrong-chain": "Jaringan salah"
+    },
+    "balanceReadAt": "Dibaca pada {{time}}",
+    "balanceNotRead": "Belum dibaca"
   }
 }
