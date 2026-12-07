@@ -14,6 +14,7 @@ import {
 } from "./setting-controls.component";
 import { ClearCacheRow } from "./clear-cache-row.component";
 import { LeftoverMiningDataRow } from "./leftover-mining-data-row.component";
+import { LegacyChainDataRow } from "./legacy-chain-data-row.component";
 
 /**
  * Settings → Advanced → Data maintenance: resync the chain from genesis,
@@ -85,6 +86,8 @@ export function DataMaintenanceSettings(): JSX.Element {
       )}
       <ClearCacheRow isNodeStarting={isNodeStarting} />
       <LeftoverMiningDataRow isNodeStarting={isNodeStarting} />
+      {/* Full mode's geth runs on this chain data. */}
+      {!isFull && <LegacyChainDataRow isNodeStarting={isNodeStarting} />}
       <ChainResyncDialogs resync={resync} />
     </SettingsGroup>
   );

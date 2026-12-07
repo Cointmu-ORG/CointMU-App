@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   RecoveryPathError,
+  assertSafeLegacyChainDataTarget,
   assertSafeRecoveryTarget,
   buildQuarantinePath,
   isQuarantineName,
@@ -69,5 +70,26 @@ describe("isQuarantineName", () => {
     "chaindata.corrupt-1.bak",
   ])("rejects %s", (name) => {
     expect(isQuarantineName(name)).toBe(false);
+  });
+});
+
+describe("assertSafeLegacyChainDataTarget", () => {
+  it("allows exactly <datadir>/geth", () => {
+    expect(() =>
+      assertSafeLegacyChainDataTarget(DATA_DIR, join(DATA_DIR, "geth")),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ["the keystore", join(DATA_DIR, "keystore")],
+    ["the data dir (contains the keystore)", DATA_DIR],
+    ["the data root", join(DATA_DIR, "..")],
+    ["inside the geth dir", join(DATA_DIR, "geth", "chaindata")],
+    ["the keystore via traversal", join(DATA_DIR, "geth", "..", "keystore")],
+    ["another network's geth dir", join(DATA_DIR, "..", "1913", "geth")],
+  ])("refuses %s", (_label, target) => {
+    expect(() => assertSafeLegacyChainDataTarget(DATA_DIR, target)).toThrow(
+      RecoveryPathError,
+    );
   });
 });

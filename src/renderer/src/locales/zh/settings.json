@@ -471,6 +471,13 @@
     "dagConfirmTitle": "删除残留的挖矿数据？",
     "dagConfirmBody": "将删除 1.x 挖矿留下的 {{size}} DAG 文件。钱包、账户和链数据保持不变。",
     "dagConfirm": "删除",
-    "dagFailed": "无法删除残留的挖矿数据。"
+    "dagFailed": "无法删除残留的挖矿数据。",
+    "legacyChainTitle": "删除 1.x 链数据",
+    "legacyChainDesc": "CointMU 1.x 下载的区块链（{{size}}）。2.0 从 CointMU 服务器读取链数据，不再使用它。",
+    "legacyChainButton": "删除…",
+    "legacyChainConfirmTitle": "删除 1.x 链数据？",
+    "legacyChainConfirmBody": "将删除 {{size}} 的 1.x 链数据。钱包、账户和密钥库保持不变。",
+    "legacyChainConfirm": "删除",
+    "legacyChainFailed": "无法删除 1.x 链数据。"
   }
 }

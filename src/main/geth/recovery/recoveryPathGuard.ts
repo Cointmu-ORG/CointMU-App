@@ -111,6 +111,27 @@ export function assertSafeRecoveryTarget(
   }
 }
 
+/**
+ * Guards the delete of 1.x's chain data (N18): the target must be exactly
+ * '<dataDir>/geth' (chaindata, its quarantines, the nodekey). The keystore
+ * sits beside it, so neither it nor the datadir itself can pass.
+ * @param dataDir - The absolute geth data directory main resolved.
+ * @param target - The folder about to be removed.
+ * @throws {RecoveryPathError} When the target is anything else.
+ */
+export function assertSafeLegacyChainDataTarget(
+  dataDir: string,
+  target: string,
+): void {
+  const resolvedTarget = resolve(target);
+  if (relative(resolve(dataDir, GETH_SUBDIR), resolvedTarget) !== "") {
+    throw new RecoveryPathError(
+      "Not the 1.x chain data folder",
+      resolvedTarget,
+    );
+  }
+}
+
 // geth's ethash dataset files: full-R<revision>-<seed>, plus its temp files.
 const DAG_FILE_PATTERN = /^full-R\d+-[0-9a-f]{16}(?:\.\d+)?$/;
 

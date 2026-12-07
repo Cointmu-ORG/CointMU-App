@@ -26,6 +26,9 @@ vi.mock("./clear-cache-row.component", () => ({
 vi.mock("./leftover-mining-data-row.component", () => ({
   LeftoverMiningDataRow: () => <div>LeftoverMiningDataRow</div>,
 }));
+vi.mock("./legacy-chain-data-row.component", () => ({
+  LegacyChainDataRow: () => <div>LegacyChainDataRow</div>,
+}));
 vi.mock("./chain-data-settings.component", () => ({
   ChainDataSettings: () => <div>ChainDataSettings</div>,
 }));

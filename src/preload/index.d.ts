@@ -10,6 +10,7 @@ import type {
   ChainResyncInfo,
   ChainResyncResult,
   DagInfo,
+  LegacyChainDataInfo,
   ChainDataMoveProgress,
   ChainDataMoveResult,
   ChainDataTarget,
@@ -229,6 +230,9 @@ interface CointmuAPI {
     clearCache: () => Promise<void>;
     getDagInfo: () => Promise<DagInfo>;
     deleteDag: () => Promise<void>;
+    /** 1.x's <datadir>/geth; main resolves the path, the keystore stays. */
+    getLegacyChainDataInfo: () => Promise<LegacyChainDataInfo>;
+    deleteLegacyChainData: () => Promise<void>;
   };
   bootnode: {
     get: () => Promise<BootnodeState>;

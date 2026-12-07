@@ -471,6 +471,13 @@
     "dagConfirmTitle": "残っているマイニングデータを削除しますか？",
     "dagConfirmBody": "1.x のマイニングで作成された {{size}} の DAG ファイルを削除します。ウォレット、アカウント、チェーンデータはそのまま残ります。",
     "dagConfirm": "削除",
-    "dagFailed": "残っているマイニングデータを削除できませんでした。"
+    "dagFailed": "残っているマイニングデータを削除できませんでした。",
+    "legacyChainTitle": "1.x のチェーンデータを削除",
+    "legacyChainDesc": "CointMU 1.x がダウンロードしたブロックチェーン（{{size}}）。2.0 は CointMU サーバーからチェーンを読み込むため、これを使用しません。",
+    "legacyChainButton": "削除…",
+    "legacyChainConfirmTitle": "1.x のチェーンデータを削除しますか？",
+    "legacyChainConfirmBody": "1.x のチェーンデータ {{size}} が削除されます。ウォレット、アカウント、キーストアはそのまま残ります。",
+    "legacyChainConfirm": "削除",
+    "legacyChainFailed": "1.x のチェーンデータを削除できませんでした。"
   }
 }

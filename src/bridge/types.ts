@@ -402,6 +402,9 @@ export interface DagInfo {
   readonly sizeBytes: number;
 }
 
+/** The chain data a 1.x geth left (N18); 0 bytes when there is none. */
+export type LegacyChainDataInfo = DagInfo;
+
 export interface ChainDataInfo {
   readonly root: string;
   readonly sizeBytes: number;
