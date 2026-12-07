@@ -43,5 +43,23 @@
       "needs-resync": "Automatic recovery did not help. Resync from scratch downloads the chain again; your wallets and settings stay."
     },
     "resync": "Resync from scratch"
+  },
+  "gateway": {
+    "banner": {
+      "unreachable": "Can't reach the CointMU servers. For now they are only reachable from the campus network or over ZeroTier. Connect to ZeroTier, then try again.",
+      "lost": "Lost connection to the CointMU servers. Balances below are from {{time}}.",
+      "lostNoTime": "Lost connection to the CointMU servers. Balances below may be out of date.",
+      "wrong-chain": "The CointMU servers returned data for another network. Nothing was sent."
+    },
+    "retry": "Retry",
+    "retrying": "Retrying...",
+    "writeBlocked": {
+      "connecting": "Connecting...",
+      "unreachable": "Servers unreachable",
+      "lost": "Connection lost",
+      "wrong-chain": "Wrong network"
+    },
+    "balanceReadAt": "Read at {{time}}",
+    "balanceNotRead": "Not read yet"
   }
 }

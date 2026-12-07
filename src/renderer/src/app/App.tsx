@@ -11,7 +11,7 @@ import {
 } from "@/features/settings";
 import { getSetting } from "@/shared/api";
 import { useUpdater } from "@/shared/lib";
-import { useAppStore } from "@/shared/model";
+import { syncGatewayStatus, useAppStore } from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
 import { lockSession } from "@/entities/wallet";
 
@@ -31,6 +31,7 @@ import { useShellText } from "./lib/shell-text.hook";
 import { FirstRunNotice } from "@/features/error-reporting";
 import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
 import { AnnouncementBanner } from "@/features/announcements";
+import { GatewayBanner } from "@/features/gateway-status";
 
 const Staking = lazy(() =>
   import("@/pages/staking").then((m) => ({ default: m.StakingPage })),
@@ -79,6 +80,7 @@ function App(): JSX.Element {
     void useSecurityStore.getState().hydrate();
     void useAdvancedStore.getState().hydrate();
 
+    const offGateway = syncGatewayStatus();
     let offLinked = (): void => {};
     let offStatus = (): void => {};
     let offSite = (): void => {};
@@ -100,6 +102,7 @@ function App(): JSX.Element {
     }
 
     return () => {
+      offGateway();
       offLinked();
       offStatus();
       offSite();
@@ -199,6 +202,7 @@ function App(): JSX.Element {
     <div className="flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-gray-950 dark:text-gray-100 overflow-hidden">
       <AppHeader />
       <AnnouncementBanner />
+      <GatewayBanner />
       <div className="flex flex-1 overflow-hidden">
         <PairingApprovalModal />
         <ToastViewport />

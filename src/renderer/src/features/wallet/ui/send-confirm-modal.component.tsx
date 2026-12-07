@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle } from "lucide-react";
+import { useWriteBlockReason } from "@/shared/model";
 import type {
   SendConfirmResult,
   SendSummary as SendSummaryData,
@@ -44,6 +45,7 @@ function SendConfirmModal({
   const [passwordError, setPasswordError] = useState("");
   const [generalError, setGeneralError] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const writeBlock = useWriteBlockReason();
   // State updates are async; the ref blocks a second submit in the same tick.
   const isSendingRef = useRef(false);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -62,7 +64,7 @@ function SendConfirmModal({
 
   const handleSubmit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
-    if (isSendingRef.current) return;
+    if (isSendingRef.current || writeBlock !== null) return;
     if (isPasswordRequired && !password) {
       setPasswordError(t("wallet:modals.send.passwordRequired"));
       return;
@@ -154,12 +156,13 @@ function SendConfirmModal({
           <button
             ref={confirmRef}
             type="submit"
-            disabled={isSending}
+            disabled={isSending || writeBlock !== null}
             className="py-3.5 bg-accent text-white font-bold rounded-xl shadow-sm shadow-accent/20 hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSending
-              ? t("wallet:modals.sendConfirm.sending")
-              : t("wallet:modals.sendConfirm.confirm")}
+            {writeBlock ??
+              (isSending
+                ? t("wallet:modals.sendConfirm.sending")
+                : t("wallet:modals.sendConfirm.confirm"))}
           </button>
         </div>
       </form>

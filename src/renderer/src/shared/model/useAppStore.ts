@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useGatewayStatus } from "./gateway-status";
 import {
   fetchBlockNumber,
   fetchPeerCount,
@@ -63,6 +64,31 @@ function buildEmptyBalances(addresses: string[]): Record<string, string> {
 }
 
 /**
+ * The store once the node stops answering. On the local node balances show
+ * the placeholder, as before; in a gateway session the last balances stay
+ * visible (greyed, with the time they were read: design 1.4).
+ * @param state - The store before the failed poll.
+ * @param addresses - The tracked wallet addresses.
+ * @returns The fields to set.
+ */
+function disconnectedState(
+  state: AppState,
+  addresses: string[],
+): Partial<AppState> {
+  const isGatewaySession = useGatewayStatus.getState().status !== null;
+  return {
+    blockHeight: null,
+    peerCount: null,
+    gasPriceGwei: null,
+    finalizedBlock: null,
+    isConnected: false,
+    loading: false,
+    balance: isGatewaySession ? state.balance : DISCONNECTED_BALANCE,
+    balances: isGatewaySession ? state.balances : buildEmptyBalances(addresses),
+  };
+}
+
+/**
  * Single source of truth for all network and wallet data that is shared across
  * the Dashboard, Explorer, Wallet, and Settings views. A single polling
  * loop in the App orchestrator drives fetchGlobalStats, so every view renders
@@ -99,16 +125,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const blockResult = await fetchBlockNumber();
 
       if (blockResult === null) {
-        set({
-          blockHeight: null,
-          peerCount: null,
-          gasPriceGwei: null,
-          finalizedBlock: null,
-          isConnected: false,
-          loading: false,
-          balance: DISCONNECTED_BALANCE,
-          balances: buildEmptyBalances(addresses),
-        });
+        set(disconnectedState(get(), addresses));
         return;
       }
 
@@ -170,16 +187,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         balances,
       });
     } catch {
-      set({
-        blockHeight: null,
-        peerCount: null,
-        gasPriceGwei: null,
-        finalizedBlock: null,
-        isConnected: false,
-        loading: false,
-        balance: DISCONNECTED_BALANCE,
-        balances: buildEmptyBalances(addresses),
-      });
+      set(disconnectedState(get(), addresses));
     }
   },
 }));

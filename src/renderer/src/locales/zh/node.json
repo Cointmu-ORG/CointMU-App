@@ -43,5 +43,23 @@
       "needs-resync": "自动恢复未能解决问题。“从头重新同步”会重新下载区块链；钱包和设置会保留。"
     },
     "resync": "从头重新同步"
+  },
+  "gateway": {
+    "banner": {
+      "unreachable": "无法连接 CointMU 服务器。目前只能从校园网络或通过 ZeroTier 访问这些服务器。请连接 ZeroTier 后重试。",
+      "lost": "与 CointMU 服务器的连接已断开。下方余额为 {{time}} 的数据。",
+      "lostNoTime": "与 CointMU 服务器的连接已断开。下方余额可能不是最新的。",
+      "wrong-chain": "CointMU 服务器返回了其他网络的数据。没有发送任何内容。"
+    },
+    "retry": "重试",
+    "retrying": "正在重试...",
+    "writeBlocked": {
+      "connecting": "正在连接...",
+      "unreachable": "服务器无法访问",
+      "lost": "连接已断开",
+      "wrong-chain": "网络错误"
+    },
+    "balanceReadAt": "读取于 {{time}}",
+    "balanceNotRead": "尚未读取"
   }
 }
