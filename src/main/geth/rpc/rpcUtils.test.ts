@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setDevnetConfig } from "../../devnet/devnetConfig";
+import { setDevnetConfig } from "../../network/devnetConfig";
 import { callGethRpcRaw, nodeHttpUrl } from "./rpcUtils";
 
 const DEVNET = {

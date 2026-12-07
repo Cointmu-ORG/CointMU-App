@@ -1,22 +1,23 @@
 import type { JsonRpcEnvelope } from "../../bridge/types";
-import { DEVNET_CHAIN_ID } from "./devnetConfig";
 
 const HEX_QUANTITY = /^0x[0-9a-f]+$/i;
 const HEX_RADIX = 16;
 
-/** Outcome of the startup chain check: ok, or why the session must not run. */
-export type DevnetChainCheck =
+/** Outcome of a chain check: ok, or why the node must not be used. */
+export type ChainIdCheck =
   { readonly isOk: true } | { readonly isOk: false; readonly reason: string };
 
 /**
- * Asks the devnet node for eth_chainId and accepts only DEVNET_CHAIN_ID, so a
- * devnet session never signs or reads on another chain.
- * @param readChainId - Sends eth_chainId to the devnet RPC.
+ * Asks a node for eth_chainId and accepts only the profile's chain, so the
+ * app never signs or reads on another chain.
+ * @param readChainId - Sends eth_chainId to the node.
+ * @param expectedChainId - The active profile's chain ID.
  * @returns isOk, or the reason the node was refused.
  */
-export async function checkDevnetChain(
+export async function checkChainId(
   readChainId: () => Promise<JsonRpcEnvelope>,
-): Promise<DevnetChainCheck> {
+  expectedChainId: number,
+): Promise<ChainIdCheck> {
   const envelope = await readChainId();
   if ("error" in envelope) {
     return {
@@ -29,10 +30,10 @@ export async function checkDevnetChain(
     return { isOk: false, reason: "eth_chainId returned no chain id" };
   }
   const chainId = parseInt(result, HEX_RADIX);
-  if (chainId !== DEVNET_CHAIN_ID) {
+  if (chainId !== expectedChainId) {
     return {
       isOk: false,
-      reason: `the node is on chain ${chainId}, expected ${DEVNET_CHAIN_ID}`,
+      reason: `the node is on chain ${chainId}, expected ${expectedChainId}`,
     };
   }
   return { isOk: true };

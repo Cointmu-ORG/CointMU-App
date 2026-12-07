@@ -1,7 +1,5 @@
-import type { PinnedCollector } from "./certificatePin";
+import { isSpkiPin, type PinnedCollector } from "./certificatePin";
 
-const SHA256_BYTES = 32;
-const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const HTTPS_PROTOCOL = "https:";
 
 export interface TelemetryConfig {
@@ -22,13 +20,6 @@ export type TelemetryConfigProblem =
 export type TelemetryConfigResult =
   | { readonly ok: true; readonly config: TelemetryConfig }
   | { readonly ok: false; readonly problem: TelemetryConfigProblem };
-
-function isSpkiPin(pin: string): boolean {
-  return (
-    BASE64_PATTERN.test(pin) &&
-    Buffer.from(pin, "base64").length === SHA256_BYTES
-  );
-}
 
 function parseHttpsDsn(dsn: string): URL | null {
   try {

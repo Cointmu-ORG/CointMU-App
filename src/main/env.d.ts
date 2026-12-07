@@ -13,7 +13,13 @@ interface ImportMetaEnv {
   readonly MAIN_VITE_ANNOUNCE_FEED_URL?: string;
   /** Address whose EIP-191 signature the feed must carry. */
   readonly MAIN_VITE_ANNOUNCE_SIGNER?: string;
-  /** "1" in an unpackaged run only: use the PoS devnet, see devnet/devnetConfig.ts. */
+  /** "1" only in internal QA builds: the build runs the devnet profile (N3). The release workflow never sets it. */
+  readonly MAIN_VITE_QA_DEVNET?: string;
+  /** JSON gateway list of the mainnet profile (network/gatewayEndpoints.ts); empty means none. */
+  readonly MAIN_VITE_MAINNET_GATEWAYS?: string;
+  /** JSON gateway list of the devnet profile; read only in a devnet session. */
+  readonly MAIN_VITE_DEVNET_GATEWAYS?: string;
+  /** "1" in an unpackaged run only: use the PoS devnet, see network/devnetConfig.ts. */
   readonly MAIN_VITE_DEVNET?: string;
   /** Devnet execution RPC origin; read only when MAIN_VITE_DEVNET is on. */
   readonly MAIN_VITE_DEVNET_RPC?: string;

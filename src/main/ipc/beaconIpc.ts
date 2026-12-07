@@ -1,6 +1,6 @@
 import { ipcMain } from "electron";
 import { BEACON_CHANNELS } from "../../bridge/ipc-channels";
-import type { BeaconClient } from "../devnet/beaconClient";
+import type { BeaconClient } from "../beacon/beaconClient";
 
 /** Cap on ids per query; the devnet has 64 validators. */
 export const MAX_VALIDATOR_IDS = 1024;

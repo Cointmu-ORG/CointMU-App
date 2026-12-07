@@ -3,7 +3,8 @@ import { callGethRpcRaw } from "../geth/rpc/rpcUtils";
 import { getRpcPort } from "../geth/process/ports";
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
-import { checkDevnetChain } from "./devnetChainCheck";
+import { checkChainId } from "./chainIdCheck";
+import { DEVNET } from "./networkProfiles";
 
 const CHAIN_CHECK_TIMEOUT_MS = 10_000;
 const ERROR_TITLE = "CointMU devnet mode";
@@ -30,8 +31,10 @@ export const DEVNET_STARTUP_STEPS: NodeStartupSteps = {
  * @returns True when the session may go on.
  */
 export async function confirmDevnetChainOrExit(): Promise<boolean> {
-  const check = await checkDevnetChain(() =>
-    callGethRpcRaw(getRpcPort(), "eth_chainId", [], CHAIN_CHECK_TIMEOUT_MS),
+  const check = await checkChainId(
+    () =>
+      callGethRpcRaw(getRpcPort(), "eth_chainId", [], CHAIN_CHECK_TIMEOUT_MS),
+    DEVNET.chainId,
   );
   if (check.isOk) return true;
   console.error(`[devnet] Refusing to start: ${check.reason}`);

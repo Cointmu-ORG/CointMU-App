@@ -43,12 +43,12 @@ import {
   stopOrphanedGeth,
 } from "../geth/process/orphanedGeth";
 import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
-import { getDevnetConfig } from "../devnet/devnetConfig";
-import { createBeaconClient } from "../devnet/beaconClient";
+import { getDevnetConfig } from "../network/devnetConfig";
+import { createBeaconClient } from "../beacon/beaconClient";
 import {
   confirmDevnetChainOrExit,
   DEVNET_STARTUP_STEPS,
-} from "../devnet/devnetSession";
+} from "../network/devnetSession";
 import { registerBeaconHandlers } from "../ipc/beaconIpc";
 import { registerActivityHandlers } from "../ipc/activityIpc";
 import { registerWindowHandlers } from "../ipc/windowIpc";

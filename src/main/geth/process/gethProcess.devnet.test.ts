@@ -27,7 +27,7 @@ vi.mock("../../diagnostics/gethReporting", () => ({
 }));
 
 import { spawn } from "child_process";
-import { setDevnetConfig } from "../../devnet/devnetConfig";
+import { setDevnetConfig } from "../../network/devnetConfig";
 import type { AppStore } from "../../store/appStore";
 import { resolveGethLaunch } from "./gethInit";
 import { spawnGethProcess } from "./gethProcess";

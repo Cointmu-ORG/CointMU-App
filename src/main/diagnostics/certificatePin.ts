@@ -1,5 +1,19 @@
 import { X509Certificate, createHash } from "node:crypto";
 
+const SHA256_BYTES = 32;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+
+/**
+ * @param pin - A configured pin string.
+ * @returns True for base64 of exactly 32 bytes (a SHA-256 SPKI pin).
+ */
+export function isSpkiPin(pin: string): boolean {
+  return (
+    BASE64_PATTERN.test(pin) &&
+    Buffer.from(pin, "base64").length === SHA256_BYTES
+  );
+}
+
 /** The collector a telemetry request may reach, and the public keys it may present. */
 export interface PinnedCollector {
   readonly host: string;

@@ -33,7 +33,7 @@ import { gethLog } from "../../diagnostics/logging";
 import { recordGethLine } from "../../diagnostics/gethReporting";
 import type { GethRecovery } from "../recovery/gethRecovery";
 import type { AppStore } from "../../store/appStore";
-import { getDevnetConfig } from "../../devnet/devnetConfig";
+import { getDevnetConfig } from "../../network/devnetConfig";
 import {
   startExplorerIndex,
   stopExplorerIndex,

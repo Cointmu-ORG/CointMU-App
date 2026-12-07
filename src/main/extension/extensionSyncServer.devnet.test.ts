@@ -7,7 +7,7 @@ vi.mock("electron", () => ({
 }));
 
 import { ipcMain, type BrowserWindow } from "electron";
-import { setDevnetConfig } from "../devnet/devnetConfig";
+import { setDevnetConfig } from "../network/devnetConfig";
 
 const LISTEN_WAIT_MS = 2_000;
 const RETRY_MS = 20;

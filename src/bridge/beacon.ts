@@ -1,6 +1,6 @@
 /**
  * Beacon API read results that main hands to the renderer in devnet mode
- * (src/main/devnet/beaconClient.ts). Field names and decimal-string numbers
+ * (src/main/beacon/beaconClient.ts). Field names and decimal-string numbers
  * are the beacon API's own; main checks each response against these shapes.
  */
 
