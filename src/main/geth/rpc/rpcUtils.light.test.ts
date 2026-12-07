@@ -1,7 +1,14 @@
+import { Wallet } from "ethers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getActiveProfile } from "../../network/activeNetwork";
 import { setDevnetConfig } from "../../network/devnetConfig";
+import { createEndpointSelector } from "../../network/endpointSelector";
+import { createFakeGateway } from "../../network/fakeGateway.fixtures";
+import { probeExecution } from "../../network/gatewayProbe";
 import { setGatewaySelector } from "../../network/gatewayRpc";
 import { callGethRpcRaw, configureGethIpcPath } from "./rpcUtils";
+
+const PROFILE = getActiveProfile();
 
 // getNodeMode() is light until phase 10; no mock, the real default is tested.
 
@@ -34,6 +41,47 @@ describe("node RPC in light mode", () => {
     await callGethRpcRaw(8545, "eth_chainId");
 
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("a foreign raw tx never reaches the gateway (#188)", async () => {
+    const gateway = createFakeGateway({ chainId: PROFILE.chainId });
+    setGatewaySelector(
+      createEndpointSelector({
+        endpoints: [
+          {
+            id: "gw-1",
+            rpcUrl: "https://gw1.test",
+            beaconUrl: "https://gw1.test",
+            fetch: gateway.fetch,
+          },
+        ],
+        probeExecution: (endpoint) => probeExecution(endpoint, PROFILE.chainId),
+        probeBeacon: () => Promise.resolve({ isOk: true }),
+        now: () => 0,
+      }),
+    );
+    const wallet = Wallet.createRandom();
+    const sign = (chainId: number): Promise<string> =>
+      wallet.signTransaction({
+        type: 2,
+        chainId,
+        nonce: 0,
+        to: wallet.address,
+        gasLimit: 21_000n,
+        maxFeePerGas: 1n,
+        maxPriorityFeePerGas: 1n,
+      });
+
+    const foreign = await callGethRpcRaw(8545, "eth_sendRawTransaction", [
+      await sign(1),
+    ]);
+    const own = await callGethRpcRaw(8545, "eth_sendRawTransaction", [
+      await sign(PROFILE.chainId),
+    ]);
+
+    expect(foreign).toHaveProperty("error.message", "CHAIN_MISMATCH");
+    expect(own).toHaveProperty("result");
+    expect(gateway.state.rawTransactions).toHaveLength(1);
   });
 
   it("refuses admin and miner calls without touching IPC", async () => {

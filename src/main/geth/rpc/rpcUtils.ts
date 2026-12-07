@@ -4,6 +4,8 @@ import { callGethIpc, internalErrorEnvelope } from "./gethIpcClient";
 import { getDevnetConfig } from "../../network/devnetConfig";
 import { callGatewayRpc, getGatewaySelector } from "../../network/gatewayRpc";
 import { getNodeMode, NodeMode } from "../../network/nodeMode";
+import { getActiveProfile } from "../../network/activeNetwork";
+import { refuseForeignRawTx } from "../../network/rawTxChain";
 
 const GETH_IPC_DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -36,7 +38,10 @@ async function callGethHttp(
   // A devnet session: the selector picks a chain-checked gateway (design 1.2).
   const selector = getGatewaySelector();
   if (selector !== null) {
-    return callGatewayRpc(selector, method, params, timeoutMs);
+    return (
+      refuseForeignRawTx(method, params, getActiveProfile().chainId) ??
+      callGatewayRpc(selector, method, params, timeoutMs)
+    );
   }
   // Light mode runs no local geth; never fall back to its port (or a
   // devnet env RPC): every call, the extension bridge's too, is the selector's.
