@@ -5,6 +5,8 @@ import { getNetworkId } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import { callGethRpcRaw } from "../geth/rpc/rpcUtils";
 import type { AppStore } from "../store/appStore";
+import { recentHistoryStart } from "../network/lightBackfill";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
 import { setActiveScanner } from "./detectedTokens";
 import { TRANSFER_TOPIC, type EthCall } from "./erc20Calls";
 import { TRANSFER_BATCH_TOPIC, TRANSFER_SINGLE_TOPIC } from "./erc1155";
@@ -63,6 +65,27 @@ async function transferLogs(
   return logs;
 }
 
+/** @returns One hex field of a block header; rejects when it is missing. */
+async function blockField(
+  blockNumber: number,
+  field: "hash" | "timestamp",
+): Promise<string> {
+  const block = await rpcResult("eth_getBlockByNumber", [
+    toQuantity(blockNumber),
+    false,
+  ]);
+  const value = (block as Record<string, unknown> | null)?.[field];
+  if (typeof value !== "string") {
+    throw new TokenRpcError(`block ${blockNumber} not available`);
+  }
+  return value;
+}
+
+/** @returns A block's timestamp in Unix seconds. */
+async function blockTimestamp(blockNumber: number): Promise<number> {
+  return parseInt(await blockField(blockNumber, "timestamp"), HEX_RADIX);
+}
+
 /** The scanner's view of the local node, over its HTTP JSON-RPC endpoint. */
 const nodeRpc: TokenScanRpc = {
   async blockNumber() {
@@ -71,15 +94,7 @@ const nodeRpc: TokenScanRpc = {
     return parseInt(head, HEX_RADIX);
   },
   async blockHash(blockNumber) {
-    const block = await rpcResult("eth_getBlockByNumber", [
-      toQuantity(blockNumber),
-      false,
-    ]);
-    const hash = (block as { hash?: unknown } | null)?.hash;
-    if (typeof hash !== "string") {
-      throw new TokenRpcError(`block ${blockNumber} not available`);
-    }
-    return hash;
+    return blockField(blockNumber, "hash");
   },
   transferLogsTo: (account, from, to) =>
     transferLogs([TRANSFER_TOPIC, null, toTopic(account)], from, to),
@@ -169,7 +184,14 @@ export async function startTokenScan(store: AppStore): Promise<void> {
   const scanStore = new Store({ name: `token-scan-${getNetworkId()}` });
   const state = loadState(scanStore.get(STATE_KEY));
   activeState = state;
-  const started = new TokenScanner(nodeRpc, state);
+  // Light mode reads only the last 7 days on a first scan (N13).
+  const started = new TokenScanner(
+    nodeRpc,
+    state,
+    getNodeMode() === NodeMode.LIGHT
+      ? (head) => recentHistoryStart(head, blockTimestamp)
+      : undefined,
+  );
   started.setAccounts(walletAddresses(store.get("accounts")));
   store.onDidChange("accounts", (accounts: unknown) =>
     started.setAccounts(walletAddresses(accounts)),

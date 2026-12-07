@@ -1,5 +1,5 @@
 import { Interface } from "ethers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { TRANSFER_TOPIC, sanitizeTokenText } from "./erc20Calls";
 import { TRANSFER_BATCH_TOPIC, TRANSFER_SINGLE_TOPIC } from "./erc1155";
 import { MAX_NFTS_PER_ACCOUNT, MAX_NFTS_PER_CONTRACT } from "./nftOwnership";
@@ -171,6 +171,56 @@ function multiLog(
 async function runUntilIdle(scanner: TokenScanner): Promise<void> {
   while ((await scanner.step()) === ScanOutcome.BUSY);
 }
+
+describe("TokenScanner first scan start (light mode, N13)", () => {
+  const FLOOR = 1_000;
+  const HEAD = 1_200;
+
+  it("a new account starts at firstScanStart", async () => {
+    const { node, rpc } = fakeNode(HEAD);
+    const firstScanStart = vi.fn(async (head: number) =>
+      head === HEAD ? FLOOR : 0,
+    );
+    const scanner = new TokenScanner(rpc, emptyScanState(), firstScanStart);
+    scanner.setAccounts([ME]);
+
+    await scanner.step();
+
+    expect(node.logQueries[0]?.[1]).toBe(FLOOR);
+  });
+
+  it("an existing cursor continues forward", async () => {
+    const { node, rpc } = fakeNode(HEAD);
+    const firstScanStart = vi.fn(async () => FLOOR);
+    const state = emptyScanState();
+    const first = new TokenScanner(rpc, state);
+    first.setAccounts([ME]);
+    node.head = 50;
+    await first.step();
+    node.head = HEAD;
+    node.logQueries.length = 0;
+
+    const restarted = new TokenScanner(rpc, state, firstScanStart);
+    await restarted.step();
+
+    expect(node.logQueries[0]?.[1]).toBe(51);
+    expect(firstScanStart).not.toHaveBeenCalled();
+  });
+
+  it("an account added later also gets the cap", async () => {
+    const { node, rpc } = fakeNode(HEAD);
+    const scanner = new TokenScanner(rpc, emptyScanState(), async () => FLOOR);
+    scanner.setAccounts([ME]);
+    await runUntilIdle(scanner);
+    node.logQueries.length = 0;
+
+    scanner.setAccounts([ME, OTHER]);
+    await scanner.step();
+
+    const otherQueries = node.logQueries.filter(([a]) => a === OTHER);
+    expect(otherQueries[0]?.[1]).toBe(FLOOR);
+  });
+});
 
 describe("TokenScanner", () => {
   it("queries Transfer logs per account and keeps only ERC-20 (3-topic) contracts", async () => {
