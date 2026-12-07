@@ -15,7 +15,6 @@ export interface ChainResyncDeps {
   readonly stopNode: () => Promise<void>;
   readonly hasGethExited: () => boolean;
   readonly setTokenScanPaused: (isPaused: boolean) => void;
-  readonly initGenesis: (dataDir: string) => Promise<void>;
   readonly startNode: () => Promise<void>;
   readonly requestIndexRebuild: (reason: string) => void;
   /** Persists the head the backup reached; null once there is no backup. */
@@ -32,7 +31,8 @@ export function isResyncInProgress(): boolean {
 /**
  * Re-downloads the chain from genesis: stops geth, the index worker and the
  * token scanner, moves <datadir>/geth/chaindata into quarantine (the #99
- * backup, keystore-guarded), re-inits genesis and starts geth again. The
+ * backup, keystore-guarded) and starts geth again. Full mode (phase 10)
+ * brings the PoS genesis; light mode never gets here. The
  * explorer index is rebuilt; the token scanner rewinds on the lower head.
  * The datadir follows the current data root (#126), so the PID file (#83)
  * and the geth binary copy are untouched.
@@ -61,7 +61,6 @@ export async function resyncFromGenesis(
     // Without a known head the backup waits for "Delete backup".
     deps.saveBackupHead(backupName && headBlock !== null ? headBlock : null);
     deps.requestIndexRebuild("chain resynced from genesis");
-    await deps.initGenesis(dataDir);
     return { ok: true };
   } catch (err) {
     console.error("[resync] Resync from genesis failed:", err);

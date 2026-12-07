@@ -120,6 +120,65 @@ describe("startGatewayService", () => {
     service.stop();
   });
 
+  it("resolves firstRound only once the first probe round has settled", async () => {
+    vi.useRealTimers();
+    let answer: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const gateway = createFakeGateway({ chainId: DEVNET.chainId });
+    const slowFetch: typeof gateway.fetch = async (input, init) => {
+      await gate;
+      return gateway.fetch(input, init);
+    };
+    const service = startGatewayService({
+      endpoints: [
+        {
+          id: "gw-1",
+          rpcUrl: "https://gw1.test",
+          beaconUrl: "https://gw1.test",
+          fetch: slowFetch,
+        },
+      ],
+      chainId: DEVNET.chainId,
+      chainParams: null,
+      reportChainFailure: vi.fn(),
+    });
+    let isSettled = false;
+    void service.firstRound.then(() => {
+      isSettled = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(isSettled).toBe(false);
+
+    answer();
+    await service.firstRound;
+
+    expect(isSettled).toBe(true);
+    service.stop();
+  });
+
+  it("resolves firstRound when every gateway is down", async () => {
+    const down = createFakeGateway({ isDown: true });
+    const service = startGatewayService({
+      endpoints: [
+        {
+          id: "gw-2",
+          rpcUrl: "https://gw2.test",
+          beaconUrl: "https://gw2.test",
+          fetch: down.fetch,
+        },
+      ],
+      chainId: DEVNET.chainId,
+      chainParams: null,
+      reportChainFailure: vi.fn(),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+
+    await expect(service.firstRound).resolves.toBeUndefined();
+    service.stop();
+  });
+
   it("does not report a gateway that is only unreachable", async () => {
     const { service, reportChainFailure } = start();
     service.stop();

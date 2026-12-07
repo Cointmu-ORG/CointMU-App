@@ -18,7 +18,6 @@ import {
   killGethProcess,
   spawnGethProcess,
 } from "../geth/process/gethProcess";
-import { initGethIfNeeded } from "../geth/process/gethInit";
 import { resolveDataDir } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import {
@@ -102,7 +101,6 @@ export function registerChainResyncHandlers(store: AppStore): void {
         stopNode: killGethProcess,
         hasGethExited,
         setTokenScanPaused,
-        initGenesis: initGethIfNeeded,
         startNode: () => spawnGethProcess(store),
         requestIndexRebuild,
         saveBackupHead,

@@ -35,7 +35,6 @@ function createDeps(overrides: Partial<ChainResyncDeps> = {}) {
     stopNode: vi.fn(async () => void calls.push("stop")),
     hasGethExited: () => true,
     setTokenScanPaused: (isPaused) => calls.push(`tokens:${isPaused}`),
-    initGenesis: vi.fn(async () => void calls.push("init")),
     startNode: vi.fn(async () => void calls.push("start")),
     requestIndexRebuild: () => calls.push("index"),
     saveBackupHead: vi.fn(),
@@ -69,7 +68,6 @@ describe("resyncFromGenesis", () => {
       "tokens:true",
       "stop",
       "index",
-      "init",
       "start",
       "tokens:false",
     ]);

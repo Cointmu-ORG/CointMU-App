@@ -167,7 +167,6 @@ async function openStartupGate(): Promise<void> {
   const skip = async (): Promise<void> => undefined;
   await startup?.runNodeStartup({
     stopOrphan: skip,
-    initGenesis: skip,
     prepareIpc: skip,
     spawn: skip,
   });

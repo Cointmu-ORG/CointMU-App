@@ -20,7 +20,6 @@ import {
   killGethProcess,
   spawnGethProcess,
 } from "../process/gethProcess";
-import { initGethIfNeeded } from "../process/gethInit";
 import { resolveDataDir } from "../process/networkConfig";
 import { getRpcPort } from "../process/ports";
 import type { AppStore } from "../../store/appStore";
@@ -47,7 +46,6 @@ export function createNodeRecovery(store: AppStore): GethRecovery {
     spawnGeth: () => spawnGethProcess(store),
     stopGeth: killGethProcess,
     hasGethExited,
-    initGenesis: initGethIfNeeded,
     resolveDataDir,
     resolveRpcPort: () =>
       (store.get("advanced.httpRpc") ?? true) ? getRpcPort() : null,

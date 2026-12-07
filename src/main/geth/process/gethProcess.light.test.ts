@@ -35,10 +35,12 @@ import { spawnGethProcess } from "./gethProcess";
 
 afterEach(() => setActiveProfile({ ...MAINNET, endpoints: [] }));
 
-describe("spawnGethProcess in devnet mode", () => {
-  it("never starts the bundled geth", async () => {
-    // A QA build: the devnet profile, and no dev-run env endpoint.
-    setActiveProfile({ ...DEVNET, endpoints: [] });
+describe("spawnGethProcess in light mode", () => {
+  it.each([
+    ["devnet", DEVNET],
+    ["mainnet", MAINNET],
+  ])("never starts geth on %s", async (_, profile) => {
+    setActiveProfile({ ...profile, endpoints: [] });
 
     await spawnGethProcess({} as AppStore);
 

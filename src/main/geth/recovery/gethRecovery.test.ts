@@ -34,7 +34,6 @@ function createRecovery(): {
     spawnGeth: vi.fn(async () => {}),
     stopGeth: vi.fn(async () => {}),
     hasGethExited: () => true,
-    initGenesis: vi.fn(async () => {}),
     resolveDataDir: () => "/data",
     resolveRpcPort: () => null,
     broadcast: (event) => events.push(event),
@@ -188,8 +187,9 @@ describe("GethRecovery legacy-receipt fatal", () => {
     const events: NodeRecoveryEvent[] = [];
     let isQuarantined = false;
     let isGethRunning = false;
-    const initGenesis = vi.fn(async () => {
+    vi.mocked(quarantineChainData).mockImplementationOnce(async () => {
       isQuarantined = true;
+      return "chaindata.corrupt-1";
     });
     const deps: GethRecoveryDeps = {
       // The damaged freezer aborts every start until it is moved aside.
@@ -204,7 +204,6 @@ describe("GethRecovery legacy-receipt fatal", () => {
         isGethRunning = false;
       }),
       hasGethExited: () => !isGethRunning,
-      initGenesis,
       resolveDataDir: () => "/data",
       resolveRpcPort: () => null,
       broadcast: (event) => events.push(event),
@@ -228,7 +227,6 @@ describe("GethRecovery legacy-receipt fatal", () => {
     ]);
     expect(quarantineChainData).toHaveBeenCalledOnce();
     expect(quarantineChainData).toHaveBeenCalledWith("/data");
-    expect(initGenesis).toHaveBeenCalledWith("/data");
     expect(recovery.isRestartSuppressed()).toBe(false);
   });
 });

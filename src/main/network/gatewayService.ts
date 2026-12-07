@@ -61,6 +61,8 @@ export interface GatewayServiceDeps {
 
 export interface GatewayService {
   readonly selector: EndpointSelector;
+  /** Settles once the first probe round has, whatever it found. */
+  readonly firstRound: Promise<void>;
   readonly stop: () => void;
 }
 
@@ -97,17 +99,17 @@ export function startGatewayService(deps: GatewayServiceDeps): GatewayService {
     ),
     now: Date.now,
   });
-  const runRound = (): void => {
+  const runRound = (): Promise<void> =>
     selector.probeAll().catch((err: unknown) => {
       console.error("[gateway] Probe round failed:", err);
     });
-  };
-  runRound();
-  const timer = setInterval(runRound, PROBE_INTERVAL_MS);
+  const firstRound = runRound();
+  const timer = setInterval(() => void runRound(), PROBE_INTERVAL_MS);
   timer.unref?.();
   setGatewaySelector(selector);
   return {
     selector,
+    firstRound,
     stop: () => {
       clearInterval(timer);
       if (getGatewaySelector() === selector) setGatewaySelector(null);

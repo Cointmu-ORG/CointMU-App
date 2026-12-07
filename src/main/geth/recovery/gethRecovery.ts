@@ -38,7 +38,6 @@ export interface GethRecoveryDeps {
   /** Stops geth and resolves once its exit event has fired. */
   readonly stopGeth: () => Promise<void>;
   readonly hasGethExited: () => boolean;
-  readonly initGenesis: (dataDir: string) => Promise<void>;
   readonly resolveDataDir: () => string;
   /** The HTTP-RPC port, or null when RPC is disabled. */
   readonly resolveRpcPort: () => number | null;
@@ -283,7 +282,6 @@ export class GethRecovery {
     }
 
     this.emit({ stage: NodeRecoveryStage.RESYNCING });
-    await this.deps.initGenesis(dataDir);
     return this.restartAndVerify();
   }
 }

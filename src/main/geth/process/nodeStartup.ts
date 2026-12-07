@@ -1,8 +1,8 @@
 import { IpcErrorCode } from "../../../bridge/types";
 
 /**
- * The launch-time node startup (#158): stop a leftover geth, init genesis,
- * prepare IPC, spawn geth. It runs after the window and every IPC handler
+ * The launch-time node startup (#158): stop a leftover geth, prepare IPC,
+ * spawn geth (light mode: wait for the first gateway probe). It runs after the window and every IPC handler
  * exist and can take minutes (orphanReadiness.ts), so restarts, moves,
  * resyncs and cache clears wait for it instead of racing the spawn or
  * touching a datadir the leftover geth still writes.
@@ -38,14 +38,13 @@ function markStartupDone(): void {
 /** The launch-time startup steps, in order; tests pass fakes. */
 export interface NodeStartupSteps {
   readonly stopOrphan: () => Promise<void>;
-  readonly initGenesis: () => Promise<void>;
   readonly prepareIpc: () => Promise<void>;
   readonly spawn: () => Promise<void>;
 }
 
 /**
- * Runs the startup steps. A failed orphan stop or genesis init is logged and
- * the next step still runs, as before #158. The gate opens whatever happens.
+ * Runs the startup steps. A failed orphan stop is logged and the next step
+ * still runs, as before #158. The gate opens whatever happens.
  * @param steps - See NodeStartupSteps.
  * @throws What prepareIpc or spawn threw, after opening the gate.
  */
@@ -55,11 +54,6 @@ export async function runNodeStartup(steps: NodeStartupSteps): Promise<void> {
       await steps.stopOrphan();
     } catch (err) {
       console.error("[geth:orphan] Could not stop a leftover geth:", err);
-    }
-    try {
-      await steps.initGenesis();
-    } catch (err) {
-      console.error("[geth:init] Fatal error during genesis init:", err);
     }
     await steps.prepareIpc();
     await steps.spawn();
