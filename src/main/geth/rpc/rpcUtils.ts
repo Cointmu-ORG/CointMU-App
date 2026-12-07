@@ -3,6 +3,7 @@ import { isPrivilegedNodeMethod } from "../../security/rpcMethodPolicy";
 import { callGethIpc, internalErrorEnvelope } from "./gethIpcClient";
 import { getDevnetConfig } from "../../network/devnetConfig";
 import { callGatewayRpc, getGatewaySelector } from "../../network/gatewayRpc";
+import { getNodeMode, NodeMode } from "../../network/nodeMode";
 
 const GETH_IPC_DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -36,6 +37,11 @@ async function callGethHttp(
   const selector = getGatewaySelector();
   if (selector !== null) {
     return callGatewayRpc(selector, method, params, timeoutMs);
+  }
+  // Light mode runs no local geth; never fall back to its port (or a
+  // devnet env RPC): every call, the extension bridge's too, is the selector's.
+  if (getNodeMode() === NodeMode.LIGHT) {
+    return internalErrorEnvelope("No CointMU servers answer");
   }
   try {
     const response = await fetch(nodeHttpUrl(rpcPort), {
@@ -72,6 +78,9 @@ export async function callGethRpcRaw(
 ): Promise<JsonRpcEnvelope> {
   if (!isPrivilegedNodeMethod(method)) {
     return callGethHttp(rpcPort, method, params, timeoutMs);
+  }
+  if (getNodeMode() === NodeMode.LIGHT) {
+    return internalErrorEnvelope(`${method} is not available in light mode`);
   }
   if (gethIpcPath === null) {
     return internalErrorEnvelope("geth IPC endpoint is not configured");
