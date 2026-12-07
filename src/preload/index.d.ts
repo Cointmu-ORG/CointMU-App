@@ -270,6 +270,8 @@ declare global {
       getUptime: () => number;
       /** 19129 in a dev-only devnet session, else null. */
       devnetChainId: number | null;
+      /** The active profile's chain id; the wallet signs with it only. */
+      chainId: number;
     };
   }
 }

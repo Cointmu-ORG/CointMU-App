@@ -79,6 +79,8 @@ const systemInfo = {
   getUptime: () => (Date.now() - appInfo.startedAtMs) / MS_PER_SECOND,
   // Set only in a dev-only devnet session; the renderer shows a marker.
   devnetChainId: appInfo.devnetChainId,
+  // The active profile's chain id: the only one the wallet signs with (#188).
+  chainId: appInfo.chainId,
 };
 
 const beacon: BeaconApi = {

@@ -64,7 +64,7 @@ function readJson(path: string): Record<string, unknown> {
  */
 export function readAppInfo(
   appRoot: string,
-): Omit<AppInfo, "startedAtMs" | "devnetChainId"> {
+): Omit<AppInfo, "startedAtMs" | "devnetChainId" | "chainId"> {
   const pkg = readJson(join(appRoot, "package.json"));
   let build = FALLBACK_BUILD_ID;
   try {
@@ -92,6 +92,7 @@ export function registerSystemHandlers(): void {
     ...readAppInfo(app.getAppPath()),
     startedAtMs: Date.now() - process.uptime() * MS_PER_SECOND,
     devnetChainId: devnetChainIdOf(getActiveProfile()),
+    chainId: getActiveProfile().chainId,
   };
   // Synchronous on purpose: the preload builds window.systemInfo before the
   // page runs, and the renderer reads it synchronously while rendering.

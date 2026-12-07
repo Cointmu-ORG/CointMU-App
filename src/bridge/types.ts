@@ -63,6 +63,8 @@ export interface AppInfo {
   readonly startedAtMs: number;
   /** The devnet chain id in a dev-only devnet session, else null. */
   readonly devnetChainId: number | null;
+  /** The active profile's chain id; the only one the wallet signs with (#188). */
+  readonly chainId: number;
 }
 
 /**
@@ -211,6 +213,8 @@ export const IpcErrorCode = {
   ASSET_LOGO_LIMIT_REACHED: "ASSET_LOGO_LIMIT_REACHED",
   /** The launch-time node startup still runs (nodeStartup.ts). */
   NODE_STARTING: "NODE_STARTING",
+  /** A server reported, or a transaction carries, another chain (#188). */
+  CHAIN_MISMATCH: "CHAIN_MISMATCH",
 } as const;
 
 export type IpcErrorCode = (typeof IpcErrorCode)[keyof typeof IpcErrorCode];

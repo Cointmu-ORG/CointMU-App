@@ -26,6 +26,7 @@ import {
   type WalletAsset,
 } from "../model/wallet-asset.types";
 import { useWalletUiStore } from "../model/wallet-ui.store";
+import { resolveSigningChainId } from "../model/signing-chain";
 import { useAppStore, type PendingTransaction } from "@/shared/model";
 import {
   resolveWallet,
@@ -351,9 +352,11 @@ function SendModal({
         activeWalletAddress,
         "latest",
       ]);
-      const chainIdHex = await call("eth_chainId", []);
+      const chainId = resolveSigningChainId(
+        window.systemInfo?.chainId,
+        await call("eth_chainId", []),
+      );
       const nonce = parseInt(nonceHex, 16);
-      const chainId = parseInt(chainIdHex, 16);
       const gasPriceToUse = sendGasPrice || "0";
 
       let txHash: string;
