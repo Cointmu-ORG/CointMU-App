@@ -33,8 +33,8 @@ Monitor your node, manage your wallet, and use the CointMU network from one dash
 <table>
   <tr>
     <td width="33%" valign="top">
-      <h3>⛓️ Built-in node</h3>
-      Ships with geth and runs a full CointMU node for you. Sync progress, peers and recovery are on the dashboard.
+      <h3>⛓️ Light mode</h3>
+      Connects to the CointMU servers out of the box, with no node to download or sync. Every server is checked for the right chain before the app uses it.
     </td>
     <td width="33%" valign="top">
       <h3>📊 Network dashboard</h3>
@@ -96,7 +96,6 @@ Grab them from the [latest release](https://github.com/Cointmu-ORG/CointMU-App/r
 - Node.js 24 (pinned in `.nvmrc`)
 - npm 12, the exact version pinned in `package.json` `packageManager` and activated through Corepack (Node 24 bundles npm 11, which the project rejects)
 - Git
-- A `geth` binary placed in the `resources/bin/` directory (`geth.exe` on Windows, `geth` on Linux and macOS)
 
 ### Installation (from source)
 
@@ -105,15 +104,11 @@ Grab them from the [latest release](https://github.com/Cointmu-ORG/CointMU-App/r
    git clone https://github.com/Cointmu-ORG/CointMU-App.git
    cd CointMU-App
    ```
-2. Place the platform-appropriate `geth` binary in `resources/bin/`. On Linux and macOS, make it executable:
-   ```bash
-   chmod +x resources/bin/geth
-   ```
-3. Configure your environment variables in `.env` based on `.env.example`:
+2. Configure your environment variables in `.env` based on `.env.example`:
    ```bash
    cp .env.example .env
    ```
-4. Switch to Node 24, let Corepack provide the pinned npm, and install dependencies:
+3. Switch to Node 24, let Corepack provide the pinned npm, and install dependencies:
    ```bash
    nvm use 24
    corepack enable npm   # after nvm use, so the shim lands in Node 24
@@ -121,7 +116,7 @@ Grab them from the [latest release](https://github.com/Cointmu-ORG/CointMU-App/r
    ```
    > [!NOTE]
    > npm 12 blocks dependency install scripts unless `package.json` `allowScripts` covers them. If your `~/.npmrc` has a global `allow-scripts=...` line, remove it: npm ignores it in this project and warns on every install. For a global install that needs scripts, pass the flag instead, e.g. `npm install -g --allow-scripts=<pkg> <pkg>`.
-5. Start the application in development mode:
+4. Start the application in development mode:
    ```bash
    npm run dev
    ```
@@ -180,26 +175,19 @@ reported at startup, and the built-in bootnode is used.
 <br>
 
 `npm run build:win` also builds `resources/bin/win/geth-supervisor.exe` from `native/geth-supervisor`,
-which runs geth on Windows so that it always stops cleanly. This needs Go (the version in
+which stops a geth left running by a 1.x version cleanly on Windows. This needs Go (the version in
 `native/geth-supervisor/go.mod`). From Linux or macOS, build only the supervisor with
 `GOOS=windows GOARCH=amd64 npm run build:geth-supervisor`.
 
 </details>
 
 <details>
-<summary><b>macOS notes</b>: ad hoc signing and building geth from source</summary>
+<summary><b>macOS notes</b>: ad hoc signing</summary>
 
 <br>
 
 `npm run build:mac` produces an Apple Silicon (arm64) application, DMG and zip in the `dist/`
 directory, signed ad hoc (`mac.identity: "-"` in `electron-builder.yml`) and not notarized.
-
-go-ethereum publishes no Apple Silicon build of geth 1.10.26, so `npm run build:geth-mac`
-(part of `build:mac`) builds it from the `v1.10.26` tag into `resources/bin/mac/geth`, with
-the Go version in `scripts/mac-geth/.go-version` and the Xcode command line tools. The script
-fails unless the result matches the sha256 pinned in `scripts/mac-geth/build.sh`, which holds
-for the Xcode the release workflow selects. `scripts/mac-geth/check-app.sh <path>/CointMU.app`
-checks a packaged app the way the release workflow does.
 
 The release workflow sets `MAIN_VITE_MAC_NOTARIZED=false`, which makes macOS updates
 notify-only. A notarized build would set it to `true` to get the normal auto-update back.
@@ -266,7 +254,7 @@ We provide a professional build system via `Makefile` to streamline development 
 
 ### Running against the PoS devnet
 
-For UI and app testing, `npm run dev` can connect to the PoS devnet (chain 19129, see `devnet/` in CointMU-Node) instead of starting the bundled geth:
+For UI and app testing, `npm run dev` can connect to the PoS devnet (chain 19129, see `devnet/` in CointMU-Node) instead of the mainnet gateways:
 
 ```bash
 MAIN_VITE_DEVNET=1 \

@@ -1,4 +1,7 @@
-// Windows shutdown check with the real bundled geth (#97). Stops geth through
+// Windows shutdown check with a real geth 1.10.26 (#97). 2.0 no longer ships
+// it (N19): the workflow downloads the official build, pinned by sha256, to
+// resources/bin/win, and the test makes its chain with its own genesis
+// (windowsShutdown.genesis.json). Stops geth through
 // every path the app uses, and ends "the app" the ways it can die, then proves
 // each stop was clean: geth logs "Got interrupt, shutting down" and its next
 // start reports no "Unclean shutdown detected". Each scenario runs on a fresh
@@ -11,8 +14,9 @@
 // EXPECT_SHUTDOWN=unclean inverts the verdict. GETH_SHUTDOWN_EVIDENCE_DIR
 // receives every scenario's geth log and results.json.
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -43,13 +47,18 @@ vi.mock("../../explorerIndex/explorerIndexService", () => ({
 vi.mock("../../diagnostics/logging", () => ({
   gethLog: { info: (line: string) => sink.lines.push(line) },
 }));
+// The app runs light mode only until phase 10; this check drives the full
+// mode's geth lifecycle.
+vi.mock("../../network/nodeMode", () => ({
+  NodeMode: { LIGHT: "light", FULL: "full" },
+  getNodeMode: () => "full",
+}));
 vi.mock("../../diagnostics/gethReporting", () => ({
   recordGethLine: () => {},
   reportBootnodeConfigProblem: () => {},
   reportBootnodeSource: () => {},
 }));
 
-import { initGethIfNeeded, resolveGethBinaryPath } from "./gethInit";
 import { killGethProcess, spawnGethProcess } from "./gethProcess";
 import { watcherCommand } from "./gethWatcherProcess";
 import { getGethIpcPath, prepareGethIpcEndpoint } from "./ipcEndpointLifecycle";
@@ -90,10 +99,19 @@ const READY_WAIT_MS = 300_000;
 const SCENARIO_TIMEOUT_MS = 240_000;
 const POLL_MS = 200;
 const DEFAULT_P2P_PORT = 30303;
+// Where resolveGethBinaryPath() points in an unpackaged run (app path = cwd).
+const GETH_BINARY = join(
+  process.cwd(),
+  "resources",
+  "bin",
+  IS_WINDOWS ? "win" : "linux",
+  IS_WINDOWS ? "geth.exe" : "geth",
+);
 // Written out rather than imported: main has no gethSupervisor.ts.
-const SUPERVISOR = join(
-  dirname(resolveGethBinaryPath()),
-  "geth-supervisor.exe",
+const SUPERVISOR = join(dirname(GETH_BINARY), "geth-supervisor.exe");
+const TEST_GENESIS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "windowsShutdown.genesis.json",
 );
 
 const execFileAsync = promisify(execFile);
@@ -172,10 +190,30 @@ async function openStartupGate(): Promise<void> {
   });
 }
 
+/**
+ * Makes a fresh test chain: the test genesis with this chain id, then
+ * `geth init`, as the 1.x app did on a new datadir.
+ */
+async function initTestChain(datadir: string, chainId: number): Promise<void> {
+  const genesis = JSON.parse(await readFile(TEST_GENESIS, "utf8"));
+  genesis.config.chainId = chainId;
+  await mkdir(datadir, { recursive: true });
+  const genesisFile = join(datadir, "genesis-test.json");
+  await writeFile(genesisFile, JSON.stringify(genesis));
+  await execFileAsync(
+    GETH_BINARY,
+    ["--datadir", datadir, "init", genesisFile],
+    {
+      windowsHide: true,
+    },
+  );
+}
+
 async function startFreshChain(): Promise<void> {
-  process.env.GETH_NETWORK_ID = String(TEST_CHAIN_BASE + chainIndex++);
+  const chainId = TEST_CHAIN_BASE + chainIndex++;
+  process.env.GETH_NETWORK_ID = String(chainId);
   loadNetworkId();
-  await initGethIfNeeded(resolveDataDir());
+  await initTestChain(resolveDataDir(), chainId);
 }
 
 /** Starts geth the app's way and returns where its log begins. */
@@ -257,7 +295,7 @@ async function gethArgs(): Promise<string[]> {
 /** Starts a fake main process that starts geth like the app (see fixtures). */
 async function startFakeMain(isDetached: boolean): Promise<FakeMain> {
   const launch = await appLaunch(
-    resolveGethBinaryPath(),
+    GETH_BINARY,
     await gethArgs(),
     GETH_GRACEFUL_TIMEOUT_MS,
     READY_WAIT_MS,
@@ -447,7 +485,7 @@ describe.runIf(IS_ENABLED)("geth shutdown", () => {
     async () => {
       await startFreshChain();
       const from = sink.lines.length;
-      const geth = spawn(resolveGethBinaryPath(), await gethArgs(), {
+      const geth = spawn(GETH_BINARY, await gethArgs(), {
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
       });

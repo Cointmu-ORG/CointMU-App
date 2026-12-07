@@ -25,7 +25,7 @@ import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
 import { runNodeStartup } from "../geth/process/nodeStartup";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { resolveGethBinaryPath } from "../geth/process/gethInit";
+import { resolveGethBinaryPath } from "../geth/process/gethBinary";
 import { supervisorFor } from "../geth/process/gethSupervisor";
 import {
   GETH_GRACEFUL_TIMEOUT_MS,

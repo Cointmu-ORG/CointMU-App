@@ -14,7 +14,7 @@ import {
   prepareBootnodeArgs,
 } from "../bootnode/bootnodeWatcher";
 import { getGethIpcPath } from "./ipcEndpointLifecycle";
-import { resolveGethLaunch } from "./gethInit";
+import { resolveGethLaunch } from "./gethBinary";
 import {
   GETH_GRACEFUL_TIMEOUT_MS,
   removeGethPidFile,
