@@ -1,7 +1,7 @@
 import type { AppStore } from "../../store/appStore";
 import { applyGethPriority } from "./gethPriority";
 
-const LOW_PRIORITY_KEY = "mining.lowPriority";
+const LOW_PRIORITY_KEY = "node.lowPriority";
 // Threads geth starts meanwhile, and geth.exe under the Windows supervisor,
 // exist only a moment after the spawn.
 const REAPPLY_DELAY_MS = 10_000;

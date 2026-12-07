@@ -41,9 +41,9 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
     fallback: UpdateInstallMode.ON_QUIT,
     isValid: isOneOf(Object.values(UpdateInstallMode)),
   },
-  // Runs geth at low OS priority. Keeps its 1.x key until the node decision;
-  // every other mining key is retired (settingsMigration).
-  "mining.lowPriority": { fallback: false, isValid: isBoolean },
+  // Runs geth at low OS priority (full mode; design 1.5 row A18). Moved from
+  // 1.x's mining.lowPriority by settingsMigration.
+  "node.lowPriority": { fallback: false, isValid: isBoolean },
   "security.confirmPasswordOnSend": { fallback: true, isValid: isBoolean },
   "security.clipboardClearSeconds": {
     fallback: 30,
