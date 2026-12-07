@@ -144,6 +144,7 @@
     "nodeOffline": "ノードはオフラインです",
     "nodeOfflineHint": "ネットワークのアクティビティを表示するには、ノードを起動するか、設定で RPC を有効にしてください。"
   },
+  "indexPaused": "ローカルエクスプローラーは今後のアップデートで有効になります。",
   "minerDistribution": {
     "title": "手数料受取人",
     "subtitle": {

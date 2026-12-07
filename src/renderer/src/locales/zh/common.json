@@ -69,7 +69,9 @@
     "WALLET_INCORRECT_PASSWORD": "密码错误。",
     "ASSET_LOGO_LIMIT_REACHED": "最多可为 250 个资产保存自定义图标。添加新的图标前，请先重置一个。",
     "decryptFailed": "无法解密钱包。",
-    "NODE_STARTING": "节点仍在启动，请稍候。"
+    "NODE_STARTING": "节点仍在启动，请稍候。",
+    "CHAIN_MISMATCH": "服务器报告了另一个网络（链 {{reported}}）。未签名，也未发送任何内容。",
+    "LIGHT_MODE": "轻量模式下不可用。"
   },
   "shell": {
     "trayOpen": "打开 CointMU",

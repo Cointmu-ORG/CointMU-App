@@ -471,6 +471,13 @@
     "dagConfirmTitle": "Hapus data mining sisa?",
     "dagConfirmBody": "File DAG sebesar {{size}} dari mining 1.x akan dihapus. Dompet, akun, dan data chain Anda tetap utuh.",
     "dagConfirm": "Hapus",
-    "dagFailed": "Data mining sisa tidak dapat dihapus."
+    "dagFailed": "Data mining sisa tidak dapat dihapus.",
+    "legacyChainTitle": "Hapus data chain 1.x",
+    "legacyChainDesc": "Blockchain yang diunduh CointMU 1.x ({{size}}). 2.0 membaca chain dari server CointMU dan tidak memakainya.",
+    "legacyChainButton": "Hapus…",
+    "legacyChainConfirmTitle": "Hapus data chain 1.x?",
+    "legacyChainConfirmBody": "{{size}} data chain 1.x akan dihapus. Dompet, akun, dan keystore tetap seperti semula.",
+    "legacyChainConfirm": "Hapus",
+    "legacyChainFailed": "Data chain 1.x tidak dapat dihapus."
   }
 }

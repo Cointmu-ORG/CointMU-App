@@ -46,9 +46,6 @@ jobs:
       contents: write
     strategy:
       matrix:
-        # macOS stays on a fixed image: the geth sha256 pinned in
-        # scripts/mac-geth/build.sh holds only for the Xcode that DEVELOPER_DIR
-        # picks below. Change the image, DEVELOPER_DIR and that hash together.
         os: [windows-latest, ubuntu-latest, macos-26]
 
     steps:
@@ -108,24 +105,6 @@ jobs:
           npm run build:geth-supervisor
           test -s resources/bin/win/geth-supervisor.exe
 
-      # go-ethereum has no darwin-arm64 build of 1.10.26, so the macOS geth
-      # is built from its tag here (#102); the script pins Go and the hash.
-      - name: Setup Go (macOS)
-        if: runner.os == 'macOS'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: scripts/mac-geth/.go-version
-          cache: false
-
-      - name: Build geth (macOS)
-        if: runner.os == 'macOS'
-        run: npm run build:geth-mac
-        env:
-          # The pinned hash holds for this Xcode only. Update it together with
-          # the macOS image in the matrix above and EXPECTED_SHA256 in
-          # scripts/mac-geth/build.sh.
-          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-
       # A dry run (workflow_dispatch) builds the same installers but never
       # uploads them.
       - name: Build and Publish Artifacts
@@ -155,12 +134,6 @@ jobs:
           # of this public repository. Empty builds without gateways. A
           # release never sets MAIN_VITE_QA_DEVNET (N3).
           MAIN_VITE_MAINNET_GATEWAYS: ${{ vars.MAINNET_GATEWAYS }}
-
-      # Runs after the upload, but a failure here fails the build job, so
-      # release-notes never publishes the draft.
-      - name: Check macOS app
-        if: runner.os == 'macOS'
-        run: bash scripts/mac-geth/check-app.sh dist/mac-arm64/CointMU.app
 
       - name: Keep the dry-run dmg
         if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch'

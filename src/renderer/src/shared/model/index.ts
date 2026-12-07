@@ -16,6 +16,7 @@ export {
   writeBlockKeyOf,
   isStaleStatus,
 } from "./gateway-status";
+export { isFullNodeMode } from "./node-mode";
 export {
   useWriteBlockReason,
   useBalanceFreshness,

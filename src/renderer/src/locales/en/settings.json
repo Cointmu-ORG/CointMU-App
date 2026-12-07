@@ -474,6 +474,13 @@
     "dagConfirmTitle": "Remove leftover mining data?",
     "dagConfirmBody": "{{size}} of DAG files from 1.x mining are deleted. Wallets, accounts and chain data stay as they are.",
     "dagConfirm": "Remove",
-    "dagFailed": "Could not remove the leftover mining data."
+    "dagFailed": "Could not remove the leftover mining data.",
+    "legacyChainTitle": "Delete the 1.x chain data",
+    "legacyChainDesc": "The blockchain CointMU 1.x downloaded ({{size}}). 2.0 reads the chain from the CointMU servers and does not use it.",
+    "legacyChainButton": "Delete…",
+    "legacyChainConfirmTitle": "Delete the 1.x chain data?",
+    "legacyChainConfirmBody": "{{size}} of 1.x chain data is deleted. Wallets, accounts and the keystore stay as they are.",
+    "legacyChainConfirm": "Delete",
+    "legacyChainFailed": "Could not delete the 1.x chain data."
   }
 }

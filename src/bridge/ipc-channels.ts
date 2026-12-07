@@ -81,6 +81,8 @@ export const MAINTENANCE_CHANNELS = {
   CLEAR_CACHE: "maintenance:clear-cache",
   GET_DAG_INFO: "maintenance:get-dag-info",
   DELETE_DAG: "maintenance:delete-dag",
+  GET_LEGACY_CHAIN_DATA_INFO: "maintenance:get-legacy-chain-data-info",
+  DELETE_LEGACY_CHAIN_DATA: "maintenance:delete-legacy-chain-data",
 } as const;
 
 export const ANNOUNCEMENT_CHANNELS = {

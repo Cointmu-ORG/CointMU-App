@@ -5,7 +5,9 @@ export type { ChainResyncState } from "./lib/chain-resync.hook";
 export {
   clearAllCaches,
   deleteDag,
+  deleteLegacyChainData,
   getDagInfo,
+  getLegacyChainDataInfo,
 } from "./api/maintenance.service";
 export { useConfirmedAction } from "./lib/confirmed-action.hook";
 export type { ConfirmedAction } from "./lib/confirmed-action.hook";

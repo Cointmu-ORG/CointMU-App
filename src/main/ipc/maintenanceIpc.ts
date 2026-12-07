@@ -1,6 +1,12 @@
 import { app, ipcMain, session } from "electron";
 import { MAINTENANCE_CHANNELS } from "../../bridge/ipc-channels";
-import type { DagInfo } from "../../bridge/types";
+import type { DagInfo, LegacyChainDataInfo } from "../../bridge/types";
+import {
+  deleteLegacyChainData,
+  legacyChainDataSizeBytes,
+} from "../geth/process/legacyChainData";
+import { resolveDataDir } from "../geth/process/networkConfig";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
 import { clearAppCache } from "../app/appCache";
 import { requestIndexRebuild } from "../explorerIndex/explorerIndexService";
 import { assertNodeStarted } from "../geth/process/nodeStartup";
@@ -57,6 +63,28 @@ export function registerMaintenanceHandlers(): void {
       assertNoArgs(MAINTENANCE_CHANNELS.DELETE_DAG, args);
       assertNodeStarted();
       await deleteDagFiles(dagDir());
+    },
+  );
+
+  ipcMain.handle(
+    MAINTENANCE_CHANNELS.GET_LEGACY_CHAIN_DATA_INFO,
+    async (_, ...args: unknown[]): Promise<LegacyChainDataInfo> => {
+      assertNoArgs(MAINTENANCE_CHANNELS.GET_LEGACY_CHAIN_DATA_INFO, args);
+      return { sizeBytes: await legacyChainDataSizeBytes(resolveDataDir()) };
+    },
+  );
+
+  ipcMain.handle(
+    MAINTENANCE_CHANNELS.DELETE_LEGACY_CHAIN_DATA,
+    async (_, ...args: unknown[]): Promise<void> => {
+      assertNoArgs(MAINTENANCE_CHANNELS.DELETE_LEGACY_CHAIN_DATA, args);
+      // Full mode's geth runs on this folder.
+      if (getNodeMode() !== NodeMode.LIGHT) {
+        throw new Error("The local node uses this chain data");
+      }
+      // The startup orphan stop may still wait for a 1.x geth holding it.
+      assertNodeStarted();
+      await deleteLegacyChainData(resolveDataDir());
     },
   );
 }

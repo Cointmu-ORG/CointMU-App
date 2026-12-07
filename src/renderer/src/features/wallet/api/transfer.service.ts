@@ -4,6 +4,10 @@ import type { DerivedAccount } from "@/entities/account";
 import { ethers } from "ethers";
 import { STANDARD_ERC20_ABI } from "./token.service";
 import { call, createNodeProvider, getSetting } from "@/shared/api";
+import { IpcErrorCode } from "@bridge/types";
+import { ChainMismatchError } from "../model/signing-chain";
+
+const UNKNOWN_CHAIN = "?";
 
 /**
  * Resolves the local node provider, relayed through the main process.
@@ -200,6 +204,14 @@ export function requireSessionPassword(): string {
  */
 export function parseTransferError(error: unknown): string {
   if (!(error instanceof Error)) return i18next.t("wallet:errors.unexpected");
+  // The wallet (ChainMismatchError) or main (a raw tx for another chain).
+  if (error.message === IpcErrorCode.CHAIN_MISMATCH) {
+    const reported =
+      error instanceof ChainMismatchError && error.reported !== null
+        ? error.reported
+        : UNKNOWN_CHAIN;
+    return i18next.t("common:errors.CHAIN_MISMATCH", { reported });
+  }
 
   const msg = error.message.toLowerCase();
 

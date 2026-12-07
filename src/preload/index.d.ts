@@ -10,6 +10,7 @@ import type {
   ChainResyncInfo,
   ChainResyncResult,
   DagInfo,
+  LegacyChainDataInfo,
   ChainDataMoveProgress,
   ChainDataMoveResult,
   ChainDataTarget,
@@ -229,6 +230,9 @@ interface CointmuAPI {
     clearCache: () => Promise<void>;
     getDagInfo: () => Promise<DagInfo>;
     deleteDag: () => Promise<void>;
+    /** 1.x's <datadir>/geth; main resolves the path, the keystore stays. */
+    getLegacyChainDataInfo: () => Promise<LegacyChainDataInfo>;
+    deleteLegacyChainData: () => Promise<void>;
   };
   bootnode: {
     get: () => Promise<BootnodeState>;
@@ -270,6 +274,10 @@ declare global {
       getUptime: () => number;
       /** 19129 in a dev-only devnet session, else null. */
       devnetChainId: number | null;
+      /** The active profile's chain id; the wallet signs with it only. */
+      chainId: number;
+      /** "light" hides the geth-only controls (design 1.5). */
+      nodeMode: "light" | "full";
     };
   }
 }

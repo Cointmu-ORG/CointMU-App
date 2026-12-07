@@ -1,9 +1,9 @@
 import { app } from "electron";
 import { join } from "path";
-import { GENESIS_BLOCK, type GenesisBlock } from "./genesis";
+import { getActiveProfile } from "../../network/activeNetwork";
 
 let GETH_NETWORK_ID =
-  process.env.GETH_NETWORK_ID || String(GENESIS_BLOCK.config.chainId);
+  process.env.GETH_NETWORK_ID || String(getActiveProfile().chainId);
 
 /** @returns The active network id, used as --networkid and the datadir leaf. */
 export function getNetworkId(): string {
@@ -12,8 +12,9 @@ export function getNetworkId(): string {
 
 /**
  * Resolves the active chain id and records it as the authoritative network id
- * used for both genesis init and the geth spawn: a positive GETH_NETWORK_ID
- * environment value (development and CI test chains), else the genesis chain id.
+ * used for the geth spawn and the per-network folders: a positive
+ * GETH_NETWORK_ID environment value (development and CI test chains), else
+ * the active profile's chain id.
  * @returns {void}
  */
 export function loadNetworkId(): void {
@@ -21,20 +22,8 @@ export function loadNetworkId(): void {
   GETH_NETWORK_ID = String(
     Number.isFinite(envNetworkId) && envNetworkId > 0
       ? envNetworkId
-      : GENESIS_BLOCK.config.chainId,
+      : getActiveProfile().chainId,
   );
-}
-
-/**
- * Builds the effective genesis block by applying the active chain id override to
- * the inlined canonical genesis constant.
- * @returns {GenesisBlock} The genesis block to initialize the chain with.
- */
-export function buildGenesis(): GenesisBlock {
-  return {
-    ...GENESIS_BLOCK,
-    config: { ...GENESIS_BLOCK.config, chainId: Number(GETH_NETWORK_ID) },
-  };
 }
 const DEFAULT_DATA_ROOT = join(app.getPath("userData"), "cointmu-chaindata");
 

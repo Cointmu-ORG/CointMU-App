@@ -70,6 +70,15 @@ jobs:
           size=$(stat -c %s resources/bin/win/geth-supervisor.exe)
           echo "geth-supervisor.exe: $size bytes" >> "$GITHUB_STEP_SUMMARY"
 
+      # 2.0 ships no geth (N19): fetch the official 1.10.26 build, pinned by
+      # sha256 (its geth.exe is the one 1.x shipped), for this check only.
+      - name: Download pinned geth 1.10.26
+        shell: bash
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/geth.zip" https://gethstore.blob.core.windows.net/builds/geth-windows-amd64-1.10.26-e5eb32ac.zip
+          echo "076c5c4247e09f4a75261415be6b2228e816e72f79708a975104e72dcfb6ff64  $RUNNER_TEMP/geth.zip" | sha256sum -c -
+          unzip -j -o "$RUNNER_TEMP/geth.zip" '*/geth.exe' -d resources/bin/win/
+
       # The test chain and dead bootnode already keep geth off any network;
       # this makes it certain. Loopback and the IPC pipe are not affected.
       - name: Block geth's outbound traffic

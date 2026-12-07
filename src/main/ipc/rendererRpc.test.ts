@@ -6,6 +6,11 @@ import { registerRendererRpcHandler, rejectRendererRpc } from "./rendererRpc";
 
 // The real module downloads the Electron binary on first require (#74).
 vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
+// The geth-down case is full mode's; light mode never calls a local port.
+vi.mock("../network/nodeMode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../network/nodeMode")>()),
+  getNodeMode: () => "full",
+}));
 
 describe("rejectRendererRpc", () => {
   it("accepts an allowed method with array params", () => {

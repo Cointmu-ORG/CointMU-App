@@ -69,7 +69,9 @@
     "WALLET_INCORRECT_PASSWORD": "パスワードが正しくありません。",
     "ASSET_LOGO_LIMIT_REACHED": "カスタムロゴは最大 250 件のアセットまで保存できます。新しく追加する前に、いずれかをリセットしてください。",
     "decryptFailed": "ウォレットを復号できませんでした。",
-    "NODE_STARTING": "ノードはまだ起動中です。しばらくお待ちください。"
+    "NODE_STARTING": "ノードはまだ起動中です。しばらくお待ちください。",
+    "CHAIN_MISMATCH": "サーバーが別のネットワーク（チェーン {{reported}}）を報告しました。署名も送信もされていません。",
+    "LIGHT_MODE": "ライトモードでは利用できません。"
   },
   "shell": {
     "trayOpen": "CointMU を開く",

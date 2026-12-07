@@ -9,6 +9,8 @@ import { SendModal } from "./send-modal.component";
 
 // null: writes allowed (local node, or a connected gateway).
 const writeBlock = vi.hoisted(() => ({ reason: null as string | null }));
+// What the node or gateway answers to eth_chainId (0x778 = 1912).
+const chain = vi.hoisted(() => ({ reported: "0x778" }));
 const wallet = vi.hoisted(() => ({
   resolveWallet: vi.fn(),
   executeNativeTransfer: vi.fn(),
@@ -35,7 +37,9 @@ vi.mock("@/shared/model", () => ({
   useWriteBlockReason: () => writeBlock.reason,
 }));
 vi.mock("@/shared/api", () => ({
-  call: vi.fn().mockResolvedValue("0x1"),
+  call: vi.fn((method: string) =>
+    Promise.resolve(method === "eth_chainId" ? chain.reported : "0x1"),
+  ),
   getSetting: wallet.getSetting,
   waitForTransactionReceipt: vi.fn(() => new Promise(() => undefined)),
 }));
@@ -145,6 +149,8 @@ function click(button: HTMLButtonElement): void {
 beforeEach(() => {
   vi.clearAllMocks();
   writeBlock.reason = null;
+  chain.reported = "0x778";
+  window.systemInfo = { chainId: 1912 } as typeof window.systemInfo;
   assets.nativeBalance = 100n * 10n ** 18n;
   wallet.getSetting.mockResolvedValue(undefined);
   useWalletUiStore.getState().resetSendForm();
@@ -234,6 +240,32 @@ describe("SendModal two-step flow", () => {
       expect.anything(),
       expect.anything(),
     );
+  });
+
+  it("signs with the profile chain id from main (#188)", async () => {
+    wallet.getSetting.mockResolvedValue(false);
+    wallet.resolveWallet.mockResolvedValue({});
+    wallet.executeNativeTransfer.mockResolvedValue("0xhash");
+    await renderFilledForm();
+    click(buttonByText("wallet:modals.send.continueBtn"));
+
+    await act(async () => dialog()!.requestSubmit());
+
+    expect(wallet.executeNativeTransfer.mock.calls[0]?.at(-1)).toBe(1912);
+  });
+
+  it("refuses to sign when the server reports another chain (#188)", async () => {
+    chain.reported = "0x1";
+    wallet.getSetting.mockResolvedValue(false);
+    wallet.resolveWallet.mockResolvedValue({});
+    await renderFilledForm();
+    click(buttonByText("wallet:modals.send.continueBtn"));
+
+    await act(async () => dialog()!.requestSubmit());
+
+    expect(wallet.executeNativeTransfer).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("CHAIN_MISMATCH");
+    expect(useWalletUiStore.getState().sendLoading).toBe(false);
   });
 
   it("disables Confirm with the reason while the gateways are down, sending nothing", async () => {

@@ -78,20 +78,7 @@ const RETIRED_KEYS: readonly (readonly [section: string, key: string])[] = [
   // Stored as true for everyone while no control existed. The renderer's
   // appearance.sidebarIconColors (off by default) replaces it.
   ["appearance", "showSidebarColors"],
-  // 2.0 is PoS only: the mining settings of 1.x go, except mining.lowPriority
-  // (the node's OS priority, SETTING_RULES). startAtLaunch was never read.
-  ["mining", "startAtLaunch"],
-  ["mining", "isMiningEnabled"],
-  ["mining", "autoStartAtLaunch"],
-  ["mining", "cpuThreads"],
-  ["mining", "intensity"],
-  ["mining", "pauseOnBattery"],
-  ["mining", "idleOnly"],
-  ["mining", "idleThresholdMinutes"],
-  ["mining", "schedule"],
-  ["mining", "externalMiner"],
-  ["mining", "miningMode"],
-  ["mining", "poolAddress"],
+  // 2.0 is PoS only: the 1.x mining section goes (moveMiningSection).
   ["notifications", "mining"],
   // The PoW to PoS schedule override from the announcement feed (#176); 2.0
   // ships after the switch and has no countdown.
@@ -158,9 +145,28 @@ export function migrateSettingValues<T extends StoreData>(data: T): T | null {
     }
   }
 
+  if (moveMiningSection(migrated)) hasChanged = true;
   if (refileMiningNotifications(migrated)) hasChanged = true;
 
   return hasChanged ? (migrated as T) : null;
+}
+
+/**
+ * Deletes the 1.x mining section, copying its lowPriority (the node's OS
+ * priority, design 1.5 row A18) to node.lowPriority first unless that is
+ * already set.
+ * @param data - The store copy being migrated; changed in place.
+ * @returns True when the mining section existed.
+ */
+function moveMiningSection(data: StoreData): boolean {
+  if (!("mining" in data)) return false;
+  const lowPriority = asSection(data.mining)?.lowPriority;
+  const node = asSection(data.node) ?? {};
+  if (typeof lowPriority === "boolean" && !("lowPriority" in node)) {
+    data.node = { ...node, lowPriority };
+  }
+  delete data.mining;
+  return true;
 }
 
 /**

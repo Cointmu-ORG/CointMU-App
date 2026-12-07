@@ -6,6 +6,12 @@ import { probeExecution } from "../../network/gatewayProbe";
 import { setGatewaySelector } from "../../network/gatewayRpc";
 import { callGethRpcRaw, nodeHttpUrl } from "./rpcUtils";
 
+// Full mode's routing; light mode is in rpcUtils.light.test.ts.
+vi.mock("../../network/nodeMode", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../network/nodeMode")>()),
+  getNodeMode: () => "full",
+}));
+
 const DEVNET = {
   rpcUrl: "http://10.0.0.7:8586",
   beaconUrl: "http://10.0.0.7:8587",

@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { type SettingsStore } from "@/features/settings";
 import { resetAllSettings } from "@/features/settings";
 import { getAllSettings, setSetting } from "@/shared/api";
-import { useDisplayPrefs } from "@/shared/model";
+import { isFullNodeMode, useDisplayPrefs } from "@/shared/model";
 import { useAppearanceStore } from "@/features/settings";
 import { ErrorReportingSettings } from "@/features/error-reporting";
 import {
@@ -111,12 +111,20 @@ interface SettingsProps {
 function SettingsPage({
   initialCategory = "general",
 }: SettingsProps = {}): JSX.Element {
-  const [activeCategory, setActiveCategory] =
-    useState<SettingsCategory>(initialCategory);
+  const [activeCategory, setActiveCategory] = useState<SettingsCategory>(
+    initialCategory === "network" && !isFullNodeMode()
+      ? "general"
+      : initialCategory,
+  );
   const [settings, setSettings] = useState<SettingsStore | null>(null);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
   const { t, i18n } = useTranslation(["common", "settings"]);
+  // Network holds geth's peers and bootnodes; light mode runs no geth.
+  const isFull = isFullNodeMode();
+  const categories = isFull
+    ? CATEGORIES
+    : CATEGORIES.filter((cat) => cat.id !== "network");
 
   useEffect(() => {
     // Load initial settings from the Electron main process via preload bridge
@@ -189,7 +197,7 @@ function SettingsPage({
       <div className="flex flex-1 overflow-hidden">
         {/* Left Sidebar Navigation */}
         <div className="w-56 flex-shrink-0 border-r border-slate-200 dark:border-gray-800 bg-slate-50/50 dark:bg-gray-950 p-4 space-y-1">
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
@@ -220,7 +228,7 @@ function SettingsPage({
             )}
             {activeCategory === "appearance" && <AppearanceSettings />}
             {activeCategory === "notifications" && <NotificationSettings />}
-            {activeCategory === "network" && (
+            {activeCategory === "network" && isFull && (
               <NetworkSettings
                 config={settings.network}
                 onUpdate={(k, v) => updateSetting("network", k, v)}

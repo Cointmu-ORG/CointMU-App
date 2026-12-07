@@ -474,6 +474,13 @@
     "dagConfirmTitle": "Übrig gebliebene Mining-Daten entfernen?",
     "dagConfirmBody": "{{size}} an DAG-Dateien aus dem Mining von 1.x werden gelöscht. Wallets, Konten und Chain-Daten bleiben unverändert.",
     "dagConfirm": "Entfernen",
-    "dagFailed": "Die übrig gebliebenen Mining-Daten konnten nicht entfernt werden."
+    "dagFailed": "Die übrig gebliebenen Mining-Daten konnten nicht entfernt werden.",
+    "legacyChainTitle": "Chain-Daten von 1.x löschen",
+    "legacyChainDesc": "Die Blockchain, die CointMU 1.x heruntergeladen hat ({{size}}). 2.0 liest die Chain von den CointMU-Servern und nutzt sie nicht.",
+    "legacyChainButton": "Löschen…",
+    "legacyChainConfirmTitle": "Chain-Daten von 1.x löschen?",
+    "legacyChainConfirmBody": "{{size}} Chain-Daten von 1.x werden gelöscht. Wallets, Konten und der Keystore bleiben unverändert.",
+    "legacyChainConfirm": "Löschen",
+    "legacyChainFailed": "Die Chain-Daten von 1.x konnten nicht gelöscht werden."
   }
 }
