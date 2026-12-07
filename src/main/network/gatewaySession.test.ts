@@ -75,6 +75,9 @@ function makeSelfSignedCert(dir: string, name: string): TestCert {
       "1",
       "-subj",
       `/CN=${LOCAL_HOST}`,
+      // Node checks an IP host against the subjectAltName, not the CN.
+      "-addext",
+      `subjectAltName=IP:${LOCAL_HOST}`,
       "-keyout",
       keyPath,
       "-out",
@@ -118,15 +121,24 @@ const endpointFor = (
  * Does what the Electron session does: a real TLS handshake, then the verify
  * proc decides on the certificate the server really presented. The request
  * goes out only when the proc accepts.
+ *
+ * Node's own validation stays on: it trusts the test certificates through
+ * `ca`, so the handshake completes and the pin check is what tells the
+ * gateway from the impostor. Chromium would not trust a self-signed
+ * certificate, so the proc is told so (CHROMIUM_AUTHORITY_INVALID).
+ * @param url - The local server.
+ * @param endpoints - The profile's gateways for the verify proc.
+ * @param trustedPems - The test certificates Node may accept.
  */
 function fetchThroughVerifier(
   url: string,
   endpoints: readonly GatewayEndpoint[],
+  trustedPems: readonly string[],
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const req = request(
       url,
-      { method: "POST", rejectUnauthorized: false, agent: false },
+      { method: "POST", ca: [...trustedPems], agent: false },
       (res) => {
         let body = "";
         res.on("data", (chunk) => (body += chunk));
@@ -142,9 +154,7 @@ function fetchThroughVerifier(
           {
             hostname: new URL(url).hostname,
             certificate: { data: pem },
-            errorCode: tlsSocket.authorized
-              ? CHROMIUM_OK
-              : CHROMIUM_AUTHORITY_INVALID,
+            errorCode: CHROMIUM_AUTHORITY_INVALID,
           },
           endpoints,
         );
@@ -172,6 +182,8 @@ describe("gateway certificate pinning against a local TLS server", () => {
     impostor = await startTlsServer(impostorCert);
   });
 
+  const trusted = (): string[] => [gatewayCert.pem, impostorCert.pem];
+
   afterAll(() => {
     gateway.close();
     impostor.close();
@@ -181,9 +193,11 @@ describe("gateway certificate pinning against a local TLS server", () => {
   it("talks to an internal gateway whose self-signed key is pinned", async () => {
     const url = `https://${LOCAL_HOST}:${portOf(gateway)}`;
 
-    const body = await fetchThroughVerifier(url, [
-      endpointFor(portOf(gateway), [gatewayCert.pin]),
-    ]);
+    const body = await fetchThroughVerifier(
+      url,
+      [endpointFor(portOf(gateway), [gatewayCert.pin])],
+      trusted(),
+    );
 
     expect(JSON.parse(body)).toMatchObject({ result: "0x4ab9" });
   });
@@ -192,9 +206,11 @@ describe("gateway certificate pinning against a local TLS server", () => {
     const url = `https://${LOCAL_HOST}:${portOf(impostor)}`;
 
     await expect(
-      fetchThroughVerifier(url, [
-        endpointFor(portOf(impostor), [gatewayCert.pin]),
-      ]),
+      fetchThroughVerifier(
+        url,
+        [endpointFor(portOf(impostor), [gatewayCert.pin])],
+        trusted(),
+      ),
     ).rejects.toThrow("certificate rejected");
   });
 
@@ -204,9 +220,9 @@ describe("gateway certificate pinning against a local TLS server", () => {
       endpointFor(portOf(gateway), [gatewayCert.pin], EndpointKind.PUBLIC),
     ];
 
-    await expect(fetchThroughVerifier(url, endpoints)).rejects.toThrow(
-      "certificate rejected",
-    );
+    await expect(
+      fetchThroughVerifier(url, endpoints, trusted()),
+    ).rejects.toThrow("certificate rejected");
   });
 });
 
