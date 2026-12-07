@@ -492,3 +492,23 @@ export interface Announcement {
   /** Always false for a warning. */
   readonly isDismissible: boolean;
 }
+
+/** The gateway banner states of design 1.4, plus connected and the first probe. */
+export const GatewayState = {
+  CONNECTING: "connecting",
+  CONNECTED: "connected",
+  UNREACHABLE: "unreachable",
+  LOST: "lost",
+  WRONG_CHAIN: "wrong-chain",
+} as const;
+
+export type GatewayState = (typeof GatewayState)[keyof typeof GatewayState];
+
+/** Which CointMU gateway a devnet session talks to, and how that is going. */
+export interface GatewayStatus {
+  readonly state: GatewayState;
+  /** The selected gateway's id from the build's list; never its address. */
+  readonly endpointId: string | null;
+  /** Last time an execution probe or call succeeded; null if never. */
+  readonly lastOkAtMs: number | null;
+}
