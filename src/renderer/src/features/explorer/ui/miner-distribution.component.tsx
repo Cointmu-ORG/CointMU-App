@@ -9,6 +9,7 @@ import {
   MINER_SUBTITLE_KEYS,
 } from "../config/explorer.constants";
 import { useMinerDistribution } from "../lib/miner-distribution.hook";
+import { useIsIndexPaused } from "../lib/index-paused.hook";
 import { MinerIndexNotice } from "./miner-index-notice.component";
 import { MinerRangeTabs } from "./miner-range-tabs.component";
 import { MinerRow } from "./miner-row.component";
@@ -57,6 +58,28 @@ function EmptyState({ detail }: { detail: string }): JSX.Element {
   );
 }
 
+/** The block index waits for a coming update (light mode, until phase 6). */
+function PausedState(): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="status"
+      className="flex-1 flex flex-col items-center justify-center py-8 text-center"
+    >
+      <Activity
+        className="text-slate-300 dark:text-gray-600 mb-2"
+        width={28}
+        height={28}
+        strokeWidth={1.5}
+        aria-hidden="true"
+      />
+      <p className="text-sm font-medium text-slate-500 dark:text-gray-400">
+        {t("explorer:indexPaused")}
+      </p>
+    </div>
+  );
+}
+
 function ShareBar({
   data,
 }: {
@@ -97,9 +120,12 @@ export function MinerDistribution({
   const { t } = useTranslation();
   const [range, setRange] = useState<MinerRange>(MinerRange.WEEK);
   const { distribution, isLoading } = useMinerDistribution(range);
+  const isPaused = useIsIndexPaused();
 
   let body: JSX.Element;
-  if (isLoading) {
+  if (isPaused) {
+    body = <PausedState />;
+  } else if (isLoading) {
     body = <LoadingRows />;
   } else if (distribution === null) {
     body = <EmptyState detail={t("explorer:minerDistribution.unavailable")} />;
@@ -134,7 +160,7 @@ export function MinerDistribution({
       <p className="text-[10px] text-slate-400 dark:text-gray-400 mt-0.5 mb-4">
         {t(MINER_SUBTITLE_KEYS[range])}
       </p>
-      {distribution !== null && !isLoading && (
+      {distribution !== null && !isLoading && !isPaused && (
         <MinerIndexNotice distribution={distribution} />
       )}
       {body}

@@ -275,6 +275,8 @@ export const ExplorerIndexPhase = {
   SYNCED: "synced",
   /** The last node call failed; the index serves what it has. */
   NODE_UNREACHABLE: "node-unreachable",
+  /** Not started this run: light mode on mainnet until phase 6 reads gateways. */
+  PAUSED: "paused",
 } as const;
 
 export type ExplorerIndexPhase =

@@ -146,6 +146,7 @@
     "nodeOffline": "Node ist offline",
     "nodeOfflineHint": "Starte den Node oder aktiviere RPC in den Einstellungen, um die Netzwerkaktivität zu sehen."
   },
+  "indexPaused": "Der lokale Explorer wird in einem kommenden Update aktiv.",
   "minerDistribution": {
     "title": "Gebührenempfänger",
     "subtitle": {

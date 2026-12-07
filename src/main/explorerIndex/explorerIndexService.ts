@@ -1,10 +1,11 @@
 import { app } from "electron";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
-import type {
-  ExplorerIndexStatus,
-  MinerDistributionResult,
-  MinerRange,
+import {
+  ExplorerIndexPhase,
+  type ExplorerIndexStatus,
+  type MinerDistributionResult,
+  type MinerRange,
 } from "../../bridge/types";
 import { getNetworkId } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
@@ -34,6 +35,15 @@ type Query =
   | { readonly type: "status" };
 
 let worker: Worker | null = null;
+/** False until startExplorerIndex runs: the index is paused, not failing. */
+let hasStarted = false;
+const PAUSED_STATUS: ExplorerIndexStatus = {
+  phase: ExplorerIndexPhase.PAUSED,
+  lowestBlock: null,
+  highestBlock: null,
+  nodeHead: null,
+  percent: 0,
+};
 let pendingRebuildReason: string | null = null;
 let nextRequestId = 1;
 const pending = new Map<number, (value: Reply) => void>();
@@ -59,6 +69,7 @@ function onWorkerExit(exited: Worker, code: number): void {
  */
 export function startExplorerIndex(): void {
   if (worker !== null) return;
+  hasStarted = true;
   const workerData: IndexWorkerData = {
     dir: join(app.getPath("userData"), INDEX_DIR_NAME, getNetworkId()),
     rpcUrl: nodeHttpUrl(getRpcPort()),
@@ -111,6 +122,7 @@ export function queryMinerDistribution(
 
 /** @returns The index status, or null when the index cannot answer. */
 export function queryIndexStatus(): Promise<ExplorerIndexStatus | null> {
+  if (!hasStarted) return Promise.resolve(PAUSED_STATUS);
   return query({ type: "status" }) as Promise<ExplorerIndexStatus | null>;
 }
 

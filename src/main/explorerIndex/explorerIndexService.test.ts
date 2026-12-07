@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MinerRange } from "../../bridge/types";
+import { ExplorerIndexPhase, MinerRange } from "../../bridge/types";
 
 /** A worker_threads.Worker stand-in that records what main sends it. */
 class FakeWorker extends EventEmitter {
@@ -82,5 +82,19 @@ describe("explorerIndexService", () => {
 
   it("answers null without a worker", async () => {
     expect(await service.queryIndexStatus()).toBeNull();
+  });
+
+  it("reports PAUSED when this run never started the index (until phase 6)", async () => {
+    vi.resetModules();
+    const fresh = await import("./explorerIndexService");
+
+    expect(await fresh.queryIndexStatus()).toEqual({
+      phase: ExplorerIndexPhase.PAUSED,
+      lowestBlock: null,
+      highestBlock: null,
+      nodeHead: null,
+      percent: 0,
+    });
+    expect(await fresh.queryMinerDistribution(MinerRange.WEEK)).toBeNull();
   });
 });

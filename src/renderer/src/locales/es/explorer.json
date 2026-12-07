@@ -148,6 +148,7 @@
     "nodeOffline": "El nodo está desconectado",
     "nodeOfflineHint": "Inicia el nodo o activa RPC en Ajustes para ver la actividad de la red."
   },
+  "indexPaused": "El explorador local estará activo en una próxima actualización.",
   "minerDistribution": {
     "title": "Destinatarios de comisiones",
     "subtitle": {
