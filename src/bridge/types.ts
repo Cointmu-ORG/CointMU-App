@@ -54,6 +54,10 @@ export interface JsonRpcErrorObject {
 export type JsonRpcEnvelope =
   { readonly result: unknown } | { readonly error: JsonRpcErrorObject };
 
+/** Light: gateways only, no local node. Full: local geth and Nimbus (design 2). */
+export const NodeMode = { LIGHT: "light", FULL: "full" } as const;
+export type NodeMode = (typeof NodeMode)[keyof typeof NodeMode];
+
 /** Version metadata the preload exposes as `window.systemInfo`. */
 export interface AppInfo {
   readonly version: string;
@@ -65,6 +69,8 @@ export interface AppInfo {
   readonly devnetChainId: number | null;
   /** The active profile's chain id; the only one the wallet signs with (#188). */
   readonly chainId: number;
+  /** Light hides the geth-only controls (design 1.5). */
+  readonly nodeMode: NodeMode;
 }
 
 /**
@@ -215,6 +221,8 @@ export const IpcErrorCode = {
   NODE_STARTING: "NODE_STARTING",
   /** A server reported, or a transaction carries, another chain (#188). */
   CHAIN_MISMATCH: "CHAIN_MISMATCH",
+  /** A geth-only action in light mode, where no local node runs. */
+  LIGHT_MODE: "LIGHT_MODE",
 } as const;
 
 export type IpcErrorCode = (typeof IpcErrorCode)[keyof typeof IpcErrorCode];

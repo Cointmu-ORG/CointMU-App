@@ -1,6 +1,6 @@
-/** Light: gateways only, no local node. Full: local geth and Nimbus (design 2). */
-export const NodeMode = { LIGHT: "light", FULL: "full" } as const;
-export type NodeMode = (typeof NodeMode)[keyof typeof NodeMode];
+import { NodeMode } from "../../bridge/types";
+
+export { NodeMode };
 
 /** @returns How this run reaches the chain. */
 export function getNodeMode(): NodeMode {

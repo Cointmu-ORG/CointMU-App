@@ -9,6 +9,7 @@ import { getSyncStallStep, peerWatchdog } from "../geth/recovery/nodeRecovery";
 import { getGethStopWait } from "../geth/process/gethStopWait";
 import { isStartupInProgress } from "../geth/process/nodeStartup";
 import type { AppStore } from "../store/appStore";
+import { assertFullNodeMode } from "../network/nodeModeGuard";
 
 /**
  * Registers the RPC port and node status queries. Safe before startup resolves
@@ -36,10 +37,18 @@ export function registerNodeStatusHandlers(): void {
  */
 export function registerNodeControlHandlers(store: AppStore): void {
   const restart = (): void => {
+    assertFullNodeMode();
     restartNodeByUser(store);
   };
 
-  ipcMain.on("network:restartNode", restart);
+  // A fire-and-forget message: nothing to answer, so light mode just logs.
+  ipcMain.on("network:restartNode", () => {
+    try {
+      restart();
+    } catch (err) {
+      console.warn("[node] Restart refused:", (err as Error).message);
+    }
+  });
   ipcMain.handle(NODE_CHANNELS.RETRY, restart);
   ipcMain.handle(
     NODE_CHANNELS.GET_RECOVERY_STATE,

@@ -27,6 +27,7 @@ import {
 } from "../geth/bootnode/bootnodeStatus";
 import { restartNodeByUser } from "../geth/process/nodeRestart";
 import type { AppStore } from "../store/appStore";
+import { assertFullNodeMode } from "../network/nodeModeGuard";
 
 function describe(store: AppStore): BootnodeState {
   return buildBootnodeState(
@@ -76,6 +77,7 @@ export function registerBootnodeHandlers(store: AppStore): void {
   ipcMain.handle(
     BOOTNODE_CHANNELS.SET,
     async (_, input: unknown): Promise<BootnodeSaveResult> => {
+      assertFullNodeMode();
       const check = checkBootnodeSettings(
         input,
         DEFAULT_BOOTNODE_CONFIG.enodes,

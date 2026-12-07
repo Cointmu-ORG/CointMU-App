@@ -272,6 +272,8 @@ declare global {
       devnetChainId: number | null;
       /** The active profile's chain id; the wallet signs with it only. */
       chainId: number;
+      /** "light" hides the geth-only controls (design 1.5). */
+      nodeMode: "light" | "full";
     };
   }
 }

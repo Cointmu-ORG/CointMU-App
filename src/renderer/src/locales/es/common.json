@@ -72,7 +72,8 @@
     "ASSET_LOGO_LIMIT_REACHED": "Puedes guardar logotipos personalizados para un máximo de 250 activos. Restablece uno antes de añadir otro.",
     "decryptFailed": "No se pudo descifrar la billetera.",
     "NODE_STARTING": "El nodo todavía se está iniciando. Espera, por favor.",
-    "CHAIN_MISMATCH": "El servidor indicó otra red (cadena {{reported}}). No se firmó ni se envió nada."
+    "CHAIN_MISMATCH": "El servidor indicó otra red (cadena {{reported}}). No se firmó ni se envió nada.",
+    "LIGHT_MODE": "No disponible en el modo ligero."
   },
   "shell": {
     "trayOpen": "Abrir CointMU",

@@ -6,6 +6,7 @@ import {
   useIsNodeStarting,
 } from "@/features/chain-maintenance";
 import { formatBytes } from "@/shared/lib";
+import { isFullNodeMode } from "@/shared/model";
 import {
   SettingButton,
   SettingRow,
@@ -29,6 +30,8 @@ export function DataMaintenanceSettings(): JSX.Element {
     void refresh();
   }, [refresh]);
   const backupBytes = resync.info?.backupSizeBytes ?? 0;
+  // Resync and its backup are geth's; main refuses them in light mode.
+  const isFull = isFullNodeMode();
 
   return (
     <SettingsGroup title={t("settings:maintenance.title")}>
@@ -37,19 +40,21 @@ export function DataMaintenanceSettings(): JSX.Element {
           {t("common:errors.NODE_STARTING")}
         </p>
       )}
-      <SettingRow
-        title={t("settings:maintenance.resyncTitle")}
-        description={t("settings:maintenance.resyncDesc")}
-      >
-        <SettingButton
-          tone="danger"
-          isDisabled={isNodeStarting}
-          onClick={resync.open}
+      {isFull && (
+        <SettingRow
+          title={t("settings:maintenance.resyncTitle")}
+          description={t("settings:maintenance.resyncDesc")}
         >
-          {t("settings:maintenance.resyncButton")}
-        </SettingButton>
-      </SettingRow>
-      {backupBytes > 0 && (
+          <SettingButton
+            tone="danger"
+            isDisabled={isNodeStarting}
+            onClick={resync.open}
+          >
+            {t("settings:maintenance.resyncButton")}
+          </SettingButton>
+        </SettingRow>
+      )}
+      {isFull && backupBytes > 0 && (
         <SettingRow
           title={t("settings:maintenance.backupTitle")}
           description={

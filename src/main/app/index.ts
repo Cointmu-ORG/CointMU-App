@@ -57,6 +57,7 @@ import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
 import { createQuitConfirmation } from "./quitConfirmation";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
@@ -154,7 +155,10 @@ app.whenReady().then(async () => {
     // Devnet mode shows no tray, as before 2.0.
     isDevnetSession() ? Promise.resolve(false) : setupTray(store, win),
   );
-  setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  // A12: no "quit while busy" question in light mode; nothing local syncs.
+  if (getNodeMode() === NodeMode.FULL) {
+    setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  }
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
 

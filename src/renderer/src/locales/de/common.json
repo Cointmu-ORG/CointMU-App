@@ -71,7 +71,8 @@
     "ASSET_LOGO_LIMIT_REACHED": "Eigene Logos lassen sich für höchstens 250 Assets speichern. Setze eines zurück, bevor du ein weiteres hinzufügst.",
     "decryptFailed": "Die Wallet konnte nicht entschlüsselt werden.",
     "NODE_STARTING": "Der Node startet noch. Bitte warten.",
-    "CHAIN_MISMATCH": "Der Server meldete ein anderes Netzwerk (Chain {{reported}}). Es wurde nichts signiert oder gesendet."
+    "CHAIN_MISMATCH": "Der Server meldete ein anderes Netzwerk (Chain {{reported}}). Es wurde nichts signiert oder gesendet.",
+    "LIGHT_MODE": "Im Light-Modus nicht verfügbar."
   },
   "shell": {
     "trayOpen": "CointMU öffnen",

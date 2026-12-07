@@ -70,7 +70,8 @@
     "ASSET_LOGO_LIMIT_REACHED": "Logo kustom bisa disimpan untuk maksimal 250 aset. Reset salah satu sebelum menambah yang baru.",
     "decryptFailed": "Dompet tidak dapat didekripsi.",
     "NODE_STARTING": "Node masih memulai. Mohon tunggu.",
-    "CHAIN_MISMATCH": "Server melaporkan jaringan lain (chain {{reported}}). Tidak ada yang ditandatangani atau dikirim."
+    "CHAIN_MISMATCH": "Server melaporkan jaringan lain (chain {{reported}}). Tidak ada yang ditandatangani atau dikirim.",
+    "LIGHT_MODE": "Tidak tersedia dalam mode ringan."
   },
   "shell": {
     "trayOpen": "Buka CointMU",

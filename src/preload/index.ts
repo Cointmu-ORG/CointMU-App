@@ -81,6 +81,8 @@ const systemInfo = {
   devnetChainId: appInfo.devnetChainId,
   // The active profile's chain id: the only one the wallet signs with (#188).
   chainId: appInfo.chainId,
+  // "light" hides the geth-only controls (design 1.5).
+  nodeMode: appInfo.nodeMode,
 };
 
 const beacon: BeaconApi = {

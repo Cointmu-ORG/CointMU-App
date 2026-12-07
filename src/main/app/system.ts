@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { SYSTEM_CHANNELS } from "../../bridge/ipc-channels";
 import type { AppInfo } from "../../bridge/types";
 import { getActiveProfile } from "../network/activeNetwork";
+import { getNodeMode } from "../network/nodeMode";
 import { NetworkId, type NetworkProfile } from "../network/networkProfiles";
 
 /**
@@ -64,7 +65,7 @@ function readJson(path: string): Record<string, unknown> {
  */
 export function readAppInfo(
   appRoot: string,
-): Omit<AppInfo, "startedAtMs" | "devnetChainId" | "chainId"> {
+): Omit<AppInfo, "startedAtMs" | "devnetChainId" | "chainId" | "nodeMode"> {
   const pkg = readJson(join(appRoot, "package.json"));
   let build = FALLBACK_BUILD_ID;
   try {
@@ -93,6 +94,7 @@ export function registerSystemHandlers(): void {
     startedAtMs: Date.now() - process.uptime() * MS_PER_SECOND,
     devnetChainId: devnetChainIdOf(getActiveProfile()),
     chainId: getActiveProfile().chainId,
+    nodeMode: getNodeMode(),
   };
   // Synchronous on purpose: the preload builds window.systemInfo before the
   // page runs, and the renderer reads it synchronously while rendering.
