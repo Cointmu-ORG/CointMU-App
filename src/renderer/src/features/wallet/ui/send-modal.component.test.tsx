@@ -11,6 +11,10 @@ import { SendModal } from "./send-modal.component";
 const writeBlock = vi.hoisted(() => ({ reason: null as string | null }));
 // What the node or gateway answers to eth_chainId (0x778 = 1912).
 const chain = vi.hoisted(() => ({ reported: "0x778" }));
+const crossCheck = vi.hoisted(() => vi.fn());
+vi.mock("../api/cross-check.service", () => ({
+  crossCheckAccount: crossCheck,
+}));
 const wallet = vi.hoisted(() => ({
   resolveWallet: vi.fn(),
   executeNativeTransfer: vi.fn(),
@@ -153,6 +157,7 @@ beforeEach(() => {
   window.systemInfo = { chainId: 1912 } as typeof window.systemInfo;
   assets.nativeBalance = 100n * 10n ** 18n;
   wallet.getSetting.mockResolvedValue(undefined);
+  crossCheck.mockResolvedValue({ outcome: "agree" });
   useWalletUiStore.getState().resetSendForm();
   useWalletUiStore.setState({ sendGasPrice: GAS_PRICE_HEX });
   useAddressNameStore.setState({ isLoaded: true, names: {} });
@@ -252,6 +257,52 @@ describe("SendModal two-step flow", () => {
     await act(async () => dialog()!.requestSubmit());
 
     expect(wallet.executeNativeTransfer.mock.calls[0]?.at(-1)).toBe(1912);
+  });
+
+  it("sends nothing when two servers disagree about the account", async () => {
+    wallet.getSetting.mockResolvedValue(false);
+    wallet.resolveWallet.mockResolvedValue({});
+    crossCheck.mockResolvedValue({
+      outcome: "mismatch",
+      mismatch: {
+        kind: "nonce",
+        selectedId: "gw-1",
+        otherId: "gw-2",
+        selectedValue: "3",
+        otherValue: "4",
+        atMs: 1,
+      },
+    });
+    await renderFilledForm();
+    click(buttonByText("wallet:modals.send.continueBtn"));
+
+    await act(async () => dialog()!.requestSubmit());
+
+    expect(crossCheck).toHaveBeenCalledWith(ACCOUNT.address);
+    expect(container.textContent).toContain(
+      "wallet:modals.send.crossCheckMismatch",
+    );
+    expect(wallet.executeNativeTransfer).not.toHaveBeenCalled();
+  });
+
+  it("warns once when no second server could check, then sends", async () => {
+    wallet.getSetting.mockResolvedValue(false);
+    wallet.resolveWallet.mockResolvedValue({});
+    wallet.executeNativeTransfer.mockResolvedValue("0xhash");
+    crossCheck.mockResolvedValue({ outcome: "unchecked" });
+    await renderFilledForm();
+    click(buttonByText("wallet:modals.send.continueBtn"));
+
+    await act(async () => dialog()!.requestSubmit());
+
+    expect(container.textContent).toContain(
+      "wallet:modals.send.crossCheckUnchecked",
+    );
+    expect(wallet.executeNativeTransfer).not.toHaveBeenCalled();
+
+    await act(async () => dialog()!.requestSubmit());
+
+    expect(wallet.executeNativeTransfer).toHaveBeenCalledTimes(1);
   });
 
   it("refuses to sign when the server reports another chain (#188)", async () => {

@@ -49,10 +49,18 @@
       "unreachable": "No se puede conectar con los servidores de CointMU. Por ahora solo son accesibles desde la red del campus o mediante ZeroTier. Conéctate a ZeroTier y vuelve a intentarlo.",
       "lost": "Se perdió la conexión con los servidores de CointMU. Los saldos de abajo son del {{time}}.",
       "lostNoTime": "Se perdió la conexión con los servidores de CointMU. Puede que los saldos de abajo no estén actualizados.",
-      "wrong-chain": "Los servidores de CointMU devolvieron datos de otra red. No se envió nada."
+      "wrong-chain": "Los servidores de CointMU devolvieron datos de otra red. No se envió nada.",
+      "mismatch": "Dos servidores de CointMU no coinciden en el {{what}}: {{selected}} indicó {{selectedValue}} y {{other}} indicó {{otherValue}}. La aplicación cambió a otro servidor."
     },
     "retry": "Reintentar",
     "retrying": "Reintentando...",
+    "dismiss": "Descartar",
+    "mismatchKind": {
+      "finalized-block": "bloque finalizado",
+      "finality-checkpoint": "punto de control finalizado",
+      "nonce": "nonce de la cuenta",
+      "balance": "saldo de la cuenta"
+    },
     "writeBlocked": {
       "connecting": "Conectando...",
       "unreachable": "Servidores inaccesibles",

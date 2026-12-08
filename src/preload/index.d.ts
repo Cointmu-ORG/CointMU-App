@@ -1,4 +1,5 @@
 import type {
+  AccountCrossCheck,
   GatewayStatus,
   Announcement,
   AssetLogos,
@@ -206,6 +207,10 @@ interface CointmuAPI {
     getStatus: () => Promise<GatewayStatus | null>;
     /** Probes every gateway now (the banner's Retry). */
     retry: () => Promise<GatewayStatus | null>;
+    /** Nonce and balance on two gateways before a send; null on the local node. */
+    crossCheckAccount: (address: string) => Promise<AccountCrossCheck | null>;
+    /** Clears the mismatch banner. */
+    dismissMismatch: () => Promise<void>;
     onStatus: (callback: (status: GatewayStatus) => void) => () => void;
   };
   node: {

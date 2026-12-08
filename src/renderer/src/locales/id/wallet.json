@@ -71,6 +71,8 @@
     "send": {
       "title": "Kirim",
       "subtitle": "Transfer aset ke alamat lain.",
+      "crossCheckMismatch": "Dua server memberikan data akun Anda yang berbeda, jadi tidak ada yang dikirim. Aplikasi telah beralih ke server lain. Tekan Kirim lagi agar Anda dapat memeriksanya sekali lagi.",
+      "crossCheckUnchecked": "Tidak dapat memeriksa ulang dengan server kedua. Tekan Kirim lagi jika Anda tetap ingin mengirim.",
       "assetLabel": "Aset",
       "selectToken": "Pilih token",
       "availableBalance": "Saldo tersedia",

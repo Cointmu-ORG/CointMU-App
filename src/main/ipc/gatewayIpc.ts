@@ -1,13 +1,23 @@
 import { BrowserWindow, ipcMain } from "electron";
+import { isAddress } from "ethers";
 import { GATEWAY_CHANNELS } from "../../bridge/ipc-channels";
-import type { GatewayStatus } from "../../bridge/types";
+import type { AccountCrossCheck, GatewayStatus } from "../../bridge/types";
+import {
+  crossCheckAccount,
+  type AccountSelector,
+} from "../network/accountCrossCheck";
 import type { EndpointSelector } from "../network/endpointSelector";
 
-export type StatusSelector = Pick<EndpointSelector, "status" | "retry">;
+export type StatusSelector = Pick<
+  EndpointSelector,
+  "status" | "retry" | "dismissMismatch"
+> &
+  AccountSelector;
 
 /**
- * Registers the gateway status read and the banner's Retry. Both answer
- * null in a session that runs on the local node.
+ * Registers the gateway status read, the banner's Retry and Dismiss, and
+ * the account check before a send. Each answers null in a session that
+ * runs on the local node.
  * @param getSelector - The session's selector, or null.
  */
 export function registerGatewayHandlers(
@@ -26,6 +36,19 @@ export function registerGatewayHandlers(
       return selector.status();
     },
   );
+  ipcMain.handle(
+    GATEWAY_CHANNELS.CROSS_CHECK_ACCOUNT,
+    async (_event, address: unknown): Promise<AccountCrossCheck | null> => {
+      if (typeof address !== "string" || !isAddress(address)) {
+        throw new Error("invalid address");
+      }
+      const selector = getSelector();
+      return selector === null ? null : crossCheckAccount(selector, address);
+    },
+  );
+  ipcMain.handle(GATEWAY_CHANNELS.DISMISS_MISMATCH, (): void => {
+    getSelector()?.dismissMismatch();
+  });
 }
 
 /**

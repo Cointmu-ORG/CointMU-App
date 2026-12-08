@@ -71,6 +71,8 @@
     "send": {
       "title": "发送",
       "subtitle": "将资产转账到其他地址。",
+      "crossCheckMismatch": "两个服务器的账户数据不一致，因此没有发送任何内容。应用已切换到另一台服务器。再次点击“发送”以重新检查。",
+      "crossCheckUnchecked": "无法通过第二台服务器再次核对。再次点击“发送”仍可发送。",
       "assetLabel": "资产",
       "selectToken": "选择代币",
       "availableBalance": "可用余额",

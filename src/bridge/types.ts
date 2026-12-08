@@ -532,4 +532,44 @@ export interface GatewayStatus {
   readonly endpointId: string | null;
   /** Last time an execution probe or call succeeded; null if never. */
   readonly lastOkAtMs: number | null;
+  /** The last cross-check mismatch until the user dismisses it (design 1.3). */
+  readonly mismatch: CrossCheckMismatch | null;
 }
+
+/** What two gateways were compared on (design 1.3). */
+export const CrossCheckKind = {
+  FINALIZED_BLOCK: "finalized-block",
+  FINALITY_CHECKPOINT: "finality-checkpoint",
+  NONCE: "nonce",
+  BALANCE: "balance",
+} as const;
+
+export type CrossCheckKind =
+  (typeof CrossCheckKind)[keyof typeof CrossCheckKind];
+
+/** Two gateways disagreed; endpoints by id only, never by address. */
+export interface CrossCheckMismatch {
+  readonly kind: CrossCheckKind;
+  readonly selectedId: string;
+  readonly otherId: string;
+  /** Hash, `epoch:root`, decimal nonce, or balance in wei (decimal). */
+  readonly selectedValue: string;
+  readonly otherValue: string;
+  readonly atMs: number;
+}
+
+export const AccountCheckOutcome = {
+  AGREE: "agree",
+  /** No second healthy gateway answered: the user may still send. */
+  UNCHECKED: "unchecked",
+  MISMATCH: "mismatch",
+} as const;
+
+/** The nonce and balance check on two gateways before a send. */
+export type AccountCrossCheck =
+  | { readonly outcome: typeof AccountCheckOutcome.AGREE }
+  | { readonly outcome: typeof AccountCheckOutcome.UNCHECKED }
+  | {
+      readonly outcome: typeof AccountCheckOutcome.MISMATCH;
+      readonly mismatch: CrossCheckMismatch;
+    };

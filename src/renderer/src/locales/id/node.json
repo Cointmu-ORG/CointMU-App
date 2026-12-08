@@ -49,10 +49,18 @@
       "unreachable": "Server CointMU tidak dapat dihubungi. Untuk saat ini server hanya dapat diakses dari jaringan kampus atau melalui ZeroTier. Hubungkan perangkat Anda ke ZeroTier, lalu coba lagi.",
       "lost": "Koneksi ke server CointMU terputus. Saldo di bawah ini adalah data pada {{time}}.",
       "lostNoTime": "Koneksi ke server CointMU terputus. Saldo di bawah ini mungkin sudah tidak terbaru.",
-      "wrong-chain": "Server CointMU mengirim data dari jaringan lain. Tidak ada yang dikirim dari akun Anda."
+      "wrong-chain": "Server CointMU mengirim data dari jaringan lain. Tidak ada yang dikirim dari akun Anda.",
+      "mismatch": "Dua server CointMU memberikan {{what}} yang berbeda: {{selected}} menyebut {{selectedValue}}, {{other}} menyebut {{otherValue}}. Aplikasi telah beralih ke server lain untuk Anda."
     },
     "retry": "Coba lagi",
     "retrying": "Mencoba lagi...",
+    "dismiss": "Tutup",
+    "mismatchKind": {
+      "finalized-block": "blok final",
+      "finality-checkpoint": "checkpoint final",
+      "nonce": "nonce akun",
+      "balance": "saldo akun"
+    },
     "writeBlocked": {
       "connecting": "Menghubungkan...",
       "unreachable": "Server tidak terjangkau",

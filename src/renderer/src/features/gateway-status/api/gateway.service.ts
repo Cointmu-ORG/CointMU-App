@@ -7,3 +7,8 @@ import type { GatewayStatus } from "@bridge/types";
 export function retryGateways(): Promise<GatewayStatus | null> {
   return window.api.gateway.retry();
 }
+
+/** Clears the cross-check mismatch in main (the banner's Dismiss). */
+export function dismissMismatch(): Promise<void> {
+  return window.api.gateway.dismissMismatch();
+}

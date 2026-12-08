@@ -71,6 +71,8 @@
     "send": {
       "title": "Enviar",
       "subtitle": "Transfiere activos a otra dirección.",
+      "crossCheckMismatch": "Dos servidores no coinciden sobre su cuenta, así que no se envió nada. La aplicación cambió a otro servidor. Pulse Enviar de nuevo para volver a comprobar.",
+      "crossCheckUnchecked": "No se pudo verificar con un segundo servidor. Pulse Enviar de nuevo para enviar de todos modos.",
       "assetLabel": "Activo",
       "selectToken": "Seleccionar token",
       "availableBalance": "Saldo disponible",
