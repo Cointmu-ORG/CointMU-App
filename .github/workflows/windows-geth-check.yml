@@ -9,6 +9,8 @@ on:
   pull_request:
     paths:
       - "src/main/geth/**"
+      - "src/main/nodeBinaries/**"
+      - "resources/node-binaries/**"
       - "src/main/app/updater.ts"
       - "native/geth-supervisor/**"
       - "resources/bin/win/**"
@@ -100,6 +102,11 @@ jobs:
           npx vitest run src/main/geth/process/windowsShutdown.e2e.test.ts
           src/main/geth/process/gethSupervisor.test.ts src/main/geth/process/orphanedGeth.test.ts
           src/main/geth/process/ports.test.ts
+
+      # The node binary install on Windows: its tar.exe (bsdtar) extracts the
+      # .zip geth and the .tar.gz Nimbus archives (#197).
+      - name: Node binary install check
+        run: npx vitest run src/main/nodeBinaries
 
       - name: Upload geth logs
         if: always()

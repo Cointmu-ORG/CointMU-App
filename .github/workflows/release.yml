@@ -4,9 +4,9 @@ on:
   push:
     tags:
       - "v*"
-  # Dry run: builds every installer and runs the macOS app check, but
-  # creates, uploads and publishes nothing. The macOS dmg is kept as a
-  # workflow artifact for testing on a real Mac.
+  # Dry run: builds every installer and the macOS geth on two runners, but
+  # creates, uploads and publishes nothing. The macOS dmg and the geth
+  # archives are kept as workflow artifacts.
   workflow_dispatch:
 
 permissions:
@@ -144,11 +144,98 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # macOS geth (N2, #197): go-ethereum has no darwin-arm64 build of 1.17.11,
+  # so it is built from the pinned tag on two runners, which must produce the
+  # same bytes. The app downloads it on first use (pins.json).
+  mac-geth:
+    runs-on: macos-26
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        builder: [1, 2]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: scripts/mac-geth/.go-version
+          cache: false
+
+      - name: Build geth
+        run: bash scripts/mac-geth/build.sh dist-geth
+        env:
+          # The pinned sha256 holds for this Xcode only. Change it together
+          # with the macos-26 image and the geth darwin-arm64 pin in
+          # resources/node-binaries/pins.json.
+          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+      - name: Keep the archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mac-geth-${{ matrix.builder }}
+          path: dist-geth/*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  # Both runners' archives must match each other and pins.json. On a dry run
+  # a missing pin only warns, and the step summary shows the values to pin.
+  mac-geth-check:
+    needs: mac-geth
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download both archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mac-geth-*
+          path: mac-geth
+
+      - name: Compare with each other and with pins.json
+        run: bash scripts/mac-geth/check-pins.sh mac-geth/mac-geth-1/*.tar.gz mac-geth/mac-geth-2/*.tar.gz
+        env:
+          REQUIRE_PIN: ${{ github.event_name == 'push' && '1' || '0' }}
+
+  # The app release ships a pins.json that points at this asset, so it is
+  # published first, on the fixed prerelease geth-darwin-1.17.11 (O4), which
+  # never becomes Latest.
+  mac-geth-publish:
+    needs: mac-geth-check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-geth-1
+          path: mac-geth
+
+      - name: Publish on the geth-darwin release
+        run: bash scripts/mac-geth/publish.sh mac-geth/*.tar.gz
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the Latest release is an app release
+        run: bash scripts/check-latest-release.sh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # electron-builder never edits the draft's body, so filling it after
   # every OS build has finished cannot be overwritten. Publishing only now
   # keeps the auto-updater from seeing a release with missing installers.
   release-notes:
-    needs: build
+    needs: [build, mac-geth-publish]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -195,5 +282,10 @@ jobs:
 
       - name: Publish release with notes
         run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md --draft=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the Latest release is an app release
+        run: bash scripts/check-latest-release.sh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

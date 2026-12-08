@@ -3,6 +3,7 @@
   "include": [
     "src/main/**/*",
     "src/bridge/**/*",
+    "resources/node-binaries/*.json",
     "scripts/**/*.ts",
     "electron.vite.config.ts",
     "vitest.config.ts"
