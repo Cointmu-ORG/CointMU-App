@@ -45,7 +45,9 @@ head=$(git -C "$src" rev-parse HEAD)
 # On a detached HEAD ci.go leaves the commit date out of `geth version`.
 git -C "$src" checkout --quiet -b "build-$GETH_TAG"
 
-(cd "$src" && CGO_ENABLED=1 go run build/ci.go install ./cmd/geth)
+# Under GitHub Actions ci.go takes the commit from GITHUB_SHA, which is this
+# app's commit, not geth's; without CI it reads the clone's own git data.
+(cd "$src" && env -u CI -u GITHUB_ACTIONS CGO_ENABLED=1 go run build/ci.go install ./cmd/geth)
 built="$src/build/bin/geth"
 bash "$script_dir/check-app.sh" "$built"
 
