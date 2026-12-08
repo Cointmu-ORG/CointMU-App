@@ -9,7 +9,7 @@ import {
   ValidatorView,
   useTrackedValidators,
 } from "@/features/staking-validator";
-import { useAppStore } from "@/shared/model";
+import { isDelegationAvailable, useAppStore } from "@/shared/model";
 import { DotPill, Notice, type DotPillTone } from "@/shared/ui";
 import { StakingEntry } from "./staking-entry.component";
 import {
@@ -44,10 +44,10 @@ const PILL_TONES: Record<PageState, DotPillTone> = {
 };
 
 /**
- * Staking (App routes here only when readIsStakingAvailable()). Network and
+ * Staking (App routes here only when isStakingAvailable()). Network and
  * validator data are real, read from the beacon gateways; pool data comes
  * from the mock pool service, so delegation shows only where
- * systemInfo.isDelegationAvailable (doc 5, step 3).
+ * isDelegationAvailable() (doc 5, step 3).
  * @param props - The wallet account.
  * @returns The staking page.
  */
@@ -61,12 +61,10 @@ export function StakingPage({
   const { state, reload } = useStakingSnapshot(indices);
   const isNodeConnected = useAppStore((s) => s.isConnected);
   const [tab, setTab] = useState<Tab>("overview");
-  const isDelegationAvailable =
-    window.systemInfo?.isDelegationAvailable ?? false;
-  const tabs = isDelegationAvailable
+  const tabs = isDelegationAvailable()
     ? TABS
     : TABS.filter((id) => id !== "delegate");
-  const openPools = isDelegationAvailable ? () => setTab("delegate") : null;
+  const openPools = isDelegationAvailable() ? () => setTab("delegate") : null;
   const account = toAddress(activeWalletAddress);
   const pageState = pageStateOf(state, isNodeConnected);
   const tabLabels: Record<Tab, string> = {

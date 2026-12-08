@@ -13,7 +13,8 @@ vi.mock("@/features/settings", () => ({
     select: (s: { sidebarIconColors: boolean }) => unknown,
   ) => select({ sidebarIconColors: false }),
 }));
-vi.mock("@/shared/model", () => ({
+vi.mock("@/shared/model", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/model")>()),
   useAppStore: (
     select: (s: { balance: string; peerCount: number }) => unknown,
   ) => select({ balance: "0.00", peerCount: 3 }),

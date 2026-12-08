@@ -11,7 +11,11 @@ import {
 } from "@/features/settings";
 import { getSetting } from "@/shared/api";
 import { useUpdater } from "@/shared/lib";
-import { syncGatewayStatus, useAppStore } from "@/shared/model";
+import {
+  isStakingAvailable,
+  syncGatewayStatus,
+  useAppStore,
+} from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
 import { lockSession } from "@/entities/wallet";
 
@@ -21,7 +25,6 @@ import {
   UpdateAvailableBanner,
   UpdateReadyBanner,
   STAKING_VIEW,
-  readIsStakingAvailable,
   routableView,
 } from "@/widgets/layout";
 import { PairingApprovalModal } from "@/features/dapp";
@@ -160,7 +163,7 @@ function App(): JSX.Element {
   useAutoLock(handleLogout, activeWalletAddress !== null);
 
   // Without a beacon gateway and chain params, Staking falls back to the dashboard.
-  const shownView = routableView(activeView, readIsStakingAvailable());
+  const shownView = routableView(activeView, isStakingAvailable());
 
   if (isLoadingWallet) {
     return (
