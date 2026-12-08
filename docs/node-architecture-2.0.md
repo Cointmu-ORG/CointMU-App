@@ -290,14 +290,34 @@ and on demand:
 1. Reads the latest non-pre-release version of geth (GitHub releases of `ethereum/go-ethereum`)
    and Nimbus (`status-im/nimbus-eth2`), and compares with `pins.json`.
 2. If newer: downloads the archives, runs the PGP/tag/SHA512 checks above, computes the sha256
-   pins, and opens a PR that changes `pins.json` (title `chore(node): bump <client> to <version>`,
-   one PR per client, updated rather than duplicated). The PR body links the release notes and
-   copies their urgency line. For geth on macOS it opens an issue instead, because that build
-   needs the release job.
-3. If a check fails, it opens an issue instead, never a PR.
-4. Permissions: `contents: write`, `pull-requests: write`, `issues: write` on that job only. PRs
-   opened with `GITHUB_TOKEN` do not start other workflows [S37], so CI does not run on the bump
-   PR until a maintainer pushes to it or re-runs it; the PR body says so.
+   pins, and opens an issue titled `chore(node): bump <client> to <version>` (one per client,
+   updated rather than duplicated). The issue gives the new `pins.json` entry, for geth the new
+   `scripts/mac-geth/geth.env` values, the checks that passed, the release notes link and their
+   urgency line. A maintainer opens the bump PR from it, so CI runs on that PR as usual.
+3. If a check fails, it opens an issue that names the failure, never bump values.
+4. Permissions: `contents: read` and `issues: write` on that job only. It pushes nothing and opens
+   no PR: PRs opened with `GITHUB_TOKEN` start no other workflows [S37], so a bot PR would have no
+   checks.
+
+Decisions for the check (#198, 2026-12-08):
+
+- **Pinned keys.** The keys live in `scripts/node-pins/keys/`: the geth Linux builder
+  `FDE5A1A044FA13D2F7ADA019A61A13569BA28146` signs only linux-x64, the geth Windows builder
+  `C4B32BB1F6034241A9E650A19417309ED2A67EAC` only win32-x64, and the Nimbus tags are signed by
+  `1E72A466C7FB1B467522FEB63D7A11A0156519DC` (from github.com/tersec.gpg; it is not on the public
+  keyservers). A release signed by any other key fails closed: an issue asks the maintainers to vet
+  the new key and add it to that folder.
+- **Issue, not PR (D1).** The workflow uses `GITHUB_TOKEN` and opens issues only, so no
+  repository setting and no stored token are needed. A GitHub App token or a fine-grained PAT
+  would let it open PRs that run CI; that is up to the maintainers.
+- **Where the workflow lives.** Schedules run only from the default branch, so
+  `node-pins.yml` lives on `main` only. It checks out `PINS_BRANCH` (`MainPoS` until 2.0 reaches
+  `main`, then `main`) and runs the scripts and reads `pins.json` from there. MainPoS gets the
+  file only through the main → MainPoS sync, so the sync never conflicts on it.
+- **macOS geth (D2).** The geth entry in the issue has linux-x64 and win32-x64 and no
+  darwin-arm64. The issue asks the maintainers to run the release dry run on the bump PR branch
+  and to pin darwin-arm64 into the same PR. `pins.test.ts` and `check-pins.sh` keep that PR and
+  any release red until then.
 
 Nothing merges by itself; a bump is a normal reviewed PR and then a normal app release.
 

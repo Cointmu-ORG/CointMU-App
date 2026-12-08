@@ -1,0 +1,63 @@
+## Notes
+
+The Nimbus consensus client `v26.11` release is `high-urgency` for Hoodi due to scheduling its Glamsterdam fork activation, `medium-urgency` for other networks, and otherwise fills in remaining Glamsterdam beacon REST API endpoint implementations.
+
+### Improvements
+
+- Schedule Hoodi Glamsterdam activation:
+  https://github.com/status-im/nimbus-eth2/pull/9487
+
+- Implement submitBuilderPreferences beacon REST API endpoint:
+  https://github.com/status-im/nimbus-eth2/pull/9292
+
+- Implement getNodeVersionV2 beacon REST API endpoint:
+  https://github.com/status-im/nimbus-eth2/pull/9383
+
+- Implement getDebugForkChoiceV2 beacon REST API endpoint:
+  https://github.com/status-im/nimbus-eth2/pull/9331
+
+- Improve trusted node sync timeout handling:
+  https://github.com/status-im/nimbus-eth2/pull/9434
+
+- Cache light client block data on import:
+  https://github.com/status-im/nimbus-eth2/pull/9479
+
+### Fixes
+
+- Fix file descriptor leak in era file handling:
+  https://github.com/status-im/nimbus-eth2/pull/9431
+
+- Avoid incorrectly penalizing peers for empty responses regarding unknown roots:
+  https://github.com/status-im/nimbus-eth2/pull/9427
+
+- Use wall clock for PTC vote current slot check:
+  https://github.com/status-im/nimbus-eth2/pull/9455
+
+## Urgency guidelines
+
+`low-urgency`: update at your own convenience, sometime within our normal monthly update cycle
+
+`medium-urgency`: may contain an important stability fix, it is better to update sooner rather than later
+
+`high-urgency`: update as soon as you can, this is a critical update required for Nimbus to function correctly
+
+## SHA512 checksums
+
+```text
+# Linux AMD64
+7aa3b116341fddde4f3a395ae1c5754b374da0f9ffbf4093b416bf96371d5788b73848661946c3ba54f459816ac899158b1380ea312d4032e92e5fa61b281eeb  nimbus_beacon_node
+05dbad1940899196305104cf75b6159640211427d7010d9c14c3b12480d621dc094f5c168d1f66b26a30fd6f3e66f3520aba90bf356f1794d5ff05b57a2c17eb  nimbus_validator_client
+# Linux ARM64
+7e9c916e97015e4f7505c4046dcadccc84fd1a20fce5a30a5c2fc40deb625f37c2a98d145770ba83ac0bb73cc93749f133e152955992881f8396af6a92b2ef36  nimbus_beacon_node
+f3e91318da396b0648c11624b6d541fdedae9f57f7ddcb796f05651b15706821858b32acc1367fa922239542bfb89d851a00cc27ea822c9502d022e82e8eb9a8  nimbus_validator_client
+# Linux ARM
+a954608a060a2796f2adfaa8cd42efd08212206f01b26614fda6140a1a7e5fb392d1da9d1ce44ac4e995cd1f9877001a9e672b700a9001ebaff24df655fe73fd  nimbus_beacon_node
+2cb77163fd76961fccb42d25803b9f89e63020fb8fdca002a9fa8b02b5d7771d1eaa8d4a430c85afd982e1ee5e955386c792a20639c4efa5435f4e7fcd6dd848  nimbus_validator_client
+# Windows AMD64
+95bf11bdad15c0747c0a1919ffc0419b1f1855f6e242225a7a0fdb87ba95bc0a0e78bb1a8fd8cb56c25c6c860999debf01111dfe3a2e50fb6182bc09431583d4  nimbus_beacon_node.exe
+9814f25c091ea6f58952df5727cc0c760c4d5a7515e63336ce76c931d6fc687b94a6c698ede8392ac4db973c9469f3a7b6692a3b9f12c27c090c2b79a06856ae  nimbus_validator_client.exe
+# macOS ARM64
+12facb852e4a0447d97606a2bcbd63d9191bdf3b81e1caf055a3371cd9eed07936a510b7439219496a918515475633063bd1380dcbe27354c66b9d6712468c69  nimbus_beacon_node
+3e9b32fe935ace247d67605cf9f8079b558b639079b9b84bfd4c8a7c83cf306962526e9d7ec4d9df57888b2960ac5b4bfbbce3fd2fd24c80f9dcfa3d89c1ac18  nimbus_validator_client
+```
+
