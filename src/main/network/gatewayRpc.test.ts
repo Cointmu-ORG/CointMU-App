@@ -85,7 +85,7 @@ describe("callGatewayRpc", () => {
     expect(calls(states[1], "eth_getBalance")).toBe(1);
     expect(calls(states[2], "eth_getBalance")).toBe(0);
     expect(await callGatewayRpc(selector, "eth_getBalance", [])).toEqual({
-      result: null,
+      result: "0x0",
     });
   });
 
