@@ -149,6 +149,30 @@ describe("downloadArchive", () => {
     expect(await readFile(archivePath)).toEqual(FIXTURE);
   });
 
+  it("keeps a body that ended early and resumes it on the next attempt", async () => {
+    const seen: (string | undefined)[] = [];
+    const fetchImpl: FetchLike = async (_url, { headers }) => {
+      seen.push(headers.Range);
+      return seen.length === 1
+        ? new Response(FIXTURE.subarray(0, HALF), { status: 200 })
+        : new Response(FIXTURE.subarray(HALF), { status: 206 });
+    };
+    await downloadArchive(pinFor(FIXTURE), { partialDir: dir, fetchImpl });
+    expect(seen).toEqual([undefined, `bytes=${HALF}-`]);
+    expect(await readFile(archivePath)).toEqual(FIXTURE);
+  });
+
+  it("reports a body that keeps ending early as DOWNLOAD_FAILED, not tampering", async () => {
+    const fetchImpl: FetchLike = async (_url, { headers }) =>
+      headers.Range
+        ? new Response(new Uint8Array(0), { status: 206 })
+        : new Response(FIXTURE.subarray(0, HALF), { status: 200 });
+    await expect(
+      downloadArchive(pinFor(FIXTURE), { partialDir: dir, fetchImpl }),
+    ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
+    expect((await stat(archivePath)).size).toBe(HALF);
+  });
+
   it("gives up after maxAttempts and keeps the partial", async () => {
     await writeFile(archivePath, FIXTURE.subarray(0, HALF));
     let calls = 0;

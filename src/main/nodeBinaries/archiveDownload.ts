@@ -130,7 +130,8 @@ async function writeBody(
 
 /**
  * Downloads the pinned archive into `partialDir` with resume (doc 2.2), then
- * checks its sha256. A mismatch or an oversized file deletes it.
+ * checks its sha256. A mismatch or an oversized file deletes it; a file that
+ * is still short is kept and resumed.
  * @returns The path of the verified archive.
  * @throws {NodeBinaryError} VERIFICATION_FAILED, or DOWNLOAD_FAILED after
  *   `maxAttempts` failed requests (the partial is kept for the next call).
@@ -152,6 +153,11 @@ export async function downloadArchive(
     try {
       if ((await sizeOf(file)) > pin.archiveBytes) throw verificationFailed();
       await fetchRest(pin, file, fetchImpl, stallTimeoutMs);
+      const have = await sizeOf(file);
+      // Short means unfinished, not tampered: keep it and resume.
+      if (have < pin.archiveBytes) {
+        throw new Error(`ended early at ${have} of ${pin.archiveBytes} bytes`);
+      }
       if ((await sha256OfFile(file)) !== pin.archiveSha256) {
         throw verificationFailed();
       }
