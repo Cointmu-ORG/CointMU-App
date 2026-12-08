@@ -83,6 +83,22 @@ describe("crossCheckAccount", () => {
     }
   });
 
+  it("is unchecked, not a mismatch, when the gateways hold different blocks at that height", async () => {
+    const { result, report } = await check(
+      {
+        ...account(3, ONE_ETHER),
+        blockHashes: { 1000: `0x${"a1".repeat(32)}` },
+      },
+      {
+        ...account(4, ONE_ETHER),
+        blockHashes: { 1000: `0x${"b2".repeat(32)}` },
+      },
+    );
+
+    expect(result).toEqual({ outcome: AccountCheckOutcome.UNCHECKED });
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it("is unchecked with only one healthy gateway", async () => {
     const { result } = await check(account(3, ONE_ETHER));
 

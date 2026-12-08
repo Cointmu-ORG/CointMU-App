@@ -69,7 +69,8 @@ export async function callGatewayRpc(
     const pair = checkedPair(await selector.executionPair());
     if (pair !== null) {
       const reply = await broadcastToPair(selector, pair, params, timeoutMs);
-      return reply ?? internalErrorEnvelope(NO_GATEWAY);
+      // Neither answered: both are reported, so the loop tries the next one.
+      if (reply !== null) return reply;
     }
   }
   let lastFailure = NO_GATEWAY;

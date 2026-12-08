@@ -134,6 +134,30 @@ describe("two-gateway broadcast", () => {
   });
 });
 
+describe("broadcast timing and failover", () => {
+  it("answers with the first hash without waiting for a hanging gateway", async () => {
+    const pool = await createGatewayPool([{}, {}]);
+    pool.states[1].isHanging = true;
+    const started = performance.now();
+
+    const reply = await callGatewayRpc(pool.selector, SEND, [raw]);
+
+    expect(reply).toEqual({ result: hash });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it("fails over to a third gateway when both of the pair are down", async () => {
+    const pool = await createGatewayPool([{}, {}, {}]);
+    pool.states[0].isDown = true;
+    pool.states[1].isDown = true;
+
+    const reply = await callGatewayRpc(pool.selector, SEND, [raw]);
+
+    expect(reply).toEqual({ result: hash });
+    expect(pool.states[2].rawTransactions).toEqual([raw]);
+  });
+});
+
 describe("callGatewayRpc broadcast", () => {
   it("broadcasts eth_sendRawTransaction to two gateways", async () => {
     const pool = await createGatewayPool([{}, {}]);

@@ -31,6 +31,8 @@ export interface FakeGatewayState {
   depositAddress: string;
   /** true: every request fails like an unreachable host. */
   isDown: boolean;
+  /** true: requests hang until their abort signal fires. */
+  isHanging: boolean;
   /** These JSON-RPC methods fail like an unreachable host; the rest answer. */
   readonly unreachableMethods: string[];
   /** Every JSON-RPC method this gateway was asked, in order. */
@@ -45,6 +47,14 @@ const json = (body: unknown): Response =>
   new Response(JSON.stringify(body), {
     headers: { "Content-Type": "application/json" },
   });
+
+function hangUntilAborted(signal: AbortSignal | null | undefined) {
+  return new Promise<Response>((_resolve, reject) => {
+    signal?.addEventListener("abort", () =>
+      reject(new TypeError("fetch failed: aborted")),
+    );
+  });
+}
 
 const hex = (value: number): string => `0x${value.toString(16)}`;
 const addressOf = (params: unknown[]): string =>
@@ -142,6 +152,7 @@ export function createFakeGateway(overrides: Partial<FakeGatewayState> = {}): {
     unreachableMethods: [],
     rpcCalls: [],
     rawTransactions: [],
+    isHanging: false,
     finalizedNumber: 990,
     blockHashes: {},
     finalizedCheckpoint: { epoch: "12", root: `0x${"aa".repeat(32)}` },
@@ -154,6 +165,7 @@ export function createFakeGateway(overrides: Partial<FakeGatewayState> = {}): {
   };
   const fakeFetch: typeof fetch = async (input, init) => {
     if (state.isDown) throw new TypeError("fetch failed: ECONNREFUSED");
+    if (state.isHanging) return hangUntilAborted(init?.signal);
     const url = new URL(String(input));
     if (init?.method === "POST") {
       const { id, method, params } = JSON.parse(String(init.body)) as {

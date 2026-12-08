@@ -68,11 +68,14 @@ export function createEndpointSelector(deps: SelectorDeps) {
   let connecting: Promise<RoutedEndpoint | null> | null = null;
   let round: Promise<void> | null = null;
   let mismatch: CrossCheckMismatch | null = null;
+  // Endpoints a cross-check failed; out of use until the user dismisses it.
+  const suspects = new Set<string>();
 
   const byId = (id: string) => health.find((h) => h.endpoint.id === id);
   const bestHead = () =>
     Math.max(...health.map((h) => (h.execution?.isOk ? h.execution.head : 0)));
   const isUsable = (h: Health) =>
+    !suspects.has(h.endpoint.id) &&
     h.execution?.isOk === true &&
     h.execution.head >= bestHead() - MAX_HEAD_LAG_BLOCKS;
   const latency = (h: Health) =>
@@ -190,7 +193,9 @@ export function createEndpointSelector(deps: SelectorDeps) {
 
   const beaconCandidates = () =>
     health
-      .filter((h) => h.isBeaconOk && h.isChainOk)
+      .filter(
+        (h) => h.isBeaconOk && h.isChainOk && !suspects.has(h.endpoint.id),
+      )
       .sort((a, b) => latency(a) - latency(b));
 
   async function beaconEndpoint(): Promise<RoutedEndpoint | null> {
@@ -244,11 +249,13 @@ export function createEndpointSelector(deps: SelectorDeps) {
       }
       const stamped = { ...found, atMs: deps.now() };
       mismatch = stamped;
+      suspects.add(found.selectedId);
       publish();
       return stamped;
     },
     dismissMismatch(): void {
       mismatch = null;
+      suspects.clear();
       publish();
     },
     reportExecutionFailure(id: string): void {

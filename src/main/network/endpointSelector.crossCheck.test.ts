@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CrossCheckKind } from "../../bridge/types";
 import {
+  BACKOFF_MAX_MS,
   createEndpointSelector,
   MAX_HEAD_LAG_BLOCKS,
 } from "./endpointSelector";
@@ -33,6 +34,7 @@ const BEACON_FAILED: BeaconProbe = {
 function harness(ids: string[]) {
   const execution = new Map<string, ExecutionProbe>();
   const beacon = new Map<string, BeaconProbe>();
+  let nowMs = 4_000;
   ids.forEach((id, index) => {
     execution.set(id, ok(1000, 10 * (index + 1)));
     beacon.set(id, { isOk: true });
@@ -43,9 +45,12 @@ function harness(ids: string[]) {
       Promise.resolve(execution.get(target.id) as ExecutionProbe),
     probeBeacon: (target) =>
       Promise.resolve(beacon.get(target.id) as BeaconProbe),
-    now: () => 4_000,
+    now: () => nowMs,
   });
-  return { selector, execution, beacon };
+  const advance = (ms: number) => {
+    nowMs += ms;
+  };
+  return { selector, execution, beacon, advance };
 }
 
 const ids = (
@@ -158,6 +163,30 @@ describe("endpoint selector mismatch", () => {
     });
 
     expect((await h.selector.beaconPair())?.primary.id).toBe("b");
+  });
+
+  it("keeps a mismatched endpoint out of pairs until the mismatch is dismissed", async () => {
+    const h = harness(["a", "b"]);
+    await h.selector.probeAll();
+    h.selector.reportMismatch(NONCE_MISMATCH);
+    h.advance(BACKOFF_MAX_MS);
+
+    await h.selector.probeAll();
+
+    expect(ids(await h.selector.executionPair())).toEqual({
+      primary: "b",
+      secondary: null,
+    });
+    expect((await h.selector.beaconPair())?.secondary).toBeNull();
+
+    h.selector.dismissMismatch();
+    h.advance(BACKOFF_MAX_MS);
+    await h.selector.probeAll();
+
+    expect(ids(await h.selector.executionPair())).toEqual({
+      primary: "b",
+      secondary: "a",
+    });
   });
 
   it("clears the mismatch on dismiss and tells the listeners", async () => {

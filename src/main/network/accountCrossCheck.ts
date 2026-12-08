@@ -24,6 +24,8 @@ export type AccountSelector = Pick<
 >;
 
 interface AccountState {
+  /** The block the values were read at; a fork shows as another hash. */
+  readonly blockHash: string;
   readonly nonce: bigint;
   readonly balance: bigint;
 }
@@ -63,11 +65,30 @@ async function readAccount(
   address: string,
   block: string,
 ): Promise<AccountState | null> {
-  const [nonce, balance] = await Promise.all([
+  const [blockHash, nonce, balance] = await Promise.all([
+    readBlockHash(endpoint, block),
     readQuantity(endpoint, "eth_getTransactionCount", [address, block]),
     readQuantity(endpoint, "eth_getBalance", [address, block]),
   ]);
-  return nonce === null || balance === null ? null : { nonce, balance };
+  if (blockHash === null || nonce === null || balance === null) return null;
+  return { blockHash, nonce, balance };
+}
+
+async function readBlockHash(
+  endpoint: RoutedEndpoint,
+  block: string,
+): Promise<string | null> {
+  const reply = await postJsonRpc(
+    endpoint,
+    "eth_getBlockByNumber",
+    [block, false],
+    PROBE_TIMEOUT_MS,
+  );
+  if (!("result" in reply)) return null;
+  const { result } = reply;
+  if (typeof result !== "object" || result === null) return null;
+  if (!("hash" in result) || typeof result.hash !== "string") return null;
+  return result.hash.toLowerCase();
 }
 
 function compare(
@@ -117,6 +138,8 @@ export async function crossCheckAccount(
     ),
   );
   if (mine === null || theirs === null) return UNCHECKED;
+  // Not finalized yet: different blocks at this height are a fork, not a lie.
+  if (mine.blockHash !== theirs.blockHash) return UNCHECKED;
   const found = compare(pair, mine, theirs);
   if (found === null) return { outcome: AccountCheckOutcome.AGREE };
   return {

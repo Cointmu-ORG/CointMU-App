@@ -37,6 +37,27 @@ async function sendTo(
   }
 }
 
+const isAccepted = (reply: Reply): reply is JsonRpcEnvelope =>
+  reply !== null && "result" in reply;
+
+/**
+ * The first accepted reply as soon as it arrives, so a slow second gateway
+ * never holds up a send; it finishes in the background. Every reply once
+ * all have settled, when none was accepted.
+ */
+function firstAcceptedOrAll(
+  sends: readonly Promise<Reply>[],
+): Promise<JsonRpcEnvelope | Reply[]> {
+  return new Promise((resolve, reject) => {
+    for (const send of sends) {
+      send.then((reply) => {
+        if (isAccepted(reply)) resolve(reply);
+      }, reject);
+    }
+    Promise.all(sends).then(resolve, reject);
+  });
+}
+
 const isBenign = (reply: Reply): boolean =>
   reply !== null &&
   "error" in reply &&
@@ -94,13 +115,11 @@ export async function broadcastToPair(
   timeoutMs: number,
 ): Promise<Reply> {
   const endpoints = [pair.primary, pair.secondary];
-  const replies = await Promise.all(
-    endpoints.map((endpoint) =>
-      sendTo(selector, endpoint, "eth_sendRawTransaction", params, timeoutMs),
-    ),
+  const sends = endpoints.map((endpoint) =>
+    sendTo(selector, endpoint, "eth_sendRawTransaction", params, timeoutMs),
   );
-  const accepted = replies.find((reply) => reply !== null && "result" in reply);
-  if (accepted !== undefined) return accepted;
+  const replies = await firstAcceptedOrAll(sends);
+  if (!Array.isArray(replies)) return replies;
   const benignAt = replies.findIndex(isBenign);
   if (benignAt !== -1) {
     const sent = await findSent(
