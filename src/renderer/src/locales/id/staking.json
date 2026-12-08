@@ -21,6 +21,7 @@
     "recommended": "Disarankan",
     "delegateBody": "Tambahkan CMU ke pool staking. Operator pool menjalankan validator; stake Anda bertambah sesuai imbalan pool, dikurangi komisinya.",
     "delegateAction": "Lihat pool",
+    "delegateUnavailable": "Delegasi dibuka saat pool staking diluncurkan.",
     "validatorTitle": "Jalankan validator sendiri",
     "validatorBody": "Pantau validator yang Anda jalankan sendiri: status, saldo, tugas terlewat, dan imbalan. Menjalankan validator dari aplikasi ini belum tersedia.",
     "validatorAction": "Pantau validator",

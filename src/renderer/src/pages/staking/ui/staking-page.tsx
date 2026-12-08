@@ -44,9 +44,10 @@ const PILL_TONES: Record<PageState, DotPillTone> = {
 };
 
 /**
- * Staking (devnet mode only; App routes here only when
- * readDevnetChainId() !== null). Network and validator data are real, read
- * from the beacon node; pool data comes from the mock pool service.
+ * Staking (App routes here only when readIsStakingAvailable()). Network and
+ * validator data are real, read from the beacon gateways; pool data comes
+ * from the mock pool service, so delegation shows only where
+ * systemInfo.isDelegationAvailable (doc 5, step 3).
  * @param props - The wallet account.
  * @returns The staking page.
  */
@@ -60,6 +61,12 @@ export function StakingPage({
   const { state, reload } = useStakingSnapshot(indices);
   const isNodeConnected = useAppStore((s) => s.isConnected);
   const [tab, setTab] = useState<Tab>("overview");
+  const isDelegationAvailable =
+    window.systemInfo?.isDelegationAvailable ?? false;
+  const tabs = isDelegationAvailable
+    ? TABS
+    : TABS.filter((id) => id !== "delegate");
+  const openPools = isDelegationAvailable ? () => setTab("delegate") : null;
   const account = toAddress(activeWalletAddress);
   const pageState = pageStateOf(state, isNodeConnected);
   const tabLabels: Record<Tab, string> = {
@@ -100,13 +107,13 @@ export function StakingPage({
         <ValidatorView
           snapshot={state.snapshot}
           onReload={reload}
-          onBrowsePools={() => setTab("delegate")}
+          onBrowsePools={openPools}
         />
       );
     }
     return (
       <StakingEntry
-        onDelegate={() => setTab("delegate")}
+        onDelegate={openPools}
         onValidator={() => setTab("validator")}
       />
     );
@@ -136,7 +143,7 @@ export function StakingPage({
             role="tablist"
             className="flex gap-1 border-b border-slate-200 dark:border-gray-800"
           >
-            {TABS.map((id) => (
+            {tabs.map((id) => (
               <button
                 key={id}
                 type="button"

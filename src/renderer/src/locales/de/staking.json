@@ -21,6 +21,7 @@
     "recommended": "Empfohlen",
     "delegateBody": "Legen Sie CMU in einen Staking-Pool. Der Betreiber führt die Validatoren aus; Ihr Stake wächst mit den Belohnungen des Pools, abzüglich seiner Provision.",
     "delegateAction": "Pools ansehen",
+    "delegateUnavailable": "Delegieren ist möglich, sobald die Staking-Pools starten.",
     "validatorTitle": "Eigenen Validator betreiben",
     "validatorBody": "Verfolgen Sie einen Validator, den Sie selbst betreiben: Status, Guthaben, verpasste Aufgaben und Belohnungen. Einen Validator aus dieser App zu betreiben ist noch nicht möglich.",
     "validatorAction": "Validator verfolgen",

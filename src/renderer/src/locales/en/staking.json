@@ -21,6 +21,7 @@
     "recommended": "Recommended",
     "delegateBody": "Add CMU to a staking pool. The pool's operator runs the validators; your stake grows with the pool's rewards, minus its commission.",
     "delegateAction": "Browse pools",
+    "delegateUnavailable": "Delegation opens when the staking pools launch.",
     "validatorTitle": "Run your own validator",
     "validatorBody": "Follow a validator you run yourself: status, balance, missed duties and rewards. Running a validator from this app is not available yet.",
     "validatorAction": "Follow a validator",

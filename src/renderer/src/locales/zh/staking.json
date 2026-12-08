@@ -21,6 +21,7 @@
     "recommended": "推荐",
     "delegateBody": "将 CMU 存入质押池。验证者由池运营方运行；您的质押会随池的奖励增长，并扣除其佣金。",
     "delegateAction": "浏览质押池",
+    "delegateUnavailable": "质押池上线后即可委托。",
     "validatorTitle": "运行自己的验证者",
     "validatorBody": "跟踪您自己运行的验证者：状态、余额、错过的职责和奖励。暂不支持从本应用运行验证者。",
     "validatorAction": "跟踪验证者",

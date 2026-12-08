@@ -13,7 +13,8 @@ import { formatGweiAsCmu } from "@/shared/lib";
 interface ValidatorWarningsProps {
   snapshot: ValidatorSnapshot;
   ejectionBalanceGwei: string;
-  onSwitchToDelegation: () => void;
+  /** null until pools exist: the low-balance notice offers no switch. */
+  onSwitchToDelegation: (() => void) | null;
 }
 
 /**
@@ -74,14 +75,16 @@ export function ValidatorWarnings({
             limit: formatGweiAsCmu(BigInt(ejectionBalanceGwei)),
           })}
         </p>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="mt-2"
-          onClick={onSwitchToDelegation}
-        >
-          {t("staking:validator.switch")}
-        </Button>
+        {onSwitchToDelegation !== null && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt-2"
+            onClick={onSwitchToDelegation}
+          >
+            {t("staking:validator.switch")}
+          </Button>
+        )}
       </Notice>,
     );
   }
