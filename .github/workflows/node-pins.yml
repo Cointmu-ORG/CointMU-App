@@ -1,0 +1,56 @@
+name: node-pins
+
+# Weekly check for new geth and Nimbus releases (doc 2.2, N19, #198). A newer
+# release that passes the PGP/tag/SHA512 checks gets one issue per client
+# with the new pins.json values; a failed check gets an issue. It opens no
+# PR and pushes nothing: CI does not run on PRs opened with GITHUB_TOKEN, so
+# a maintainer opens the bump PR from the issue.
+#
+# This file lives on main only, because schedules run only from the default
+# branch. The scripts and pins.json come from PINS_BRANCH (MainPoS until 2.0
+# reaches main; then set it to main). Do not add a copy of this file to
+# MainPoS: the main -> MainPoS sync brings this one over.
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  PINS_BRANCH: MainPoS
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [geth, nimbus]
+    concurrency:
+      group: node-pins-${{ matrix.client }}
+      cancel-in-progress: false
+    steps:
+      # The scripts need no npm packages, so no third-party package code
+      # runs with this job's write token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.PINS_BRANCH }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Check the latest release
+        env:
+          CLIENT: ${{ matrix.client }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/node-pins/check.js "$CLIENT" "$RUNNER_TEMP/node-pins"
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/node-pins/publish.sh "$RUNNER_TEMP/node-pins"
