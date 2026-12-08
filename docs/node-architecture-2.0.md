@@ -279,6 +279,22 @@ and on demand:
    opened with `GITHUB_TOKEN` do not start other workflows [S37], so CI does not run on the bump
    PR until a maintainer pushes to it or re-runs it; the PR body says so.
 
+Decisions for the check (#198, 2026-12-08):
+
+- **Pinned keys.** The keys live in `scripts/node-pins/keys/`: the geth Linux builder
+  `FDE5A1A044FA13D2F7ADA019A61A13569BA28146` signs only linux-x64, the geth Windows builder
+  `C4B32BB1F6034241A9E650A19417309ED2A67EAC` only win32-x64, and the Nimbus tags are signed by
+  `1E72A466C7FB1B467522FEB63D7A11A0156519DC` (from github.com/tersec.gpg; it is not on the public
+  keyservers). A release signed by any other key fails closed: an issue asks the maintainers to vet
+  the new key and add it to that folder.
+- **Opening the PR (D1).** The workflow keeps `GITHUB_TOKEN`, so the repository setting "Allow
+  GitHub Actions to create and approve pull requests" must be on. If GitHub refuses the PR, the
+  bump branch `node-pins/<client>` is still pushed and an issue links it.
+- **macOS geth (D2).** A geth bump PR bumps linux-x64 and win32-x64, updates
+  `scripts/mac-geth/geth.env` and removes the darwin-arm64 pin. A linked issue asks the
+  maintainers to run the release dry run on the bump branch and to pin darwin-arm64 into the same
+  PR. `pins.test.ts` and `check-pins.sh` keep that PR and any release red until then.
+
 Nothing merges by itself; a bump is a normal reviewed PR and then a normal app release.
 
 ### 2.3 Process lifecycle
