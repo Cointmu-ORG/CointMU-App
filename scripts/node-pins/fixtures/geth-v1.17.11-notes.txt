@@ -1,0 +1,106 @@
+<!-- Small Power Core (v1.17.11) -->
+
+This is a maintenance release with a number of performance improvements and have Amsterdam scheduled on Hoodi.
+Hoodi node operators should upgrade before December 15, 2026 at 19:12:24 UTC (timestamp `1797361944`, epoch 143616).
+
+## Fork Implementation
+
+- Add EIP-8297 partitioned binary trees for chains configured to use them from genesis, including support in `evm t8n`. (#35955, #35960)
+- Remove the experimental unified binary trie and EIP-4762. (#36091, #36138)
+- Allow custom chains to schedule the EIP-170 contract code size limit by block or timestamp. (#35675)
+- Apply the EIP-7702 sender-code exemption starting at Prague. (#36178)
+- Apply Amsterdam `SSTORE` state-gas refills after the execution-gas charge succeeds. (#36089)
+
+## Core & State
+
+- Stop canceled `eth_getLogs` searches promptly and reduce lock contention with the log indexer. (#35983)
+- Reject invalid log index snapshot ranges. (#35702)
+- Compute the state root in parallel with other block commitments. (#36040)
+- Speed up block-level access list validation. (#36152)
+- Speed up path-based state updates and lookups with Bloom-filtered buffers and indexes. (#35951, #35973)
+- Reduce shutdown time by buffering state journal writes. (#36042)
+- Discard stale state journals after rollback. (#36041)
+- Fix state snapshot generation when reopening a database iterator. (#35600)
+- Regenerate side-chain state along the block’s own ancestry. (#36053)
+- Apply DAO fork balance transfers consistently during replay and tracing, and honor cancellation during transaction replay. (#36036)
+- Populate `effectiveGasPrice` when creating receipts. (#36083)
+- Fix the block hash on logs returned by `eth_getBlockReceipts("pending")`. (#36039)
+- Correct block processing metrics and report separate timings for execution, validation, and commit. (#35918)
+
+## Transaction Pool
+
+- Preserve pending nonces across reorgs so queued transactions can be promoted. (#35654)
+- Prevent blob pool deadlocks when delivering transaction events. (#36112)
+- Complete reconstructible blob transactions to the full cell set for serving peers and `engine_getBlobsV4`. (#35531)
+
+## Sync & Networking
+
+- Restore blob-major encoding for `eth/72` cell responses. (#36047)
+- Drop stale blob transaction announcements when no announcing peer remains. (#36140)
+- Apply fork-aware gas bounds to every block in an incomplete receipt response. (#36020, #36105)
+- Fix a deadlock when unsubscribing from sync status notifications. (#36046)
+- Release the downloader’s peer-set lock before waiting for header responses in beacon dev sync. (#36226)
+- Let the beacon light client retry sync committee updates after rejecting a response. (#35879)
+- Add experimental browser transaction submission over QUIC/WebTransport via `--quic.port`. (#35950, #36092, #36261)
+
+## Engine API
+
+- Speed up `engine_newPayload` with balanced parallel transaction decoding, earlier sender recovery, and reuse of computed roots. (#36029, #36215)
+- Apply valid forkchoice state before checking payload attributes in `engine_forkchoiceUpdated`. (#36190)
+
+## RPC
+
+- Fix senders and receipts in `eth_simulateV1` when transactions share a hash. (#36183, #36186)
+- Omit `chainId` for unprotected legacy transactions in RPC responses. (#36191)
+- Decode EIP-7702 authorizations with noncanonical `yParity` values that fit in one byte. (#36024)
+- Return JSON-RPC invalid params for unsupported `beaconRoot` and `withdrawals` block overrides. (#36217)
+- Omit duplicate error data from transaction-indexing-in-progress errors. (#36064)
+- Cancel in-flight RPC calls when WebSocket or IPC connections close. (#35798)
+- Free subscription notification buffers after flushing them. (#36011)
+- Treat `"error": null` as success in JSON-RPC client responses. (#36151)
+- Suppress timeout replies to JSON-RPC notifications. (#36019)
+
+## Tracing & Cryptography
+
+- Report Amsterdam execution gas, state gas, and refunds in `callTracer` and the struct logger. (#35970, #35954)
+- Report exceptional halts on the failing opcode’s trace entry with zero gas cost. (#36166)
+- Make `keccak256PreimageTracer` interruptible. (#35858)
+- Speed up BLS12-381 multi-scalar multiplication for single point–scalar inputs. (#35446)
+- Cache Keccak-256 results for short inputs. (#36009)
+
+## Geth & Tooling
+
+- Add `--crypto.kzg.lazy` to defer KZG initialization until first use. (#36025)
+- Move `clearTxpool` to the `debug` namespace in the JavaScript console. (#36146)
+- Fix a console panic when printing objects without a constructor. (#36202)
+- Fix `geth snapshot generate-trie` for legacy Pebble databases and custom ancient and Era paths. (#36222)
+- Add `evm enginetest` and update `evm blocktest` for the Execution Spec Tests runner interface. (#36111)
+
+## Go Libraries
+
+- Preserve access lists in v2 bindings when an explicit gas price is set. (#35994)
+- Reject unsigned ABI inputs wider than 256 bits. (#35972)
+- Deliver keystore wallet events in order. (#36099)
+- Prevent concurrent keystore scans from reintroducing deleted keys. (#35846)
+- Reduce allocations in `rlp.DecodeBytes`. (#36104)
+- Fix nil-pointer decoding in `rlpgen`-generated code. (#36129)
+- Improve `rlpgen` compatibility with newer Go toolchains. (#36274)
+- Remove `core/types.Bloom9`. Callers can use `types.BytesToBloom(data).Bytes()`. (#36136)
+
+## Build
+
+- Add Zisk WASM support to `keeper` and use Zisk precompiles for Keccak and secp256k1. (#35849, #36094, #36120)
+- Reduce zkVM guest startup overhead. (#36078)
+- Update the `-dlgo` bootstrap toolchain to Go 1.27.4. (#36102)
+- Fix build commit metadata in Git worktrees and repositories with packed refs. (#35965)
+
+For a full rundown of the changes please consult the Geth [1.17.11](https://github.com/ethereum/go-ethereum/milestone/208?closed=1) release milestone.
+
+---
+
+As with all our previous releases, you can find the:
+
+- Pre-built binaries for all platforms on our [downloads page](https://geth.ethereum.org/downloads/)
+- Docker images published under [`ethereum/client-go`](https://hub.docker.com/r/ethereum/client-go) (use "stable" tag)
+- Ubuntu packages in our [Launchpad PPA repository](https://launchpad.net/~ethereum/+archive/ubuntu/ethereum)
+- macOS packages in our [Homebrew Tap repository](https://github.com/ethereum/homebrew-ethereum)
