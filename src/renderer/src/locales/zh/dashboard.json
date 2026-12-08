@@ -14,7 +14,12 @@
     "blockTime": "出块时间",
     "blockTimeHint_other": "按最近 {{count}} 个区块测算",
     "seconds": "{{value}} 秒",
-    "peers": "节点"
+    "peers": "节点",
+    "yourValidators": "你的验证者",
+    "trackedValidators_other": "已跟踪 {{count}} 个",
+    "activeValidators": "活跃验证者",
+    "atHead": "按链头统计",
+    "beaconUnavailable": "无法读取信标链"
   },
   "networkHealth": {
     "healthy": "网络运行正常",

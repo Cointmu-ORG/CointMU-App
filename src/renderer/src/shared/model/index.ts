@@ -18,6 +18,10 @@ export {
 } from "./gateway-status";
 export { isFullNodeMode } from "./node-mode";
 export {
+  isDelegationAvailable,
+  isStakingAvailable,
+} from "./staking-availability";
+export {
   useWriteBlockReason,
   useBalanceFreshness,
 } from "./gateway-status.hook";

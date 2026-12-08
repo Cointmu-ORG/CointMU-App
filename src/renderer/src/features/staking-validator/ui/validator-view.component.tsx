@@ -15,7 +15,8 @@ import { ValidatorWarnings } from "./validator-warnings.component";
 interface ValidatorViewProps {
   snapshot: StakingSnapshot;
   onReload: () => void;
-  onBrowsePools: () => void;
+  /** null until pools exist: no switch to delegation is offered. */
+  onBrowsePools: (() => void) | null;
 }
 
 type Dialog = "none" | "duplicate" | "switch";
@@ -95,7 +96,9 @@ export function ValidatorView({
           <ValidatorWarnings
             snapshot={current}
             ejectionBalanceGwei={network.spec.ejectionBalanceGwei}
-            onSwitchToDelegation={() => setDialog("switch")}
+            onSwitchToDelegation={
+              onBrowsePools === null ? null : () => setDialog("switch")
+            }
           />
           <ValidatorStats
             snapshot={current}
@@ -105,9 +108,11 @@ export function ValidatorView({
             <Button variant="secondary" onClick={() => setDialog("duplicate")}>
               {t("staking:validator.checkDuplicate")}
             </Button>
-            <Button variant="secondary" onClick={() => setDialog("switch")}>
-              {t("staking:validator.switch")}
-            </Button>
+            {onBrowsePools !== null && (
+              <Button variant="secondary" onClick={() => setDialog("switch")}>
+                {t("staking:validator.switch")}
+              </Button>
+            )}
           </div>
           <p className="text-xs text-slate-500 dark:text-gray-400">
             {t("staking:validator.outOfScope")}
@@ -125,7 +130,7 @@ export function ValidatorView({
           }}
         />
       )}
-      {dialog === "switch" && (
+      {dialog === "switch" && onBrowsePools !== null && (
         <SwitchToDelegationDialog
           onClose={() => setDialog("none")}
           onBrowsePools={() => {

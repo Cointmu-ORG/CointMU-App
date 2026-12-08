@@ -110,7 +110,10 @@ async function readData<T>(
     throw new BeaconError(`beacon ${path} unreachable: ${String(err)}`);
   }
   if (!response.ok) {
-    throw new BeaconError(`beacon ${path} answered HTTP ${response.status}`);
+    throw new BeaconError(
+      `beacon ${path} answered HTTP ${response.status}`,
+      response.status,
+    );
   }
   let json: unknown;
   try {
@@ -126,9 +129,9 @@ async function readData<T>(
 }
 
 /**
- * Read-only beacon API client for devnet mode. Callers pass path parameters
+ * Read-only beacon API client. Callers pass path parameters
  * already checked (beaconIpc.ts); every request has BEACON_TIMEOUT_MS.
- * @param baseUrl - The beacon origin from MAIN_VITE_DEVNET_BEACON.
+ * @param baseUrl - Prefixed to each path; "" when fetchFn routes it.
  * @param fetchFn - The fetch to use; tests pass a fake.
  * @returns One method per supported read.
  */
@@ -204,6 +207,14 @@ export function createBeaconClient(baseUrl: string, fetchFn: FetchFn = fetch) {
         path: `/eth/v1/validator/duties/proposer/${epoch}`,
         shape: [PROPOSER_DUTY],
       }),
+    // The whole list is read and checked here; only its length leaves main.
+    activeValidatorCount: async (): Promise<number> =>
+      (
+        await read<BeaconValidator[]>({
+          path: `${states("head", "validators")}?status=active`,
+          shape: [VALIDATOR],
+        })
+      ).length,
   };
 }
 

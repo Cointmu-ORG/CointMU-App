@@ -4,8 +4,4 @@ export { AppHeader } from "./ui/app-header.component";
 export { UpdateReadyBanner } from "./ui/update-ready-banner.component";
 export { UpdateAvailableBanner } from "./ui/update-available-banner.component";
 export { readDevnetChainId } from "./ui/devnet-marker.component";
-export {
-  STAKING_VIEW,
-  isStakingAvailable,
-  routableView,
-} from "./config/workspace-nav";
+export { STAKING_VIEW, routableView } from "./config/workspace-nav";

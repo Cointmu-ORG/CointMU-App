@@ -126,13 +126,11 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
-  // Beacon IPC outside devnet comes in phase 4.
-  if (isDevnetSession()) {
-    // The client passes paths; the routed fetch adds the gateway's origin.
-    registerBeaconHandlers(
-      createBeaconClient("", makeRoutedBeaconFetch(gateways.selector)),
-    );
-  }
+  // Every profile: the client passes paths, the routed fetch adds the origin
+  // of a gateway that passed the chain checks, or fails closed (#194).
+  registerBeaconHandlers(
+    createBeaconClient("", makeRoutedBeaconFetch(gateways.selector)),
+  );
 
   await resolveGethPorts();
 

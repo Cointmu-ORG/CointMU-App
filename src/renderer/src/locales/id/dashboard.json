@@ -14,7 +14,12 @@
     "blockTime": "Waktu blok",
     "blockTimeHint_other": "Diukur dari {{count}} blok terakhir",
     "seconds": "{{value}} dtk",
-    "peers": "Rekanan"
+    "peers": "Rekanan",
+    "yourValidators": "Validator Anda",
+    "trackedValidators_other": "{{count}} diikuti",
+    "activeValidators": "Validator aktif",
+    "atHead": "Di ujung rantai",
+    "beaconUnavailable": "Beacon chain tidak dapat dibaca"
   },
   "networkHealth": {
     "healthy": "Jaringan sehat",

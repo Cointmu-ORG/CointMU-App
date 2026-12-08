@@ -4,6 +4,17 @@ const POSITIVE_INTEGER = /^[1-9][0-9]*$/;
 /** The beacon node was unreachable, timed out, failed, or answered an unexpected shape. */
 export class BeaconError extends Error {
   override name = "BeaconError";
+  /** The status of a non-2xx answer, else null. */
+  readonly httpStatus: number | null;
+
+  /**
+   * @param message - What failed, with the path.
+   * @param httpStatus - The status of a non-2xx answer, else null.
+   */
+  constructor(message: string, httpStatus: number | null = null) {
+    super(message);
+    this.httpStatus = httpStatus;
+  }
 }
 
 /**

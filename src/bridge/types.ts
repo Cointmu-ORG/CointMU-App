@@ -71,6 +71,10 @@ export interface AppInfo {
   readonly chainId: number;
   /** Light hides the geth-only controls (design 1.5). */
   readonly nodeMode: NodeMode;
+  /** A beacon gateway and pinned chain params exist: show Staking (#194). */
+  readonly isStakingAvailable: boolean;
+  /** Staking is shown and pools exist: show the Delegate controls. */
+  readonly isDelegationAvailable: boolean;
 }
 
 /**

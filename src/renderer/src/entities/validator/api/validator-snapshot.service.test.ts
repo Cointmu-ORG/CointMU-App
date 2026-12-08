@@ -69,6 +69,7 @@ function fakeApi(): BeaconApi {
     attesterDuties: vi.fn(),
     syncDuties: vi.fn(),
     proposerDuties: vi.fn(),
+    activeValidatorCount: vi.fn(),
   };
 }
 

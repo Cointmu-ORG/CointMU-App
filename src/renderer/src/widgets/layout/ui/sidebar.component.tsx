@@ -2,7 +2,7 @@ import type { DerivedAccount } from "@/entities/account";
 import { useState, useRef, useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { type UpdaterStatus } from "@/shared/lib";
-import { useAppStore } from "@/shared/model";
+import { isStakingAvailable, useAppStore } from "@/shared/model";
 import { NotificationCenter } from "@/features/notifications";
 import { usePeerHintKey } from "@/features/node-status";
 import {
@@ -20,7 +20,7 @@ import { PrivateAmount } from "@/shared/ui";
 import { useAppearanceStore } from "@/features/settings";
 import { navIconClass } from "../config/nav-icon-colors";
 import { readDevnetChainId } from "./devnet-marker.component";
-import { STAKING_VIEW, isStakingAvailable } from "../config/workspace-nav";
+import { STAKING_VIEW } from "../config/workspace-nav";
 
 interface SidebarProps {
   accounts: DerivedAccount[];
@@ -150,7 +150,7 @@ export function Sidebar({
           {t("sidebar.dashboard")}
         </button>
 
-        {isStakingAvailable(devnetChainId) && (
+        {isStakingAvailable() && (
           <button
             onClick={() => setActiveView(STAKING_VIEW)}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left ${

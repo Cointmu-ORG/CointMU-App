@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { SYSTEM_CHANNELS } from "../../bridge/ipc-channels";
 import type { AppInfo } from "../../bridge/types";
 import { getActiveProfile } from "../network/activeNetwork";
+import { getDevnetConfig, type DevnetConfig } from "../network/devnetConfig";
 import { getNodeMode } from "../network/nodeMode";
 import { NetworkId, type NetworkProfile } from "../network/networkProfiles";
 
@@ -14,6 +15,30 @@ import { NetworkId, type NetworkProfile } from "../network/networkProfiles";
  */
 export function devnetChainIdOf(profile: NetworkProfile): number | null {
   return profile.id === NetworkId.DEVNET ? profile.chainId : null;
+}
+
+/**
+ * Staking needs a beacon gateway and the pinned chain params the beacon
+ * probe checks against; without params every beacon read fails closed, so
+ * the page stays hidden rather than full of errors (#194).
+ * @param profile - This run's network profile.
+ * @param devnetEndpoint - A devnet dev run's env endpoint, or null.
+ * @returns Whether to show Staking, and its Delegate controls.
+ */
+export function stakingAvailabilityOf(
+  profile: NetworkProfile,
+  devnetEndpoint: DevnetConfig | null,
+): Pick<AppInfo, "isStakingAvailable" | "isDelegationAvailable"> {
+  const hasBeaconGateway =
+    profile.endpoints.length > 0 || devnetEndpoint !== null;
+  const isStakingAvailable = hasBeaconGateway && profile.chainParams !== null;
+  // Devnet keeps the mock pools; mainnet waits for the registry (doc 5, step 3).
+  const hasPools =
+    profile.stakingPoolRegistry !== null || profile.id === NetworkId.DEVNET;
+  return {
+    isStakingAvailable,
+    isDelegationAvailable: isStakingAvailable && hasPools,
+  };
 }
 
 const CPU_SAMPLE_DELAY_MS = 200;
@@ -65,7 +90,7 @@ function readJson(path: string): Record<string, unknown> {
  */
 export function readAppInfo(
   appRoot: string,
-): Omit<AppInfo, "startedAtMs" | "devnetChainId" | "chainId" | "nodeMode"> {
+): Pick<AppInfo, "version" | "codename" | "build"> {
   const pkg = readJson(join(appRoot, "package.json"));
   let build = FALLBACK_BUILD_ID;
   try {
@@ -95,6 +120,7 @@ export function registerSystemHandlers(): void {
     devnetChainId: devnetChainIdOf(getActiveProfile()),
     chainId: getActiveProfile().chainId,
     nodeMode: getNodeMode(),
+    ...stakingAvailabilityOf(getActiveProfile(), getDevnetConfig()),
   };
   // Synchronous on purpose: the preload builds window.systemInfo before the
   // page runs, and the renderer reads it synchronously while rendering.

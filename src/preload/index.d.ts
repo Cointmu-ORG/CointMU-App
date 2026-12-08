@@ -278,6 +278,10 @@ declare global {
       chainId: number;
       /** "light" hides the geth-only controls (design 1.5). */
       nodeMode: "light" | "full";
+      /** A beacon gateway and pinned chain params exist: show Staking. */
+      isStakingAvailable: boolean;
+      /** Staking is shown and pools exist: show the Delegate controls. */
+      isDelegationAvailable: boolean;
     };
   }
 }
