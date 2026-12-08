@@ -1,5 +1,5 @@
 /**
- * Beacon API read results that main hands to the renderer in devnet mode
+ * Beacon API read results that main hands to the renderer
  * (src/main/beacon/beaconClient.ts). Field names and decimal-string numbers
  * are the beacon API's own; main checks each response against these shapes.
  */
@@ -92,8 +92,8 @@ export interface BeaconChainHead {
 }
 
 /**
- * `window.api.beacon`: read-only beacon queries through main, devnet mode
- * only (elsewhere every call rejects). A state or block id is head, genesis,
+ * `window.api.beacon`: read-only beacon queries through main and the
+ * chain-checked gateways (with none, every call rejects). A state or block id is head, genesis,
  * finalized, justified, a slot or a 0x root; ids are decimal validator
  * indices or 0x pubkeys, indices are decimal only. A call rejects on bad
  * input, a timeout, an HTTP error or an unexpected response shape.

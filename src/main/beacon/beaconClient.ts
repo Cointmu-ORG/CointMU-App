@@ -126,9 +126,9 @@ async function readData<T>(
 }
 
 /**
- * Read-only beacon API client for devnet mode. Callers pass path parameters
+ * Read-only beacon API client. Callers pass path parameters
  * already checked (beaconIpc.ts); every request has BEACON_TIMEOUT_MS.
- * @param baseUrl - The beacon origin from MAIN_VITE_DEVNET_BEACON.
+ * @param baseUrl - Prefixed to each path; "" when fetchFn routes it.
  * @param fetchFn - The fetch to use; tests pass a fake.
  * @returns One method per supported read.
  */

@@ -43,7 +43,7 @@ const lastOf = (state: StakingSnapshotState): StakingSnapshot | null => {
 
 /**
  * Polls the beacon node through main for the network state and the tracked
- * validators. Devnet mode only: window.api.beacon rejects elsewhere.
+ * validators. Mounted only when Staking is available (#194).
  * @param indices - Decimal validator indices to follow.
  * @returns The current read state and a reload that starts over.
  */
