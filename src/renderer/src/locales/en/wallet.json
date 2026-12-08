@@ -71,6 +71,8 @@
     "send": {
       "title": "Send",
       "subtitle": "Transfer assets to another address.",
+      "crossCheckMismatch": "Two servers disagreed about your account, so nothing was sent. The app switched to another server. Press Send again to check once more.",
+      "crossCheckUnchecked": "Could not double-check with a second server. Press Send again to send anyway.",
       "assetLabel": "Asset",
       "selectToken": "Select token",
       "availableBalance": "Available balance",

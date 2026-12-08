@@ -286,6 +286,7 @@ describe("endpoint selector", () => {
         state: GatewayState.CONNECTED,
         endpointId: "gw1",
         lastOkAtMs: 5_000,
+        mismatch: null,
       });
     });
 
@@ -312,6 +313,7 @@ describe("endpoint selector", () => {
         state: GatewayState.LOST,
         endpointId: null,
         lastOkAtMs: 7_000,
+        mismatch: null,
       });
     });
 

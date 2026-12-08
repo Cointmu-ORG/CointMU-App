@@ -49,10 +49,18 @@
       "unreachable": "CointMU サーバーに接続できません。現在、サーバーにはキャンパスネットワークまたは ZeroTier 経由でのみ接続できます。ZeroTier に接続してから再試行してください。",
       "lost": "CointMU サーバーとの接続が切れました。以下の残高は {{time}} 時点のものです。",
       "lostNoTime": "CointMU サーバーとの接続が切れました。以下の残高は最新でない可能性があります。",
-      "wrong-chain": "CointMU サーバーが別のネットワークのデータを返しました。何も送信されていません。"
+      "wrong-chain": "CointMU サーバーが別のネットワークのデータを返しました。何も送信されていません。",
+      "mismatch": "2 つの CointMU サーバーで{{what}}が一致しませんでした。{{selected}} は {{selectedValue}}、{{other}} は {{otherValue}} を返しました。アプリは別のサーバーに切り替えました。"
     },
     "retry": "再試行",
     "retrying": "再試行中...",
+    "dismiss": "閉じる",
+    "mismatchKind": {
+      "finalized-block": "確定済みブロック",
+      "finality-checkpoint": "確定済みチェックポイント",
+      "nonce": "アカウントのノンス",
+      "balance": "アカウントの残高"
+    },
     "writeBlocked": {
       "connecting": "接続中...",
       "unreachable": "サーバーに接続不可",

@@ -20,6 +20,7 @@ import {
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
 import type {
+  AccountCrossCheck,
   GatewayStatus,
   Announcement,
   AppInfo,
@@ -337,6 +338,10 @@ const api = {
       ipcRenderer.invoke(GATEWAY_CHANNELS.GET_STATUS),
     retry: (): Promise<GatewayStatus | null> =>
       ipcRenderer.invoke(GATEWAY_CHANNELS.RETRY),
+    crossCheckAccount: (address: string): Promise<AccountCrossCheck | null> =>
+      ipcRenderer.invoke(GATEWAY_CHANNELS.CROSS_CHECK_ACCOUNT, address),
+    dismissMismatch: (): Promise<void> =>
+      ipcRenderer.invoke(GATEWAY_CHANNELS.DISMISS_MISMATCH),
     onStatus: (callback: (status: GatewayStatus) => void) => {
       const handler = (_: unknown, status: GatewayStatus): void =>
         callback(status);

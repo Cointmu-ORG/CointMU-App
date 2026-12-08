@@ -4,13 +4,8 @@ import { GatewayState, type GatewayStatus } from "@bridge/types";
 import { formatDateTime } from "@/shared/lib";
 import { useGatewayStatus } from "@/shared/model";
 import { retryGateways } from "../api/gateway.service";
-
-const TONE_ATTENTION =
-  "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-900";
-const TONE_WARNING =
-  "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-100 dark:border-amber-900";
-const ACTION_BUTTON =
-  "px-3 py-1 rounded-md border border-current font-medium hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
+import { ACTION_BUTTON, TONE_ATTENTION, TONE_WARNING } from "./banner-styles";
+import { MismatchBanner } from "./mismatch-banner.component";
 
 // Design 1.4: only these states show a banner; connecting shows none.
 const RETRY_STATES: ReadonlySet<GatewayState> = new Set([
@@ -46,15 +41,22 @@ function messageOf(
 /**
  * Full-width banner of a devnet session whose gateways fail (design 1.4):
  * unreachable (campus or ZeroTier only), lost, or on another network. The
- * full node mode button waits for phase 10.
- * @returns The banner, or null while a gateway is connected or connecting.
+ * full node mode button waits for phase 10. Otherwise a cross-check
+ * mismatch (design 1.3) shows until dismissed.
+ * @returns The banner, or null while connected or connecting with no mismatch.
  */
 export function GatewayBanner(): JSX.Element | null {
   const { t, i18n } = useTranslation(["node"]);
   const status = useGatewayStatus((state) => state.status);
   const setStatus = useGatewayStatus((state) => state.setStatus);
   const [isRetrying, setIsRetrying] = useState(false);
-  if (status === null || !BANNER_STATES.has(status.state)) return null;
+  if (status === null) return null;
+  // A failure banner says more than a mismatch; the mismatch waits for it.
+  if (!BANNER_STATES.has(status.state)) {
+    return status.mismatch === null ? null : (
+      <MismatchBanner mismatch={status.mismatch} />
+    );
+  }
 
   const retry = async (): Promise<void> => {
     setIsRetrying(true);

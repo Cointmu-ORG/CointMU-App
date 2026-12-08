@@ -95,6 +95,9 @@ export const GATEWAY_CHANNELS = {
   GET_STATUS: "gateway:get-status",
   STATUS: "gateway:status",
   RETRY: "gateway:retry",
+  /** Nonce and balance on two gateways before a send (design 1.3). */
+  CROSS_CHECK_ACCOUNT: "gateway:cross-check-account",
+  DISMISS_MISMATCH: "gateway:dismiss-mismatch",
 } as const;
 
 /** Read-only beacon API queries through the chain-checked gateways, every profile. */

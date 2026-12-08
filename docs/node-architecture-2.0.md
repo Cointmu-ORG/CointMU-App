@@ -142,6 +142,26 @@ Always on in light mode, with no setting:
 - With only one healthy gateway, sends show "Could not double-check with a second server" and the
   user may still send.
 
+Comparison rules (phase 5):
+
+- Healthy gateways may be up to 8 head blocks apart, and one may finalize first. Execution data
+  (finalized hash, nonce, balance) is compared at the lower of the two block numbers, never at
+  `latest` or the `finalized` tag. Beacon checkpoints are compared only when both report the same
+  finalized epoch; a different epoch skips that round.
+- A gateway that does not answer during a check is no mismatch: the finalized check skips the
+  round, and a send counts as unchecked.
+- A beacon checkpoint mismatch fails the selected endpoint for execution and beacon alike.
+- A mismatched endpoint stays out of use until the user dismisses the warning, so a lying gateway
+  cannot win the selection back on the next probe round.
+- The nonce and balance check also reads the block hash at the compared height. Different blocks
+  there are a fork at the tip, not a lie: the send counts as unchecked.
+- A send mismatch stops the send and shows both values; pressing Send again checks the new pair.
+  The dApp approval view has no pre-send check; broadcast-to-two covers every sender.
+- Broadcast: the first hash either gateway returns wins. "already known" or "nonce too low" counts
+  as sent once that gateway finds the transaction by hash. Only when both refuse for real is the
+  selected gateway's error shown.
+- The mismatch warning stays until the user dismisses it; a failure banner shows first.
+
 It does not protect against all gateways lying together. Full mode removes that trust.
 
 ### 1.4 When no gateway answers, and off campus (N4)

@@ -49,10 +49,18 @@
       "unreachable": "无法连接 CointMU 服务器。目前只能从校园网络或通过 ZeroTier 访问这些服务器。请连接 ZeroTier 后重试。",
       "lost": "与 CointMU 服务器的连接已断开。下方余额为 {{time}} 的数据。",
       "lostNoTime": "与 CointMU 服务器的连接已断开。下方余额可能不是最新的。",
-      "wrong-chain": "CointMU 服务器返回了其他网络的数据。没有发送任何内容。"
+      "wrong-chain": "CointMU 服务器返回了其他网络的数据。没有发送任何内容。",
+      "mismatch": "两个 CointMU 服务器的{{what}}不一致：{{selected}} 返回 {{selectedValue}}，{{other}} 返回 {{otherValue}}。应用已切换到另一台服务器。"
     },
     "retry": "重试",
     "retrying": "正在重试...",
+    "dismiss": "关闭",
+    "mismatchKind": {
+      "finalized-block": "已最终确认区块",
+      "finality-checkpoint": "已最终确认检查点",
+      "nonce": "账户 nonce",
+      "balance": "账户余额"
+    },
     "writeBlocked": {
       "connecting": "正在连接...",
       "unreachable": "服务器无法访问",

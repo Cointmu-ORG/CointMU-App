@@ -28,6 +28,7 @@ const status = (
   state,
   endpointId: null,
   lastOkAtMs,
+  mismatch: null,
 });
 
 // A client root: zustand gives server rendering only its initial state.

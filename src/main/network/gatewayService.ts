@@ -3,6 +3,7 @@ import {
   createEndpointSelector,
   type EndpointSelector,
 } from "./endpointSelector";
+import { runFinalizedCrossCheck } from "./finalizedCrossCheck";
 import type { RoutedEndpoint } from "./gatewayHttp";
 import { getGatewaySelector, setGatewaySelector } from "./gatewayRpc";
 import {
@@ -99,10 +100,18 @@ export function startGatewayService(deps: GatewayServiceDeps): GatewayService {
     ),
     now: Date.now,
   });
-  const runRound = (): Promise<void> =>
-    selector.probeAll().catch((err: unknown) => {
+  const runRound = (): Promise<void> => {
+    const probed = selector.probeAll().catch((err: unknown) => {
       console.error("[gateway] Probe round failed:", err);
     });
+    // Design 1.3: after each round, not before firstRound settles.
+    void probed
+      .then(() => runFinalizedCrossCheck(selector))
+      .catch((err: unknown) => {
+        console.error("[gateway] Finalized cross-check failed:", err);
+      });
+    return probed;
+  };
   const firstRound = runRound();
   const timer = setInterval(() => void runRound(), PROBE_INTERVAL_MS);
   timer.unref?.();
