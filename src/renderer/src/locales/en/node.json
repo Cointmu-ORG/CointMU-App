@@ -49,10 +49,18 @@
       "unreachable": "Can't reach the CointMU servers. For now they are only reachable from the campus network or over ZeroTier. Connect to ZeroTier, then try again.",
       "lost": "Lost connection to the CointMU servers. Balances below are from {{time}}.",
       "lostNoTime": "Lost connection to the CointMU servers. Balances below may be out of date.",
-      "wrong-chain": "The CointMU servers returned data for another network. Nothing was sent."
+      "wrong-chain": "The CointMU servers returned data for another network. Nothing was sent.",
+      "mismatch": "Two CointMU servers disagreed about the {{what}}: {{selected}} said {{selectedValue}}, {{other}} said {{otherValue}}. The app switched to another server."
     },
     "retry": "Retry",
     "retrying": "Retrying...",
+    "dismiss": "Dismiss",
+    "mismatchKind": {
+      "finalized-block": "finalized block",
+      "finality-checkpoint": "finalized checkpoint",
+      "nonce": "account nonce",
+      "balance": "account balance"
+    },
     "writeBlocked": {
       "connecting": "Connecting...",
       "unreachable": "Servers unreachable",

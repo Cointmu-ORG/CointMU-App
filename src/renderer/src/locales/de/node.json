@@ -49,10 +49,18 @@
       "unreachable": "Die CointMU-Server sind nicht erreichbar. Vorerst sind sie nur aus dem Campusnetz oder über ZeroTier erreichbar. Verbinden Sie sich mit ZeroTier und versuchen Sie es dann erneut.",
       "lost": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind vom {{time}}.",
       "lostNoTime": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind eventuell veraltet.",
-      "wrong-chain": "Die CointMU-Server haben Daten eines anderen Netzwerks geliefert. Es wurde nichts gesendet."
+      "wrong-chain": "Die CointMU-Server haben Daten eines anderen Netzwerks geliefert. Es wurde nichts gesendet.",
+      "mismatch": "Zwei CointMU-Server waren sich beim {{what}} nicht einig: {{selected}} meldete {{selectedValue}}, {{other}} meldete {{otherValue}}. Die App hat zu einem anderen Server gewechselt."
     },
     "retry": "Erneut versuchen",
     "retrying": "Wird erneut versucht...",
+    "dismiss": "Schließen",
+    "mismatchKind": {
+      "finalized-block": "finalisierten Block",
+      "finality-checkpoint": "finalisierten Checkpoint",
+      "nonce": "Konto-Nonce",
+      "balance": "Kontostand"
+    },
     "writeBlocked": {
       "connecting": "Verbinde...",
       "unreachable": "Server nicht erreichbar",
