@@ -14,7 +14,12 @@
     "blockTime": "ブロック時間",
     "blockTimeHint_other": "直近 {{count}} ブロックで計測",
     "seconds": "{{value}} 秒",
-    "peers": "ピア"
+    "peers": "ピア",
+    "yourValidators": "あなたのバリデーター",
+    "trackedValidators_other": "{{count}} 件を追跡中",
+    "activeValidators": "アクティブなバリデーター",
+    "atHead": "チェーンの先頭時点",
+    "beaconUnavailable": "ビーコンチェーンを読み取れませんでした"
   },
   "networkHealth": {
     "healthy": "ネットワークは正常です",
