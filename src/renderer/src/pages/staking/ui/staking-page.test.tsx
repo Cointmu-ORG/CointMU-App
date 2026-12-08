@@ -1,7 +1,11 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StakingSnapshot } from "@/entities/validator";
-import { pageStateOf } from "./staking-page";
+import { useAppStore } from "@/shared/model";
+import { pageStateOf, StakingPage } from "./staking-page";
 import {
   StakingError,
   StakingNodeOffline,
@@ -20,9 +24,22 @@ vi.mock("@/features/staking-delegate", () => ({
   toAddress: () => null,
 }));
 vi.mock("@/features/staking-validator", () => ({
-  ValidatorView: () => null,
+  // Shows whether the page wired the pool list into the validator tab.
+  ValidatorView: ({ onBrowsePools }: { onBrowsePools: unknown }) =>
+    onBrowsePools === null ? "pools-unwired" : "pools-wired",
   useTrackedValidators: () => [],
 }));
+const snapshotState = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("@/entities/validator", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/entities/validator")>()),
+  useStakingSnapshot: () => ({ state: snapshotState.value, reload: () => {} }),
+}));
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+type SystemInfo = NonNullable<Window["systemInfo"]>;
 
 const HEAD = {
   headSlot: 724,
@@ -64,6 +81,66 @@ describe("pageStateOf", () => {
     ).toBe("error");
     expect(pageStateOf(ready({ isSyncing: true }), true)).toBe("syncing");
     expect(pageStateOf(ready(), true)).toBe("ready");
+  });
+});
+
+describe("StakingPage delegation gating", () => {
+  let container: HTMLDivElement;
+  let unmount: () => void;
+
+  // A client root: zustand gives server rendering only its initial state.
+  const render = (isDelegationAvailable: boolean): void => {
+    window.systemInfo = {
+      isStakingAvailable: true,
+      isDelegationAvailable,
+    } as SystemInfo;
+    snapshotState.value = ready();
+    useAppStore.setState({ isConnected: true });
+    container = document.createElement("div");
+    const root = createRoot(container);
+    act(() => root.render(<StakingPage activeWalletAddress={null} />));
+    unmount = () => act(() => root.unmount());
+  };
+
+  const tabLabels = (): string[] =>
+    [...container.querySelectorAll('[role="tab"]')].map(
+      (tab) => tab.textContent ?? "",
+    );
+
+  const openValidatorTab = (): void => {
+    const tab = [...container.querySelectorAll('[role="tab"]')].find(
+      (el) => el.textContent === "staking:tabs.validator",
+    );
+    act(() => (tab as HTMLButtonElement).click());
+  };
+
+  afterEach(() => {
+    unmount();
+    window.systemInfo = undefined;
+  });
+
+  it("hides every way to delegate without a pool registry", () => {
+    render(false);
+
+    expect(tabLabels()).not.toContain("staking:tabs.delegate");
+    expect(container.textContent).not.toContain("staking:entry.delegateAction");
+    expect(container.textContent).toContain(
+      "staking:entry.delegateUnavailable",
+    );
+    openValidatorTab();
+    expect(container.textContent).toContain("pools-unwired");
+  });
+
+  it("keeps delegation where pools exist", () => {
+    render(true);
+
+    expect(tabLabels()).toContain("staking:tabs.delegate");
+    expect(container.textContent).toContain("staking:entry.delegateAction");
+    expect(container.textContent).not.toContain(
+      "staking:entry.delegateUnavailable",
+    );
+    openValidatorTab();
+    expect(container.textContent).toContain("pools-wired");
   });
 });
 

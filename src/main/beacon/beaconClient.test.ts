@@ -61,6 +61,21 @@ describe("beacon client requests", () => {
     expect(fetchFn.mock.calls[0][1]?.body).toBeUndefined();
   });
 
+  it("GETs the active validators at head and returns only their count", async () => {
+    const fetchFn = fakeFetch({ data: [VALIDATOR, VALIDATOR, VALIDATOR] });
+
+    const count = await createBeaconClient(
+      BASE,
+      fetchFn,
+    ).activeValidatorCount();
+
+    expect(count).toBe(3);
+    expect(fetchFn.mock.calls[0][0]).toBe(
+      `${BASE}/eth/v1/beacon/states/head/validators?status=active`,
+    );
+    expect(fetchFn.mock.calls[0][1]).toMatchObject({ method: "GET" });
+  });
+
   it("reads the slot length from the chain spec", async () => {
     const fetchFn = fakeFetch({
       data: { SECONDS_PER_SLOT: "6", SLOT_DURATION_MS: "6000" },
@@ -127,6 +142,24 @@ describe("beacon client rejects bad responses", () => {
     );
 
     await expect(client.liveness(1, ["0"])).rejects.toThrow("HTTP 400");
+  });
+
+  it("an HTTP error status, keeping the status for the caller", async () => {
+    const client = createBeaconClient(BASE, fakeFetch({}, 403));
+
+    await expect(client.activeValidatorCount()).rejects.toMatchObject({
+      name: "BeaconError",
+      httpStatus: 403,
+    });
+  });
+
+  it("active validators with a malformed entry", async () => {
+    const client = createBeaconClient(
+      BASE,
+      fakeFetch({ data: [VALIDATOR, { index: "1" }] }),
+    );
+
+    await expect(client.activeValidatorCount()).rejects.toThrow(BeaconError);
   });
 
   it("a body that is not JSON", async () => {

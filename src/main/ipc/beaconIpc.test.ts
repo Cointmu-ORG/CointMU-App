@@ -42,6 +42,7 @@ function fakeClient(): BeaconClient {
     attesterDuties: answer,
     syncDuties: answer,
     proposerDuties: answer,
+    activeValidatorCount: vi.fn(async () => 64),
   };
 }
 
@@ -90,6 +91,17 @@ describe("beacon IPC input checks", () => {
     expect(client.validators).toHaveBeenCalledWith("finalized", ["3", PUBKEY]);
     expect(client.syncCommitteeRewards).toHaveBeenCalledWith("head", []);
     expect(client.liveness).toHaveBeenCalledWith(20, ["58", "59"]);
+  });
+});
+
+describe("active validator count", () => {
+  it("answers only the count and ignores renderer arguments", async () => {
+    const client = fakeClient();
+    const handle =
+      beaconHandlers(client)[BEACON_CHANNELS.ACTIVE_VALIDATOR_COUNT];
+
+    expect(await handle("finalized", ["../x"])).toBe(64);
+    expect(client.activeValidatorCount).toHaveBeenCalledWith();
   });
 });
 

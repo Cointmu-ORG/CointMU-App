@@ -97,7 +97,7 @@ export const GATEWAY_CHANNELS = {
   RETRY: "gateway:retry",
 } as const;
 
-/** Read-only beacon API queries; registered in devnet mode only. */
+/** Read-only beacon API queries through the chain-checked gateways, every profile. */
 export const BEACON_CHANNELS = {
   SLOT_DURATION_MS: "beacon:slot-duration-ms",
   CHAIN_SPEC: "beacon:chain-spec",
@@ -110,4 +110,5 @@ export const BEACON_CHANNELS = {
   ATTESTER_DUTIES: "beacon:attester-duties",
   SYNC_DUTIES: "beacon:sync-duties",
   PROPOSER_DUTIES: "beacon:proposer-duties",
+  ACTIVE_VALIDATOR_COUNT: "beacon:active-validator-count",
 } as const;

@@ -15,7 +15,13 @@
     "blockTimeHint_one": "Gemessen über den letzten {{count}} Block",
     "blockTimeHint_other": "Gemessen über die letzten {{count}} Blöcke",
     "seconds": "{{value}} s",
-    "peers": "Peers"
+    "peers": "Peers",
+    "yourValidators": "Ihre Validatoren",
+    "trackedValidators_one": "{{count}} verfolgt",
+    "trackedValidators_other": "{{count}} verfolgt",
+    "activeValidators": "Aktive Validatoren",
+    "atHead": "Am Kopf der Chain",
+    "beaconUnavailable": "Die Beacon-Chain konnte nicht gelesen werden"
   },
   "networkHealth": {
     "healthy": "Netzwerk ist gesund",

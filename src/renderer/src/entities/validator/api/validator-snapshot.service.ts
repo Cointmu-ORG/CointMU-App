@@ -31,7 +31,7 @@ export interface ValidatorSnapshot {
   readonly withdrawalAddress: string | null;
 }
 
-/** @returns window.api.beacon; only main's devnet handlers answer it. */
+/** @returns window.api.beacon; main answers it through the gateways. */
 function beacon(): BeaconApi {
   return window.api.beacon;
 }

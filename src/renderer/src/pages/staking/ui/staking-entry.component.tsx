@@ -5,7 +5,8 @@ import { MockBadge } from "@/entities/staking-pool";
 import { Badge, Button, Card, Notice } from "@/shared/ui";
 
 interface StakingEntryProps {
-  onDelegate: () => void;
+  /** null until pools exist: the card says so instead of linking. */
+  onDelegate: (() => void) | null;
   onValidator: () => void;
 }
 
@@ -37,15 +38,25 @@ export function StakingEntry({
             <h3 className="font-bold text-slate-800 dark:text-gray-100">
               {t("staking:entry.delegateTitle")}
             </h3>
-            <Badge tone="success">{t("staking:entry.recommended")}</Badge>
-            <MockBadge />
+            {onDelegate !== null && (
+              <>
+                <Badge tone="success">{t("staking:entry.recommended")}</Badge>
+                <MockBadge />
+              </>
+            )}
           </div>
           <p className="mt-3 flex-1 text-sm text-slate-500 dark:text-gray-400">
             {t("staking:entry.delegateBody")}
           </p>
-          <Button className="mt-5 self-start" onClick={onDelegate}>
-            {t("staking:entry.delegateAction")}
-          </Button>
+          {onDelegate === null ? (
+            <p className="mt-5 text-sm font-medium text-slate-600 dark:text-gray-300">
+              {t("staking:entry.delegateUnavailable")}
+            </p>
+          ) : (
+            <Button className="mt-5 self-start" onClick={onDelegate}>
+              {t("staking:entry.delegateAction")}
+            </Button>
+          )}
         </Card>
         <Card className="flex flex-col">
           <div className="flex items-center gap-2">

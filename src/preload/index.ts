@@ -84,6 +84,10 @@ const systemInfo = {
   chainId: appInfo.chainId,
   // "light" hides the geth-only controls (design 1.5).
   nodeMode: appInfo.nodeMode,
+  // Beacon gateway and pinned chain params: Staking is shown (#194).
+  isStakingAvailable: appInfo.isStakingAvailable,
+  // Pools exist (devnet mock or a mainnet registry): Delegate is shown.
+  isDelegationAvailable: appInfo.isDelegationAvailable,
 };
 
 const beacon: BeaconApi = {
@@ -106,6 +110,8 @@ const beacon: BeaconApi = {
     ipcRenderer.invoke(BEACON_CHANNELS.SYNC_DUTIES, epoch, indices),
   proposerDuties: (epoch) =>
     ipcRenderer.invoke(BEACON_CHANNELS.PROPOSER_DUTIES, epoch),
+  activeValidatorCount: () =>
+    ipcRenderer.invoke(BEACON_CHANNELS.ACTIVE_VALIDATOR_COUNT),
 };
 
 /**

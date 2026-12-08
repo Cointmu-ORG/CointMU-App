@@ -24,7 +24,7 @@ import { DashboardHeader } from "./dashboard-header.component";
 import { WalletOverviewCard } from "./wallet-overview-card.component";
 
 import { NetworkHealthPanel } from "./network-health-panel.component";
-import { DashboardStatsGrid } from "./dashboard-stats-grid.component";
+import { DashboardKpis } from "./dashboard-kpis.component";
 import { LatestBlocks } from "./latest-blocks.component";
 import { ActivityFeed } from "./activity-feed.component";
 import { NodeSyncCard } from "./node-sync-card.component";
@@ -238,7 +238,7 @@ function DashboardPage({
 
         <NodeSyncCard isConnected={isConnected} />
 
-        <DashboardStatsGrid
+        <DashboardKpis
           isConnected={isConnected}
           blockTimeSeconds={blockTimeSeconds}
           sampledBlockCount={recentBlocks.length}

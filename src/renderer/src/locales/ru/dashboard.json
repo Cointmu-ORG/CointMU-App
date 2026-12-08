@@ -17,7 +17,15 @@
     "blockTimeHint_many": "Измерено по последним {{count}} блокам",
     "blockTimeHint_few": "Измерено по последним {{count}} блокам",
     "seconds": "{{value}} с",
-    "peers": "Узлы"
+    "peers": "Узлы",
+    "yourValidators": "Ваши валидаторы",
+    "trackedValidators_one": "Отслеживается {{count}}",
+    "trackedValidators_few": "Отслеживается {{count}}",
+    "trackedValidators_many": "Отслеживается {{count}}",
+    "trackedValidators_other": "Отслеживается {{count}}",
+    "activeValidators": "Активные валидаторы",
+    "atHead": "На вершине цепи",
+    "beaconUnavailable": "Не удалось прочитать beacon chain"
   },
   "networkHealth": {
     "healthy": "Сеть работает нормально",

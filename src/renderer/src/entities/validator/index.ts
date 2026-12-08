@@ -30,3 +30,5 @@ export type {
   StakingSnapshotState,
 } from "./model/staking-snapshot.hook";
 export { ValidatorStatusPill } from "./ui/validator-status-pill.component";
+export { useDashboardStaking } from "./model/dashboard-staking.hook";
+export type { DashboardStakingState } from "./model/dashboard-staking.hook";
