@@ -13,7 +13,8 @@ import { ValidatorView } from "./validator-view.component";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: Record<string, unknown>) =>
+      options ? `${key}(${Object.values(options).join("|")})` : key,
     i18n: { language: "en" },
   }),
 }));
@@ -92,10 +93,17 @@ describe("ValidatorView switch to delegation", () => {
   afterEach(() => unmount());
 
   it("offers no switch to delegation without pools", () => {
-    expect(render(null)).not.toContain("staking:validator.switch");
+    const text = render(null);
+
+    expect(text).not.toContain("staking:validator.switch");
+    expect(text).toContain("staking:validator.lowBodyNoPools");
+    expect(text).not.toContain("staking:validator.lowBody(");
   });
 
   it("offers the switch where pools exist", () => {
-    expect(render(() => {})).toContain("staking:validator.switch");
+    const text = render(() => {});
+
+    expect(text).toContain("staking:validator.switch");
+    expect(text).toContain("staking:validator.lowBody(");
   });
 });

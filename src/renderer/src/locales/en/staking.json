@@ -221,6 +221,7 @@
     "offlineBody": "It missed {{missed}} of the last {{total}} epochs, about {{amount}} CMU in rewards and penalties. Your staked CMU is not lost: bring the validator back online to stop the loss.",
     "lowTitle": "Balance is close to the ejection limit",
     "lowBody": "If the balance falls to {{limit}} CMU, the network exits this validator. Top it up from the tool you run it with, or switch to delegation.",
+    "lowBodyNoPools": "If the balance falls to {{limit}} CMU, the network exits this validator. Top it up from the tool you run it with.",
     "slashedTitle": "This validator was slashed",
     "slashedBody": "It broke a network rule, such as signing twice. It is being removed and part of its balance is lost.",
     "ejectedTitle": "This validator was ejected",

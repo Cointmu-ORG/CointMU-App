@@ -229,6 +229,7 @@
     "offlineBody": "Perdió {{missed}} de las últimas {{total}} épocas, unos {{amount}} CMU entre recompensas y penalizaciones. Tus CMU en staking no se pierden: vuelve a conectar el validador para detener la pérdida.",
     "lowTitle": "El saldo está cerca del límite de expulsión",
     "lowBody": "Si el saldo baja a {{limit}} CMU, la red saca a este validador. Recárgalo desde la herramienta con la que lo ejecutas o cámbiate a la delegación.",
+    "lowBodyNoPools": "Si el saldo baja a {{limit}} CMU, la red saca a este validador. Recárgalo desde la herramienta con la que lo ejecutas.",
     "slashedTitle": "Este validador sufrió slashing",
     "slashedBody": "Rompió una regla de la red, como firmar dos veces. Se está retirando y perdió parte de su saldo.",
     "ejectedTitle": "Este validador fue expulsado",

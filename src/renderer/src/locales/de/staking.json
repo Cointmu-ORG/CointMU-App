@@ -221,6 +221,7 @@
     "offlineBody": "Er hat {{missed}} der letzten {{total}} Epochen verpasst, etwa {{amount}} CMU an Belohnungen und Strafen. Ihre gestakten CMU sind nicht verloren: Bringen Sie den Validator wieder online, um den Verlust zu stoppen.",
     "lowTitle": "Guthaben nahe der Ausschlussgrenze",
     "lowBody": "Fällt das Guthaben auf {{limit}} CMU, beendet das Netzwerk diesen Validator. Laden Sie ihn mit dem Werkzeug auf, mit dem Sie ihn betreiben, oder wechseln Sie zur Delegation.",
+    "lowBodyNoPools": "Fällt das Guthaben auf {{limit}} CMU, beendet das Netzwerk diesen Validator. Laden Sie ihn mit dem Werkzeug auf, mit dem Sie ihn betreiben.",
     "slashedTitle": "Dieser Validator wurde geslasht",
     "slashedBody": "Er hat eine Netzwerkregel gebrochen, z. B. doppelt signiert. Er wird entfernt, und ein Teil seines Guthabens geht verloren.",
     "ejectedTitle": "Dieser Validator wurde ausgeschlossen",

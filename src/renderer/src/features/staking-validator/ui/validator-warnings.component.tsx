@@ -71,9 +71,12 @@ export function ValidatorWarnings({
     notices.push(
       <Notice key="low" tone="warning" title={t("staking:validator.lowTitle")}>
         <p>
-          {t("staking:validator.lowBody", {
-            limit: formatGweiAsCmu(BigInt(ejectionBalanceGwei)),
-          })}
+          {t(
+            onSwitchToDelegation === null
+              ? "staking:validator.lowBodyNoPools"
+              : "staking:validator.lowBody",
+            { limit: formatGweiAsCmu(BigInt(ejectionBalanceGwei)) },
+          )}
         </p>
         {onSwitchToDelegation !== null && (
           <Button

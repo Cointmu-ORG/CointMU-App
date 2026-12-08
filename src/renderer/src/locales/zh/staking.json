@@ -213,6 +213,7 @@
     "offlineBody": "它在最近 {{total}} 个纪元中错过了 {{missed}} 个，奖励和罚金合计约 {{amount}} CMU。您质押的 CMU 没有丢失：让验证者恢复在线即可停止损失。",
     "lowTitle": "余额接近驱逐阈值",
     "lowBody": "如果余额降至 {{limit}} CMU，网络会让此验证者退出。请在运行它的工具中补充余额，或改为委托。",
+    "lowBodyNoPools": "如果余额降至 {{limit}} CMU，网络会让此验证者退出。请在运行它的工具中补充余额。",
     "slashedTitle": "此验证者已被罚没",
     "slashedBody": "它违反了网络规则，例如重复签名。它正在被移除，部分余额已损失。",
     "ejectedTitle": "此验证者已被驱逐",

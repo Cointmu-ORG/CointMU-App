@@ -213,6 +213,7 @@
     "offlineBody": "Validator ini melewatkan {{missed}} dari {{total}} epoch terakhir, sekitar {{amount}} CMU dalam imbalan dan penalti. CMU yang Anda stake tidak hilang: aktifkan kembali validator untuk menghentikan kerugian.",
     "lowTitle": "Saldo mendekati batas ejeksi",
     "lowBody": "Jika saldo turun ke {{limit}} CMU, jaringan mengeluarkan validator ini. Tambahkan saldo dari alat yang Anda gunakan untuk menjalankannya, atau beralih ke delegasi.",
+    "lowBodyNoPools": "Jika saldo turun ke {{limit}} CMU, jaringan mengeluarkan validator ini. Tambahkan saldo dari alat yang Anda gunakan untuk menjalankannya.",
     "slashedTitle": "Validator ini terkena slashing",
     "slashedBody": "Validator ini melanggar aturan jaringan, misalnya menandatangani dua kali. Validator sedang dikeluarkan dan sebagian saldonya hilang.",
     "ejectedTitle": "Validator ini dikeluarkan",
