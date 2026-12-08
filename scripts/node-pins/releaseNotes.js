@@ -1,7 +1,7 @@
 /**
  * Reads the parts of a release's notes the pin check needs: Nimbus's SHA512
  * sums (it signs its tag, not its binaries; O2) and the urgency line that
- * the bump PR copies (doc 2.2).
+ * the bump issue copies (doc 2.2).
  */
 
 // Headings of the Nimbus "SHA512 checksums" block, per pins.json platform.
