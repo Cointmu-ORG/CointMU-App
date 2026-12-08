@@ -110,4 +110,5 @@ export const BEACON_CHANNELS = {
   ATTESTER_DUTIES: "beacon:attester-duties",
   SYNC_DUTIES: "beacon:sync-duties",
   PROPOSER_DUTIES: "beacon:proposer-duties",
+  ACTIVE_VALIDATOR_COUNT: "beacon:active-validator-count",
 } as const;

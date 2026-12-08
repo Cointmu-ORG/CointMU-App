@@ -110,6 +110,8 @@ const beacon: BeaconApi = {
     ipcRenderer.invoke(BEACON_CHANNELS.SYNC_DUTIES, epoch, indices),
   proposerDuties: (epoch) =>
     ipcRenderer.invoke(BEACON_CHANNELS.PROPOSER_DUTIES, epoch),
+  activeValidatorCount: () =>
+    ipcRenderer.invoke(BEACON_CHANNELS.ACTIVE_VALIDATOR_COUNT),
 };
 
 /**

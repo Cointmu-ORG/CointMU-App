@@ -1,5 +1,6 @@
 import { ipcMain } from "electron";
 import { BEACON_CHANNELS } from "../../bridge/ipc-channels";
+import { createActiveValidatorCounter } from "../beacon/activeValidatorCounter";
 import type { BeaconClient } from "../beacon/beaconClient";
 
 /** Cap on ids per query; the devnet has 64 validators. */
@@ -59,7 +60,14 @@ export function parseValidatorIds(value: unknown): string[] {
 export function beaconHandlers(
   client: BeaconClient,
 ): Record<BeaconChannel, BeaconHandler> {
+  const countActiveValidators = createActiveValidatorCounter({
+    client,
+    now: Date.now,
+    warn: console.warn,
+  });
   return {
+    // No arguments: the renderer cannot steer which list main reads.
+    [BEACON_CHANNELS.ACTIVE_VALIDATOR_COUNT]: () => countActiveValidators(),
     [BEACON_CHANNELS.SLOT_DURATION_MS]: () => client.slotDurationMs(),
     [BEACON_CHANNELS.CHAIN_SPEC]: () => client.chainSpec(),
     [BEACON_CHANNELS.CHAIN_HEAD]: () => client.chainHead(),

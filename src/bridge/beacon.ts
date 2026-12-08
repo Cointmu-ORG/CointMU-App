@@ -132,4 +132,9 @@ export interface BeaconApi {
     indices: readonly string[],
   ) => Promise<BeaconSyncDuty[]>;
   readonly proposerDuties: (epoch: number) => Promise<BeaconProposerDuty[]>;
+  /**
+   * The network's active validators at head, counted in main and cached
+   * there per epoch; null while the gateway refuses the validator list.
+   */
+  readonly activeValidatorCount: () => Promise<number | null>;
 }
