@@ -1,48 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createEndpointSelector } from "./endpointSelector";
 import {
-  createFakeGateway,
-  type FakeGatewayState,
-} from "./fakeGateway.fixtures";
+  callsOf as calls,
+  createGatewayPool,
+} from "./fakeGatewayPool.fixtures";
 import {
   BROADCAST_TIMEOUT_MS,
   callGatewayRpc,
   RPC_READ_TIMEOUT_MS,
   timeoutFor,
 } from "./gatewayRpc";
-import { probeBeacon, probeExecution } from "./gatewayProbe";
-
-const DEVNET_CHAIN_ID = 19129;
 
 /** Gateways a, b, c… in latency order, behind a real selector and real probes. */
-async function gateways(count: number) {
-  const fakes = Array.from({ length: count }, () => createFakeGateway());
-  const endpoints = fakes.map((fake, index) => ({
-    id: String.fromCharCode(97 + index),
-    rpcUrl: `https://gw${index}.test`,
-    beaconUrl: `https://gw${index}.test`,
-    fetch: fake.fetch,
-  }));
-  let latency = 0;
-  let nowMs = 0;
-  const selector = createEndpointSelector({
-    endpoints,
-    // Fixed latencies so a is always the fastest.
-    probeExecution: async (endpoint) => {
-      const probe = await probeExecution(endpoint, DEVNET_CHAIN_ID);
-      return probe.isOk ? { ...probe, latencyMs: ++latency } : probe;
-    },
-    probeBeacon: (endpoint) => probeBeacon(endpoint, DEVNET_CHAIN_ID, null),
-    now: () => nowMs,
-  });
-  await selector.probeAll();
-  const states = fakes.map((fake) => fake.state);
-  states.forEach((state) => state.rpcCalls.splice(0));
-  return { selector, states, setNow: (ms: number) => (nowMs = ms) };
-}
-
-const calls = (state: FakeGatewayState, method: string) =>
-  state.rpcCalls.filter((m) => m === method).length;
+const gateways = (count: number) =>
+  createGatewayPool(Array.from({ length: count }, () => ({})));
 
 describe("callGatewayRpc", () => {
   it("sends the call to the selected gateway", async () => {

@@ -2,6 +2,8 @@ import type { JsonRpcEnvelope } from "../../bridge/types";
 import { internalErrorEnvelope } from "../geth/rpc/gethIpcClient";
 import type { EndpointSelector } from "./endpointSelector";
 import { GatewayUnreachableError, postJsonRpc } from "./gatewayHttp";
+import { broadcastToPair } from "./gatewayBroadcast";
+import { checkedPair } from "./finalizedCrossCheck";
 
 /** Design 1.2: today's GETH_IPC_DEFAULT_TIMEOUT_MS. */
 export const RPC_READ_TIMEOUT_MS = 10_000;
@@ -29,7 +31,10 @@ export function getGatewaySelector(): EndpointSelector | null {
 
 type CallSelector = Pick<
   EndpointSelector,
-  "executionEndpoint" | "reportExecutionFailure" | "reportExecutionSuccess"
+  | "executionEndpoint"
+  | "executionPair"
+  | "reportExecutionFailure"
+  | "reportExecutionSuccess"
 >;
 
 /**
@@ -46,6 +51,8 @@ export function timeoutFor(method: string): number {
  * Sends one JSON-RPC call through the selected gateway. When the gateway
  * does not answer, the selector moves on (with its chain check) and the call
  * is tried once more there. A node error is an answer and is returned as is.
+ * A raw transaction goes to two gateways when a second healthy one exists
+ * (design 1.3).
  * @param selector - The session's endpoint selector.
  * @param method - The JSON-RPC method.
  * @param params - Its parameters.
@@ -58,6 +65,13 @@ export async function callGatewayRpc(
   params: readonly unknown[],
   timeoutMs: number = timeoutFor(method),
 ): Promise<JsonRpcEnvelope> {
+  if (method === BROADCAST_METHOD) {
+    const pair = checkedPair(await selector.executionPair());
+    if (pair !== null) {
+      const reply = await broadcastToPair(selector, pair, params, timeoutMs);
+      return reply ?? internalErrorEnvelope(NO_GATEWAY);
+    }
+  }
   let lastFailure = NO_GATEWAY;
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const endpoint = await selector.executionEndpoint();
