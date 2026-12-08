@@ -27,7 +27,7 @@ function pinnedEntries() {
 describe("pins.json", () => {
   it("pins every entry by sha256, size, https url and a relative member path", () => {
     const entries = pinnedEntries();
-    expect(entries.length).toBe(5);
+    expect(entries.length).toBe(6);
     for (const pin of entries) {
       expect(pin.archiveSha256).toMatch(SHA256_RE);
       expect(pin.binarySha256).toMatch(SHA256_RE);
@@ -53,12 +53,19 @@ describe("pins.json", () => {
 });
 
 describe("getBinaryPin", () => {
-  it("refuses macOS geth until the CI build is pinned", () => {
-    expect(() => getBinaryPin("geth", "darwin-arm64")).toThrow(
-      expect.objectContaining({
-        code: NodeBinaryErrorCode.UNSUPPORTED_PLATFORM,
-      }),
-    );
+  it("returns the macOS geth that both release runners built (dry run 47985222275)", () => {
+    expect(getBinaryPin("geth", "darwin-arm64")).toEqual({
+      client: "geth",
+      version: "1.17.11",
+      forks: pinsJson.geth.forks,
+      url: "https://github.com/Cointmu-ORG/CointMU-App/releases/download/geth-darwin-1.17.11/geth-darwin-arm64-1.17.11-8f1cb155.tar.gz",
+      archiveSha256:
+        "f02cf41335db4254279146c30dd950440147945227f9a23493058d95064e7c8f",
+      archiveBytes: 22833514,
+      binaryPath: "geth-darwin-arm64-1.17.11-8f1cb155/geth",
+      binarySha256:
+        "fcc9db7cbe3f39e0fc3a1be1be7f6c441ce216ba04ae18869cbcb2e62a2c40e4",
+    });
   });
 
   it("refuses a platform with no key", () => {
