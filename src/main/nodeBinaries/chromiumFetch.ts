@@ -80,7 +80,13 @@ export const chromiumFetch: FetchLike = (url, { headers, signal }) =>
       request.followRedirect();
     });
     request.on("response", (response) => {
-      resolve(toResponse(response));
+      try {
+        resolve(toResponse(response));
+      } catch {
+        // Response refuses 204/205/304 and codes outside 200-599; thrown in
+        // this listener it would be an uncaught exception in main.
+        fail(new Error(`HTTP ${response.statusCode}`));
+      }
     });
     request.on("error", reject);
     signal.addEventListener("abort", () => fail(signal.reason), { once: true });

@@ -75,6 +75,15 @@ function fetchArchive(headers: Record<string, string> = {}) {
 beforeEach(() => request.mockReset());
 
 describe("chromiumFetch", () => {
+  it.each([204, 304, 199])(
+    "rejects an HTTP %i answer instead of throwing in the listener",
+    async (status) => {
+      const made = useFakeRequest((r) => r.respond(status, ""));
+      await expect(fetchArchive()).rejects.toThrow(`HTTP ${status}`);
+      expect(made[0].isAborted).toBe(true);
+    },
+  );
+
   it("asks net.request with manual redirects", async () => {
     useFakeRequest((req) => req.respond(200, "ok"));
     const response = await fetchArchive();
