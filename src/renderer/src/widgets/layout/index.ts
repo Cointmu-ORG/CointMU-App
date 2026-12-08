@@ -6,6 +6,6 @@ export { UpdateAvailableBanner } from "./ui/update-available-banner.component";
 export { readDevnetChainId } from "./ui/devnet-marker.component";
 export {
   STAKING_VIEW,
-  isStakingAvailable,
+  readIsStakingAvailable,
   routableView,
 } from "./config/workspace-nav";

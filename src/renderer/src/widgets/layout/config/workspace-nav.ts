@@ -2,27 +2,26 @@ export const DASHBOARD_VIEW = "dashboard";
 export const STAKING_VIEW = "staking";
 
 /**
- * Whether the Staking item is shown. Staking reads a beacon API, and only a
- * dev-only devnet session (chain 19129, PoS) has one until the node
- * architecture is decided.
- * @param devnetChainId - readDevnetChainId(): set by main from getDevnetConfig().
- * @returns True in devnet mode.
+ * Whether Staking is shown: main found a beacon gateway and pinned chain
+ * params for this profile (#194). Without params every beacon read fails
+ * closed, so the page stays hidden instead of full of errors.
+ * @returns window.systemInfo.isStakingAvailable, false before the preload sets it.
  */
-export function isStakingAvailable(devnetChainId: number | null): boolean {
-  return devnetChainId !== null;
+export function readIsStakingAvailable(): boolean {
+  return window.systemInfo?.isStakingAvailable ?? false;
 }
 
 /**
  * Route guard: a staking view requested where Staking is not available
  * (stale state, a stray navigate call) falls back to the dashboard.
+ * @param view - The requested view.
+ * @param isStakingAvailable - readIsStakingAvailable().
  * @returns The view to render.
  */
 export function routableView(
   view: string,
-  devnetChainId: number | null,
+  isStakingAvailable: boolean,
 ): string {
-  if (view === STAKING_VIEW && !isStakingAvailable(devnetChainId)) {
-    return DASHBOARD_VIEW;
-  }
+  if (view === STAKING_VIEW && !isStakingAvailable) return DASHBOARD_VIEW;
   return view;
 }

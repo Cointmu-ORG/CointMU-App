@@ -21,7 +21,7 @@ import {
   UpdateAvailableBanner,
   UpdateReadyBanner,
   STAKING_VIEW,
-  readDevnetChainId,
+  readIsStakingAvailable,
   routableView,
 } from "@/widgets/layout";
 import { PairingApprovalModal } from "@/features/dapp";
@@ -159,8 +159,8 @@ function App(): JSX.Element {
 
   useAutoLock(handleLogout, activeWalletAddress !== null);
 
-  // Staking exists only in devnet mode; elsewhere it falls back to the dashboard.
-  const shownView = routableView(activeView, readDevnetChainId());
+  // Without a beacon gateway and chain params, Staking falls back to the dashboard.
+  const shownView = routableView(activeView, readIsStakingAvailable());
 
   if (isLoadingWallet) {
     return (

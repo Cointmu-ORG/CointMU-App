@@ -25,8 +25,11 @@ const DEVNET_CHAIN_ID = 19129;
 
 type SystemInfo = NonNullable<Window["systemInfo"]>;
 
-function renderSidebar(devnetChainId: number | null): string {
-  window.systemInfo = { devnetChainId } as SystemInfo;
+function renderSidebar(
+  devnetChainId: number | null,
+  isStakingAvailable: boolean,
+): string {
+  window.systemInfo = { devnetChainId, isStakingAvailable } as SystemInfo;
   return renderToStaticMarkup(
     <Sidebar
       accounts={[]}
@@ -44,17 +47,29 @@ describe("Sidebar staking gating", () => {
     window.systemInfo = undefined;
   });
 
-  it("shows neither Mining nor Staking in a normal session", () => {
-    const html = renderSidebar(null);
+  it("shows neither Mining nor Staking without beacon gateways or chain params", () => {
+    const html = renderSidebar(null, false);
 
     expect(html).not.toContain("sidebar.mining");
     expect(html).not.toContain("sidebar.staking");
   });
 
-  it("shows Staking only in devnet mode", () => {
-    const html = renderSidebar(DEVNET_CHAIN_ID);
+  it("shows Staking on mainnet once staking is available", () => {
+    const html = renderSidebar(null, true);
 
     expect(html).toContain("sidebar.staking");
     expect(html).not.toContain("sidebar.mining");
+  });
+
+  it("hides Staking on the devnet while staking is unavailable", () => {
+    const html = renderSidebar(DEVNET_CHAIN_ID, false);
+
+    expect(html).not.toContain("sidebar.staking");
+  });
+
+  it("shows Staking on the devnet once staking is available", () => {
+    const html = renderSidebar(DEVNET_CHAIN_ID, true);
+
+    expect(html).toContain("sidebar.staking");
   });
 });
