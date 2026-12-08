@@ -227,8 +227,11 @@ export function createEndpointSelector(deps: SelectorDeps) {
     /**
      * Two gateways disagreed: the selected one is failed for execution and
      * beacon alike, and the mismatch is kept until dismissed (design 1.3).
+     * @returns The mismatch with its time.
      */
-    reportMismatch(found: Omit<CrossCheckMismatch, "atMs">): void {
+    reportMismatch(
+      found: Omit<CrossCheckMismatch, "atMs">,
+    ): CrossCheckMismatch {
       const h = byId(found.selectedId);
       if (h !== undefined) {
         markFailed(h, {
@@ -239,8 +242,10 @@ export function createEndpointSelector(deps: SelectorDeps) {
         h.isBeaconOk = false;
         if (selectedBeacon === h) selectedBeacon = null;
       }
-      mismatch = { ...found, atMs: deps.now() };
+      const stamped = { ...found, atMs: deps.now() };
+      mismatch = stamped;
       publish();
+      return stamped;
     },
     dismissMismatch(): void {
       mismatch = null;
