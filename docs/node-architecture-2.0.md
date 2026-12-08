@@ -151,6 +151,10 @@ Comparison rules (phase 5):
 - A gateway that does not answer during a check is no mismatch: the finalized check skips the
   round, and a send counts as unchecked.
 - A beacon checkpoint mismatch fails the selected endpoint for execution and beacon alike.
+- A mismatched endpoint stays out of use until the user dismisses the warning, so a lying gateway
+  cannot win the selection back on the next probe round.
+- The nonce and balance check also reads the block hash at the compared height. Different blocks
+  there are a fork at the tip, not a lie: the send counts as unchecked.
 - A send mismatch stops the send and shows both values; pressing Send again checks the new pair.
   The dApp approval view has no pre-send check; broadcast-to-two covers every sender.
 - Broadcast: the first hash either gateway returns wins. "already known" or "nonce too low" counts
