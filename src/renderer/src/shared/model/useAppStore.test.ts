@@ -31,7 +31,12 @@ describe("fetchGlobalStats when the node stops answering", () => {
   it("keeps the last balances in a gateway session, so they stay visible", async () => {
     useGatewayStatus
       .getState()
-      .setStatus({ state: GatewayState.LOST, endpointId: null, lastOkAtMs: 1 });
+      .setStatus({
+        state: GatewayState.LOST,
+        endpointId: null,
+        lastOkAtMs: 1,
+        mismatch: null,
+      });
 
     await pollOnce();
 

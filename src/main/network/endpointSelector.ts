@@ -1,4 +1,8 @@
-import { GatewayState, type GatewayStatus } from "../../bridge/types";
+import {
+  GatewayState,
+  type CrossCheckMismatch,
+  type GatewayStatus,
+} from "../../bridge/types";
 import type { RoutedEndpoint } from "./gatewayHttp";
 import {
   ProbeFailure,
@@ -34,6 +38,13 @@ interface Health {
 
 export type EndpointSelector = ReturnType<typeof createEndpointSelector>;
 
+/** The selected endpoint and the one a cross-check compares it with. */
+export interface EndpointPair {
+  readonly primary: RoutedEndpoint;
+  /** Null when no second healthy endpoint exists. */
+  readonly secondary: RoutedEndpoint | null;
+}
+
 /**
  * Owns "which gateway do we talk to" (design 1.2). Pure apart from the
  * injected probes and clock; the 60 s loop lives in gatewayService.ts.
@@ -56,6 +67,7 @@ export function createEndpointSelector(deps: SelectorDeps) {
   let lastStatus: GatewayStatus | null = null;
   let connecting: Promise<RoutedEndpoint | null> | null = null;
   let round: Promise<void> | null = null;
+  let mismatch: CrossCheckMismatch | null = null;
 
   const byId = (id: string) => health.find((h) => h.endpoint.id === id);
   const bestHead = () =>
@@ -106,7 +118,12 @@ export function createEndpointSelector(deps: SelectorDeps) {
     const hasCandidate = selected !== null || candidates().length > 0;
     const endpointId = selected?.endpoint.id ?? null;
     if (hasCandidate)
-      return { state: GatewayState.CONNECTED, endpointId, lastOkAtMs };
+      return {
+        state: GatewayState.CONNECTED,
+        endpointId,
+        lastOkAtMs,
+        mismatch,
+      };
     const failures = health.map((h) =>
       h.execution?.isOk === false ? h.execution.failure : null,
     );
@@ -116,7 +133,7 @@ export function createEndpointSelector(deps: SelectorDeps) {
       state = GatewayState.LOST;
     else if (failures.every((f) => f === ProbeFailure.NETWORK))
       state = GatewayState.UNREACHABLE;
-    return { state, endpointId, lastOkAtMs };
+    return { state, endpointId, lastOkAtMs, mismatch };
   }
 
   function publish(): void {
@@ -124,7 +141,8 @@ export function createEndpointSelector(deps: SelectorDeps) {
     const isChanged =
       lastStatus === null ||
       next.state !== lastStatus.state ||
-      next.endpointId !== lastStatus.endpointId;
+      next.endpointId !== lastStatus.endpointId ||
+      next.mismatch !== lastStatus.mismatch;
     lastStatus = next;
     if (isChanged) listeners.forEach((listener) => listener(next));
   }
@@ -161,27 +179,72 @@ export function createEndpointSelector(deps: SelectorDeps) {
     return selected?.endpoint ?? null;
   }
 
+  async function executionEndpoint(): Promise<RoutedEndpoint | null> {
+    if (isFirstRoundDue()) await probeAll();
+    if (selected !== null) return selected.endpoint;
+    connecting ??= connect().finally(() => {
+      connecting = null;
+    });
+    return connecting;
+  }
+
+  const beaconCandidates = () =>
+    health
+      .filter((h) => h.isBeaconOk && h.isChainOk)
+      .sort((a, b) => latency(a) - latency(b));
+
+  async function beaconEndpoint(): Promise<RoutedEndpoint | null> {
+    if (isFirstRoundDue()) await probeAll();
+    if (selectedBeacon?.isChainOk && selectedBeacon.isBeaconOk)
+      return selectedBeacon.endpoint;
+    selectedBeacon = beaconCandidates()[0] ?? null;
+    return selectedBeacon?.endpoint ?? null;
+  }
+
+  function pairWith(
+    primary: RoutedEndpoint | null,
+    pool: readonly Health[],
+  ): EndpointPair | null {
+    if (primary === null) return null;
+    const other = pool.find((h) => h.endpoint !== primary && h.isChainOk);
+    return { primary, secondary: other?.endpoint ?? null };
+  }
+
   return {
     probeAll: () => probeAll(),
     /** Probes every endpoint now, ignoring backoff (the banner's Retry); joins a round in flight. */
     retry: () => probeAll(true),
-    async executionEndpoint(): Promise<RoutedEndpoint | null> {
-      if (isFirstRoundDue()) await probeAll();
-      if (selected !== null) return selected.endpoint;
-      connecting ??= connect().finally(() => {
-        connecting = null;
-      });
-      return connecting;
+    executionEndpoint,
+    beaconEndpoint,
+    /** The execution endpoint and the next fastest usable one (design 1.3). */
+    async executionPair(): Promise<EndpointPair | null> {
+      return pairWith(await executionEndpoint(), candidates());
     },
-    async beaconEndpoint(): Promise<RoutedEndpoint | null> {
-      if (isFirstRoundDue()) await probeAll();
-      if (selectedBeacon?.isChainOk && selectedBeacon.isBeaconOk)
-        return selectedBeacon.endpoint;
-      const next = health
-        .filter((h) => h.isBeaconOk && h.isChainOk)
-        .sort((a, b) => latency(a) - latency(b))[0];
-      selectedBeacon = next ?? null;
-      return selectedBeacon?.endpoint ?? null;
+    /** The beacon endpoint and the next fastest chain-checked beacon one. */
+    async beaconPair(): Promise<EndpointPair | null> {
+      return pairWith(await beaconEndpoint(), beaconCandidates());
+    },
+    /**
+     * Two gateways disagreed: the selected one is failed for execution and
+     * beacon alike, and the mismatch is kept until dismissed (design 1.3).
+     */
+    reportMismatch(found: Omit<CrossCheckMismatch, "atMs">): void {
+      const h = byId(found.selectedId);
+      if (h !== undefined) {
+        markFailed(h, {
+          isOk: false,
+          failure: ProbeFailure.UNHEALTHY,
+          reason: "cross-check mismatch",
+        });
+        h.isBeaconOk = false;
+        if (selectedBeacon === h) selectedBeacon = null;
+      }
+      mismatch = { ...found, atMs: deps.now() };
+      publish();
+    },
+    dismissMismatch(): void {
+      mismatch = null;
+      publish();
     },
     reportExecutionFailure(id: string): void {
       const h = byId(id);

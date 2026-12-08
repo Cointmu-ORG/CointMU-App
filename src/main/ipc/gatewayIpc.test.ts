@@ -11,6 +11,7 @@ const CONNECTED: GatewayStatus = {
   state: GatewayState.CONNECTED,
   endpointId: "gw-1",
   lastOkAtMs: 1_000,
+  mismatch: null,
 };
 
 function handlerFor(channel: string): (...args: unknown[]) => unknown {

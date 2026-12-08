@@ -6,6 +6,7 @@ const status = (state: GatewayState): GatewayStatus => ({
   state,
   endpointId: null,
   lastOkAtMs: 1_000,
+  mismatch: null,
 });
 
 describe("writeBlockKeyOf", () => {
