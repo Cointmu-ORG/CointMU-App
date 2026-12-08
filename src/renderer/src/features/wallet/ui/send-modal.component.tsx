@@ -6,7 +6,7 @@ import {
   GAS_BUFFER_MULTIPLIER,
   GAS_BUFFER_DIVISOR,
 } from "../config/wallet.constants";
-import { type JSX, useState, useEffect, useCallback } from "react";
+import { type JSX, useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ethers } from "ethers";
 import { useWalletAssets } from "../lib/wallet-assets.hook";
@@ -27,6 +27,8 @@ import {
 } from "../model/wallet-asset.types";
 import { useWalletUiStore } from "../model/wallet-ui.store";
 import { resolveSigningChainId } from "../model/signing-chain";
+import { decideSendCheck, SendCheckDecision } from "../model/send-cross-check";
+import { crossCheckAccount } from "../api/cross-check.service";
 import { useAppStore, type PendingTransaction } from "@/shared/model";
 import {
   resolveWallet,
@@ -137,6 +139,8 @@ function SendModal({
   // Settings → Security; on (the default) until the stored value says off.
   const [isPasswordRequired, setIsPasswordRequired] = useState(true);
   const [isConfirming, setIsConfirming] = useState(false);
+  // The "could not double-check" warning is shown once per open modal.
+  const isUncheckedAcknowledged = useRef(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -348,6 +352,26 @@ function SendModal({
     }
 
     try {
+      // Design 1.3: nonce and balance on two gateways before anything is signed.
+      const decision = decideSendCheck(
+        await crossCheckAccount(activeWalletAddress),
+        isUncheckedAcknowledged.current,
+      );
+      if (decision === SendCheckDecision.STOP_MISMATCH) {
+        return {
+          isOk: false,
+          field: "general",
+          message: t("wallet:modals.send.crossCheckMismatch"),
+        };
+      }
+      if (decision === SendCheckDecision.WARN_UNCHECKED) {
+        isUncheckedAcknowledged.current = true;
+        return {
+          isOk: false,
+          field: "general",
+          message: t("wallet:modals.send.crossCheckUnchecked"),
+        };
+      }
       const nonceHex = await call("eth_getTransactionCount", [
         activeWalletAddress,
         "latest",

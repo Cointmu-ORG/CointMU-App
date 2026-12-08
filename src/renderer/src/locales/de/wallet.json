@@ -71,6 +71,8 @@
     "send": {
       "title": "Senden",
       "subtitle": "Übertragen Sie Vermögenswerte an eine andere Adresse.",
+      "crossCheckMismatch": "Zwei Server waren sich bei Ihrem Konto nicht einig, daher wurde nichts gesendet. Die App hat zu einem anderen Server gewechselt. Drücken Sie erneut auf Senden, um noch einmal zu prüfen.",
+      "crossCheckUnchecked": "Die Prüfung mit einem zweiten Server war nicht möglich. Drücken Sie erneut auf Senden, um trotzdem zu senden.",
       "assetLabel": "Vermögenswert",
       "selectToken": "Token auswählen",
       "availableBalance": "Verfügbares Guthaben",
