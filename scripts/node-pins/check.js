@@ -7,7 +7,8 @@
  *
  * Result folder: result.json `{ status: "current" | "bump" | "failed",
  * client, version, pinnedVersion, message? }`; for a bump pins.json,
- * pr-title.txt, pr-body.md and, for geth, geth.env, mac-issue-title.txt,
+ * branch.txt, pr-title.txt, pr-body.md, refused-issue-title.txt,
+ * refused-issue-body.md and, for geth, geth.env, mac-issue-title.txt,
  * mac-issue-body.md; for a failure issue-title.txt and issue-body.md.
  *
  * Env: NODE_PINS_PATH and GETH_ENV_PATH override the repo files (for a
@@ -33,6 +34,7 @@ const {
   failureIssue,
   macGethIssue,
   prBody,
+  prRefusedIssue,
   prTitle,
 } = require("./messages.js");
 const { bumpGethEnv, bumpPins } = require("./pinsUpdate.js");
@@ -68,8 +70,13 @@ function writeOutputs(outDir, files) {
 function writeBump({ outDir, client, version, pins, release, verified }) {
   const pinnedVersion = pins[client].version;
   const bumped = bumpPins(pins, client, version, verified.platformPins);
+  const branch = `${BUMP_BRANCH_PREFIX}${client}`;
+  const refused = prRefusedIssue({ client, version, branch, runUrl: runUrl() });
   const files = {
     "pins.json": `${JSON.stringify(bumped, null, 2)}\n`,
+    "branch.txt": branch,
+    "refused-issue-title.txt": refused.title,
+    "refused-issue-body.md": refused.body,
     "pr-title.txt": prTitle(client, version),
     "pr-body.md": prBody({
       client,
@@ -84,7 +91,7 @@ function writeBump({ outDir, client, version, pins, release, verified }) {
     const issue = macGethIssue({
       version,
       commit: verified.commit,
-      branch: `${BUMP_BRANCH_PREFIX}geth`,
+      branch,
     });
     files["geth.env"] = bumpGethEnv(
       readFileSync(GETH_ENV_PATH, "utf8"),

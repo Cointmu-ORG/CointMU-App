@@ -1,0 +1,53 @@
+name: node-pins
+
+# Weekly check for new geth and Nimbus releases (doc 2.2, N19, #198). A newer
+# release that passes the PGP/tag/SHA512 checks gets one bump PR per client;
+# a failed check gets an issue. Nothing merges by itself.
+#
+# Schedules run only on the default branch, so the weekly run starts once
+# 2.0 reaches main. Until then, run it by hand on MainPoS: the bump PR
+# targets the branch the workflow ran on.
+#
+# Opening the PR needs the repository setting "Allow GitHub Actions to
+# create and approve pull requests"; without it publish.sh opens an issue
+# that links the pushed branch.
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [geth, nimbus]
+    concurrency:
+      group: node-pins-${{ matrix.client }}
+      cancel-in-progress: false
+    steps:
+      # The scripts need no npm packages, so no third-party package code
+      # runs with this job's write token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Check the latest release
+        env:
+          CLIENT: ${{ matrix.client }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/node-pins/check.js "$CLIENT" "$RUNNER_TEMP/node-pins"
+      - name: Open the bump PR or issue
+        env:
+          BASE_BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/node-pins/publish.sh "$RUNNER_TEMP/node-pins"
