@@ -44,42 +44,87 @@ async function fetchRest(
   const have = await sizeOf(file);
   if (have === pin.archiveBytes) return;
   const controller = new AbortController();
-  const aborted = new Promise<never>((_, reject) => {
-    controller.signal.addEventListener("abort", () =>
-      reject(new Error(`no data for ${stallTimeoutMs} ms`)),
-    );
-  });
-  aborted.catch(() => {});
-  let timer = setTimeout(() => controller.abort(), stallTimeoutMs);
+  const stalled = new Error(`no data for ${stallTimeoutMs} ms`);
+  let timer = setTimeout(() => controller.abort(stalled), stallTimeoutMs);
   const headers: Record<string, string> =
     have > 0 ? { Range: `bytes=${have}-` } : {};
-  let fileHandle: FileHandle | undefined;
   try {
-    const response = await Promise.race([
+    const response = await untilAborted(
       fetchImpl(pin.url, { headers, signal: controller.signal }),
-      aborted,
-    ]);
+      controller.signal,
+    );
     const isResume = response.status === HTTP_PARTIAL_CONTENT && have > 0;
     if (!isResume && response.status !== HTTP_OK) {
       throw new Error(`HTTP ${response.status}`);
     }
     if (!response.body) throw new Error("empty response");
-    fileHandle = await open(file, isResume ? "a" : "w", FILE_MODE);
-    let written = isResume ? have : 0;
-    const reader = response.body.getReader();
-    for (;;) {
-      const { done, value } = await Promise.race([reader.read(), aborted]);
-      if (done) break;
-      written += value.length;
-      if (written > pin.archiveBytes) throw verificationFailed();
-      await fileHandle.write(value);
-      clearTimeout(timer);
-      timer = setTimeout(() => controller.abort(), stallTimeoutMs);
-    }
+    await writeBody(response.body, {
+      file,
+      startBytes: isResume ? have : 0,
+      limitBytes: pin.archiveBytes,
+      signal: controller.signal,
+      onChunk: () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(stalled), stallTimeoutMs);
+      },
+    });
   } finally {
     clearTimeout(timer);
     controller.abort();
-    await fileHandle?.close();
+  }
+}
+
+/** Rejects with the abort reason even when the transport ignores the signal. */
+function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), {
+      once: true,
+    });
+    promise.then(resolve, reject);
+  });
+}
+
+interface BodyTarget {
+  readonly file: string;
+  /** Bytes already in the file: append after them, or 0 to rewrite it. */
+  readonly startBytes: number;
+  readonly limitBytes: number;
+  /** Aborted on a stall. */
+  readonly signal: AbortSignal;
+  readonly onChunk: () => void;
+}
+
+/**
+ * Streams the body into the file. A stall cancels the reader, so the pending
+ * read ends; racing every read against the stall instead would keep each
+ * chunk reachable until the download ends.
+ */
+async function writeBody(
+  body: ReadableStream<Uint8Array>,
+  target: BodyTarget,
+): Promise<void> {
+  const reader = body.getReader();
+  // A failed cancel needs no report: the read below fails with the cause.
+  const cancel = (): void => {
+    reader.cancel(target.signal.reason).catch(() => undefined);
+  };
+  target.signal.addEventListener("abort", cancel, { once: true });
+  const flags = target.startBytes > 0 ? "a" : "w";
+  const fileHandle: FileHandle = await open(target.file, flags, FILE_MODE);
+  try {
+    let written = target.startBytes;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      written += value.length;
+      if (written > target.limitBytes) throw verificationFailed();
+      await fileHandle.write(value);
+      target.onChunk();
+    }
+    if (target.signal.aborted) throw target.signal.reason;
+  } finally {
+    target.signal.removeEventListener("abort", cancel);
+    await fileHandle.close();
   }
 }
 
