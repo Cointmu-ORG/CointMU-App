@@ -6,6 +6,7 @@ import {
   mkdtemp,
   readdir,
   readFile,
+  rename,
   rm,
   stat,
   writeFile,
@@ -13,7 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   installBinary,
   installDir,
@@ -22,7 +23,17 @@ import {
 import { NodeBinaryErrorCode } from "./nodeBinaryError";
 import type { BinaryPin } from "./pins";
 
+// The real fs, wrapped so a test can make one call fail like a Windows lock.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...actual, rename: vi.fn(actual.rename), rm: vi.fn(actual.rm) };
+});
+
 const run = promisify(execFile);
+
+function lockError(code: string): NodeJS.ErrnoException {
+  return Object.assign(new Error(`${code}: resource busy or locked`), { code });
+}
 const BINARY = Buffer.from("#!/bin/sh\necho fake node\n");
 const MEMBER = "pkg/bin/fake-node";
 const EXEC_BITS = 0o111;
@@ -99,6 +110,35 @@ describe("installBinary", () => {
     await installBinary(pin, archive, binRoot);
     expect(await readdir(binRoot)).toEqual(["nimbus-26.11.2"]);
   });
+});
+
+describe("installBinary with locked files (Windows antivirus)", () => {
+  it("retries a rename that a scanner briefly blocks", async () => {
+    vi.mocked(rename)
+      .mockRejectedValueOnce(lockError("EPERM"))
+      .mockRejectedValueOnce(lockError("EBUSY"));
+    const path = await installBinary(pin, archive, binRoot);
+    expect(await readFile(path)).toEqual(BINARY);
+  });
+
+  it("keeps the real failure when cleaning up also fails", async () => {
+    const bad = { ...pin, binarySha256: "f".repeat(64) };
+    vi.mocked(rm).mockImplementation(async (path) => {
+      if (String(path).includes(".tmp-")) throw lockError("EBUSY");
+    });
+    await expect(installBinary(bad, archive, binRoot)).rejects.toMatchObject({
+      code: NodeBinaryErrorCode.VERIFICATION_FAILED,
+    });
+  });
+});
+
+afterEach(async () => {
+  const actual =
+    await vi.importActual<typeof import("node:fs/promises")>(
+      "node:fs/promises",
+    );
+  vi.mocked(rename).mockReset().mockImplementation(actual.rename);
+  vi.mocked(rm).mockReset().mockImplementation(actual.rm);
 });
 
 describe("verifyInstalledBinary", () => {

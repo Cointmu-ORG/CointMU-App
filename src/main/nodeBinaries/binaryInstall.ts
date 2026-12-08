@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { chmod, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { join, posix } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { extractMember } from "./archiveExtract";
 import { sha256OfFile } from "./fileSha256";
 import {
@@ -16,6 +17,17 @@ const EXEC_MODE = 0o755;
 const TMP_MARK = ".tmp-";
 const TMP_SUFFIX_BYTES = 4;
 const WORK_SUFFIX = ".x";
+// Windows scanners briefly lock a new .exe (EPERM/EBUSY/EACCES on rename or
+// delete); retry like graceful-fs does.
+const LOCK_CODES: ReadonlySet<string> = new Set(["EPERM", "EBUSY", "EACCES"]);
+const LOCK_ATTEMPTS = 5;
+const LOCK_RETRY_DELAY_MS = 100;
+const REMOVE_OPTIONS = {
+  recursive: true,
+  force: true,
+  maxRetries: LOCK_ATTEMPTS,
+  retryDelay: LOCK_RETRY_DELAY_MS,
+} as const;
 
 /** @returns `<binRoot>/<client>-<version>`, the version's install folder. */
 export function installDir(pin: BinaryPin, binRoot: string): string {
@@ -26,12 +38,39 @@ function binaryFile(pin: BinaryPin, binRoot: string): string {
   return join(installDir(pin, binRoot), posix.basename(pin.binaryPath));
 }
 
+function isLocked(err: unknown): boolean {
+  return LOCK_CODES.has((err as NodeJS.ErrnoException).code ?? "");
+}
+
+async function renameWhenUnlocked(from: string, to: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (err) {
+      if (attempt >= LOCK_ATTEMPTS || !isLocked(err)) throw err;
+      await sleep(LOCK_RETRY_DELAY_MS * attempt);
+    }
+  }
+}
+
+/** Cleanup only: a failure is logged, so it never hides the install's own error. */
+async function removeLeftover(path: string): Promise<void> {
+  try {
+    await rm(path, REMOVE_OPTIONS);
+  } catch (err) {
+    console.warn(
+      "[node-binaries] Could not remove",
+      path,
+      (err as Error).message,
+    );
+  }
+}
+
 async function removeStaleTmp(pin: BinaryPin, binRoot: string): Promise<void> {
   const prefix = `${pin.client}-${pin.version}${TMP_MARK}`;
   for (const name of await readdir(binRoot)) {
-    if (name.startsWith(prefix)) {
-      await rm(join(binRoot, name), { recursive: true, force: true });
-    }
+    if (name.startsWith(prefix)) await removeLeftover(join(binRoot, name));
   }
 }
 
@@ -60,15 +99,15 @@ export async function installBinary(
       throw verificationFailed();
     }
     const staged = join(stage, posix.basename(pin.binaryPath));
-    await rename(extracted, staged);
+    await renameWhenUnlocked(extracted, staged);
     await chmod(staged, EXEC_MODE);
-    await rm(installDir(pin, binRoot), { recursive: true, force: true });
-    await rename(stage, installDir(pin, binRoot));
+    await rm(installDir(pin, binRoot), REMOVE_OPTIONS);
+    await renameWhenUnlocked(stage, installDir(pin, binRoot));
   } finally {
-    await rm(work, { recursive: true, force: true });
-    await rm(stage, { recursive: true, force: true });
+    await removeLeftover(work);
+    await removeLeftover(stage);
   }
-  await rm(archivePath, { force: true });
+  await removeLeftover(archivePath);
   return binaryFile(pin, binRoot);
 }
 
@@ -95,7 +134,7 @@ export async function verifyInstalledBinary(
     );
   }
   if (actual !== pin.binarySha256) {
-    await rm(installDir(pin, binRoot), { recursive: true, force: true });
+    await rm(installDir(pin, binRoot), REMOVE_OPTIONS);
     throw verificationFailed();
   }
   return file;
