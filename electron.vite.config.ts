@@ -6,16 +6,27 @@ import tailwindcss from "@tailwindcss/vite";
 
 const pkg = JSON.parse(readFileSync("./package.json", "utf-8"));
 
+// CI only (validator-keys.yml): builds the validatorKeys probe into the
+// package so the probe runs the bundled code; release builds never set it.
+const validatorKeysProbe: Record<string, string> =
+  process.env.VALIDATOR_KEYS_PROBE === "1"
+    ? { validatorKeysProbe: resolve("scripts/validator-keys/probe.ts") }
+    : {};
+
 // electron-vite externalizes "dependencies" for main and preload by default
 // (build.externalizeDeps), so they need no plugin of their own.
 export default defineConfig({
   main: {
     build: {
+      // @lodestar/types exports only an "import" entry, which the CommonJS
+      // main bundle cannot require, so it is bundled instead.
+      externalizeDeps: { exclude: ["@lodestar/types"] },
       rolldownOptions: {
         input: {
           index: resolve("src/main/app/index.ts"),
           // The explorer block index runs here in a worker thread.
           indexWorker: resolve("src/main/explorerIndex/indexWorker.ts"),
+          ...validatorKeysProbe,
         },
       },
     },

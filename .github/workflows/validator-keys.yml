@@ -1,8 +1,9 @@
 name: Validator keys
 
 # Checks for src/main/validatorKeys and its pinned libraries
-# (docs/node-architecture-2.0.md 3.1): the ethstaker-deposit-cli cross-check.
-# The EIP-2333 and EIP-2335 vectors run in ci.yml's npm test.
+# (docs/node-architecture-2.0.md 3.1): the ethstaker-deposit-cli cross-check,
+# and blst loading in Electron main from a packaged app on each platform.
+# The EIP-2333 and EIP-2335 vectors also run in ci.yml's npm test.
 on:
   pull_request:
     paths:
@@ -71,3 +72,71 @@ jobs:
           node --conditions=import --import tsx
           scripts/validator-keys/cross-check.ts
           "$RUNNER_TEMP/deposit-cli/ethstaker_deposit-cli-d8016bc-linux-amd64/deposit"
+
+  blst-load:
+    name: blst load (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asar: dist/linux-unpacked/resources/app.asar
+            # The probe shows no web content; the runner's chrome-sandbox
+            # is not setuid root, so Chromium's sandbox cannot start.
+            electron: xvfb-run -a npx --no electron --no-sandbox
+          - os: windows-latest
+            asar: dist/win-unpacked/resources/app.asar
+            electron: npx --no electron
+          # Same image as release.yml's macOS (arm64) build.
+          - os: macos-26
+            asar: dist/mac-arm64/CointMU.app/Contents/Resources/app.asar
+            electron: npx --no electron
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          # Its npm caching runs `npm config get cache` with Node's bundled
+          # npm 11, which devEngines rejects.
+          package-manager-cache: false
+
+      # bash so the same script runs on the Windows runner.
+      - name: Use pinned npm
+        id: npm
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+          echo "cache=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm.outputs.cache }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install xvfb (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xvfb
+
+      # With scripts, as release.yml installs: Electron's binary and
+      # electron-builder's install-app-deps.
+      - run: npm ci
+
+      # blst in plain Node on this platform.
+      - run: npx --no vitest run src/main/validatorKeys
+
+      - name: Package with the probe entry
+        shell: bash
+        run: npm run build && npx --no electron-builder --dir --publish never
+        env:
+          VALIDATOR_KEYS_PROBE: "1"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Load blst in Electron main from the packaged app
+        shell: bash
+        run: ${{ matrix.electron }} scripts/validator-keys/blst-probe.cjs "${{ matrix.asar }}"
