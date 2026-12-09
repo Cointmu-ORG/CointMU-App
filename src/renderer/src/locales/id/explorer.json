@@ -144,7 +144,7 @@
     "nodeOffline": "Node sedang offline",
     "nodeOfflineHint": "Jalankan node atau aktifkan RPC di Pengaturan untuk melihat aktivitas jaringan."
   },
-  "indexPaused": "Explorer lokal akan aktif dalam pembaruan mendatang.",
+  "indexPaused": "Explorer lokal dimulai setelah CointMU terhubung.",
   "minerDistribution": {
     "title": "Penerima biaya",
     "subtitle": {
@@ -167,6 +167,9 @@
     "indexing": "Mengindeks blok · {{percent}}% · data parsial",
     "nodeUnreachable": "Node tidak terjangkau · menampilkan blok terindeks hingga #{{block}}",
     "progressLabel": "Progres indeks blok",
+    "newerIndex": "Indeks blok dibuat oleh CointMU versi yang lebih baru dan disimpan apa adanya. Perbarui aplikasi untuk menggunakannya.",
+    "sourceMismatch": "Pengindeksan berhenti: sumber data tidak cocok dengan indeks. Menampilkan blok yang sudah terindeks.",
+    "migrationFailed": "Indeks blok tidak dapat ditingkatkan dan disimpan tanpa perubahan. Kosongkan ruang disk Anda, lalu mulai ulang CointMU.",
     "unavailable": "Indeks blok tidak tersedia",
     "others": "Lainnya",
     "addressYou": "{{address}} (Anda)"

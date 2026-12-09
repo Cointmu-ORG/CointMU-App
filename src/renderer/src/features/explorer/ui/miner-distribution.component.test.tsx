@@ -3,7 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExplorerIndexPhase } from "@bridge/types";
+import type { MinerDistribution as MinerDistributionModel } from "@/entities/miner";
+import { PAUSED_RECHECK_MS } from "../lib/index-paused.hook";
 import { MinerDistribution } from "./miner-distribution.component";
+import { MinerIndexNotice } from "./miner-index-notice.component";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
@@ -52,7 +55,7 @@ afterEach(() => {
 });
 
 describe("MinerDistribution while the index is paused", () => {
-  it("says the local explorer comes in an update, not the empty state", async () => {
+  it("says the local explorer starts once connected, not the empty state", async () => {
     stubExplorer(ExplorerIndexPhase.PAUSED);
 
     const text = await mount();
@@ -65,5 +68,52 @@ describe("MinerDistribution while the index is paused", () => {
     stubExplorer(ExplorerIndexPhase.INDEXING);
 
     expect(await mount()).not.toContain(PAUSED_KEY);
+  });
+
+  it("drops the message once the index starts mid-run", async () => {
+    vi.useFakeTimers();
+    stubExplorer(ExplorerIndexPhase.PAUSED);
+    expect(await mount()).toContain(PAUSED_KEY);
+
+    stubExplorer(ExplorerIndexPhase.INDEXING);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PAUSED_RECHECK_MS);
+    });
+
+    expect(container.textContent).not.toContain(PAUSED_KEY);
+    vi.useRealTimers();
+  });
+});
+
+describe("MinerIndexNotice when indexing stopped", () => {
+  const distribution = (phase: ExplorerIndexPhase): MinerDistributionModel =>
+    ({
+      isComplete: false,
+      progress: {
+        phase,
+        lowestBlock: 10,
+        highestBlock: 20,
+        nodeHead: 30,
+        percent: 40,
+      },
+    }) as unknown as MinerDistributionModel;
+
+  it.each([
+    [ExplorerIndexPhase.NEWER_INDEX, "explorer:minerDistribution.newerIndex"],
+    [
+      ExplorerIndexPhase.MIGRATION_FAILED,
+      "explorer:minerDistribution.migrationFailed",
+    ],
+    [
+      ExplorerIndexPhase.SOURCE_MISMATCH,
+      "explorer:minerDistribution.sourceMismatch",
+    ],
+  ])("says why for %s, with no progress bar", async (phase, key) => {
+    await act(async () => {
+      root.render(<MinerIndexNotice distribution={distribution(phase)} />);
+    });
+
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(key);
+    expect(container.querySelector('[role="progressbar"]')).toBeNull();
   });
 });

@@ -6,8 +6,7 @@ import {
   isTcpReachable,
 } from "./peerWatchdog";
 import { NODE_CHANNELS } from "../../../bridge/ipc-channels";
-import { NodeRecoveryStage, type SyncStallStep } from "../../../bridge/types";
-import { requestIndexRebuild } from "../../explorerIndex/explorerIndexService";
+import type { SyncStallStep } from "../../../bridge/types";
 import {
   reportPeerHint,
   reportRecoveryEvent,
@@ -50,10 +49,9 @@ export function createNodeRecovery(store: AppStore): GethRecovery {
     resolveRpcPort: () =>
       (store.get("advanced.httpRpc") ?? true) ? getRpcPort() : null,
     broadcast: (event) => {
+      // The explorer index stays: the chain is the same, and the index
+      // waits while geth syncs again (design 4.1).
       reportRecoveryEvent(event);
-      if (event.stage === NodeRecoveryStage.QUARANTINED) {
-        requestIndexRebuild("chaindata quarantined");
-      }
       BrowserWindow.getAllWindows().forEach((win) => {
         win.webContents.send(NODE_CHANNELS.RECOVERY, event);
       });

@@ -10,6 +10,7 @@ import {
 } from "./blockIndex.fixtures";
 import { DatabaseSync } from "node:sqlite";
 import { BlockStore, BlockStoreInvalidError, RANGE_SQL } from "./blockStore";
+import { MetaKey } from "./indexedBlock";
 
 const HEAD_TIME = 1_800_000_000;
 const MINER_A = addressOf(0xa);
@@ -86,13 +87,13 @@ describe("BlockStore.open", () => {
   it("reopens the saved range, genesis hash and hashes", () => {
     const chain = buildChain({ length: 10, headTime: HEAD_TIME });
     store.insert(chain.slice(4));
-    store.setGenesisHash(chain[0].hash);
+    store.setMeta(MetaKey.GENESIS_HASH, chain[0].hash);
     store.close();
 
     store = BlockStore.open(dir);
 
     expect(store.range()).toEqual({ low: 4, high: 9 });
-    expect(store.genesisHash()).toBe(chain[0].hash);
+    expect(store.meta(MetaKey.GENESIS_HASH)).toBe(chain[0].hash);
     expect(store.blockAt(7)).toEqual({
       hash: chain[7].hash,
       parentHash: chain[6].hash,
