@@ -1,0 +1,53 @@
+{
+  "comment": "Output of ethstaker-deposit-cli v1.3.0 (linux-amd64, sha256 89ecdfd5bb312c723b1feb7e09762be2510fd75df03d91876fad7f247b7238f2) for throwaway test inputs only: existing-mnemonic, mnemonic 'abandon' x23 + 'art', index 0, password throwaway-test-pw, withdrawal address 0x1111111111111111111111111111111111111111, devnet_chain_setting fork version c0de0000 with a zero genesis validators root.",
+  "depositData": {
+    "0x01": {
+      "pubkey": "b384f767d964e100c8a9b21018d08c25ffebae268b3ab6d610353897541971726dbfc3c7463884c68a531515aab94c87",
+      "withdrawal_credentials": "0100000000000000000000001111111111111111111111111111111111111111",
+      "amount": 32000000000,
+      "signature": "84826387a57b4a6ba82cc288acdbee1f3b19fca183f3a3ac1489486f5027960abda56215f54e10e38e744eeb336629cb19f6d774faa5f06331cceb590da6d9aa2b825da8fcd091e599738bd1776568aa99a1ed3a6ac7e856bd7835540143ed7c",
+      "deposit_message_root": "c4cc92fc366b117fea57bb2008809bd881a90ba049ebfaea60dd68433807df67",
+      "deposit_data_root": "b2290b7fc8318455d3eb98ca7d234e703511a2172e51d821bd3cd34e3f6676e7",
+      "fork_version": "c0de0000"
+    },
+    "0x02": {
+      "pubkey": "b384f767d964e100c8a9b21018d08c25ffebae268b3ab6d610353897541971726dbfc3c7463884c68a531515aab94c87",
+      "withdrawal_credentials": "0200000000000000000000001111111111111111111111111111111111111111",
+      "amount": 32000000000,
+      "signature": "a4b47e9b7371df839055911349d257973af6f0498ddf7fc4eba8e67c6634e464601096a9c06d065dfa0ef6afde14383e00807b0e3ccfe6ea9dd93f0b68b55fcee78520cafa482e4b66c55097343b1bc09c1009539405b738c45f7c4bdb86e3de",
+      "deposit_message_root": "fbf2029f4f1e73854623e7f337df008163527349106ded08e15b8b556eaf159d",
+      "deposit_data_root": "0adeac70b3dac9e171fe16b23472501f08cb5154e74a0ae3520fb4dc4174e5fe",
+      "fork_version": "c0de0000"
+    }
+  },
+  "keystore": {
+    "crypto": {
+      "kdf": {
+        "function": "scrypt",
+        "params": {
+          "dklen": 32,
+          "n": 262144,
+          "r": 8,
+          "p": 1,
+          "salt": "ed7fe6a55c75f3ca1a302a96f0bb01acfaa733b07c8bb3b5b166cec36c27a436"
+        },
+        "message": ""
+      },
+      "checksum": {
+        "function": "sha256",
+        "params": {},
+        "message": "38061e4c66663fd4979b5ed9f0bde121dece4bf7ba5fea2555f0c66aa51f7b4a"
+      },
+      "cipher": {
+        "function": "aes-128-ctr",
+        "params": { "iv": "89c993f18f7364db76c29611b5e08158" },
+        "message": "8b8e869f330f4c06d708e08b979376f125e17a15693107c5a771c625d5332fbd"
+      }
+    },
+    "description": "",
+    "pubkey": "b384f767d964e100c8a9b21018d08c25ffebae268b3ab6d610353897541971726dbfc3c7463884c68a531515aab94c87",
+    "path": "m/12381/3600/0/0/0",
+    "uuid": "36783892-5f19-49cd-85b6-71fd7f833118",
+    "version": 4
+  }
+}
