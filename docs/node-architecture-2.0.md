@@ -745,7 +745,8 @@ Added in one migration from version 1 (existing rows unchanged):
 | `blocks.difficulty TEXT NULL`, `blocks.nonce BLOB NULL`                                                                                                         | pre-merge blocks indexed from now on; rows from 1.x keep NULL (O3)                                                                      |
 | `withdrawals (block_number, idx, validator_index, address, amount_gwei, PRIMARY KEY (block_number, idx)) WITHOUT ROWID`, with a delete trigger tied to `blocks` | post-merge withdrawals                                                                                                                  |
 | `meta` keys `finalizedNumber` (updated from `eth_getBlockByNumber("finalized")`) and `mergeBlockNumber`                                                         | the finalized marker: every row at or below it is final; and where PoS starts                                                           |
-| `miner_id`, `miners`, `miner_days` unchanged                                                                                                                    | the header's coinbase field is the miner before the merge and the fee recipient after it; the UI already labels it fee recipient (#185) |
+| `miner_id`, `miners`, `miner_days` unchanged (names kept in 2.0, #211)                                                                                          | the header's coinbase field is the miner before the merge and the fee recipient after it; the UI already labels it fee recipient (#185) |
+| `meta` key `lightBackfillFloor`                                                                                                                                 | the 7-day floor (4.4) set when light mode seeds an empty index, so a restart does not backfill past it                                  |
 
 v1 stored no nonce or difficulty, so there is nothing PoW-specific to carry over besides the coinbase
 already in `miner_id`.
@@ -761,9 +762,12 @@ Migration steps, in the worker before indexing starts:
 4. Keep the backup until the next start after a successful migration, then delete it.
 
 Repeating it is safe: at version 2 the migration does nothing, and a crash during step 2 leaves
-version 1 and the backup, so the next start runs it again. Two details are **UNVERIFIED** and get
-tests in Phase 6: that `PRAGMA user_version` inside the transaction rolls back with it [S35], and
-that `VACUUM INTO` works through `node:sqlite` in the Electron version in use.
+version 1 and the backup, so the next start runs it again. Two details were **UNVERIFIED** until
+Phase 6 and are now tested (`blockStoreSchema.test.ts`) and checked in Electron 45.4.1 (SQLite
+3.54.1): `PRAGMA user_version` inside the transaction rolls back with it [S35], and `VACUUM INTO`
+works through `node:sqlite`. `VACUUM INTO` refuses an existing target, so a backup left by a
+crashed attempt is replaced (the file is still version 1 then). The journal mode switches to WAL
+only after the migration, so a failed backup leaves the file byte for byte as it was.
 
 ### 4.4 Data source and backfill
 
