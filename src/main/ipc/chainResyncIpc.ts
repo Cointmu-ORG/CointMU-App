@@ -26,7 +26,6 @@ import {
 } from "../geth/recovery/chaindataQuarantine";
 import { resolveChainDataPath } from "../geth/recovery/recoveryPathGuard";
 import { callGethRpc, safeParseHex } from "../geth/rpc/rpcUtils";
-import { requestIndexRebuild } from "../explorerIndex/explorerIndexService";
 import { setTokenScanPaused } from "../tokens/tokenScanService";
 import { assertFullNodeMode } from "../network/nodeModeGuard";
 import type { AppStore } from "../store/appStore";
@@ -104,7 +103,6 @@ export function registerChainResyncHandlers(store: AppStore): void {
         hasGethExited,
         setTokenScanPaused,
         startNode: () => spawnGethProcess(store),
-        requestIndexRebuild,
         saveBackupHead,
       });
     },

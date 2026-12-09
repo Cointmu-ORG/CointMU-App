@@ -16,7 +16,6 @@ export interface ChainResyncDeps {
   readonly hasGethExited: () => boolean;
   readonly setTokenScanPaused: (isPaused: boolean) => void;
   readonly startNode: () => Promise<void>;
-  readonly requestIndexRebuild: (reason: string) => void;
   /** Persists the head the backup reached; null once there is no backup. */
   readonly saveBackupHead: (headBlock: number | null) => void;
 }
@@ -60,7 +59,7 @@ export async function resyncFromGenesis(
     const backupName = await quarantineChainData(dataDir);
     // Without a known head the backup waits for "Delete backup".
     deps.saveBackupHead(backupName && headBlock !== null ? headBlock : null);
-    deps.requestIndexRebuild("chain resynced from genesis");
+    // The explorer index stays and waits while geth syncs again (design 4.1).
     return { ok: true };
   } catch (err) {
     console.error("[resync] Resync from genesis failed:", err);

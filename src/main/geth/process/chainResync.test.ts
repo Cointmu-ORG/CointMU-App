@@ -36,7 +36,6 @@ function createDeps(overrides: Partial<ChainResyncDeps> = {}) {
     hasGethExited: () => true,
     setTokenScanPaused: (isPaused) => calls.push(`tokens:${isPaused}`),
     startNode: vi.fn(async () => void calls.push("start")),
-    requestIndexRebuild: () => calls.push("index"),
     saveBackupHead: vi.fn(),
     ...overrides,
   };
@@ -64,13 +63,7 @@ describe("resyncFromGenesis", () => {
     const result = await resyncFromGenesis(deps);
 
     expect(result).toEqual({ ok: true });
-    expect(calls).toEqual([
-      "tokens:true",
-      "stop",
-      "index",
-      "start",
-      "tokens:false",
-    ]);
+    expect(calls).toEqual(["tokens:true", "stop", "start", "tokens:false"]);
     expect(existsSync(join(dataDir, "geth", "chaindata"))).toBe(false);
     expect(existsSync(join(dataDir, "keystore", "key.json"))).toBe(true);
     expect(await listChainDataBackups(dataDir)).toHaveLength(1);

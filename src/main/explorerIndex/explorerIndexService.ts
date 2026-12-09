@@ -7,9 +7,14 @@ import {
   type MinerDistributionResult,
   type MinerRange,
 } from "../../bridge/types";
-import { getNetworkId } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import { nodeHttpUrl } from "../geth/rpc/rpcUtils";
+import { getActiveProfile } from "../network/activeNetwork";
+import { getGatewaySelector } from "../network/gatewayRpc";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
+import { relayGatewayBatch } from "./gatewayRelay";
+import type { SlotTiming } from "./indexedBlock";
+import { adoptLegacyIndexDir } from "./indexFiles";
 import type {
   IndexWorkerData,
   IndexWorkerMessage,
@@ -17,6 +22,8 @@ import type {
 } from "./indexWorkerProtocol";
 
 const INDEX_DIR_NAME = "explorer-index";
+// 1.x named the folder after the chain ID it ran: 1912 (design 4.2).
+const LEGACY_INDEX_DIR = "1912";
 // Built next to index.js as its own entry (electron.vite.config.ts).
 const WORKER_FILE_NAME = "indexWorker.js";
 // A VACUUM holds the worker for ~0.5 s per 300k blocks; queries wait for it.
@@ -48,9 +55,46 @@ let pendingRebuildReason: string | null = null;
 let nextRequestId = 1;
 const pending = new Map<number, (value: Reply) => void>();
 
-function onWorkerMessage(message: IndexWorkerMessage): void {
+function onWorkerMessage(from: Worker, message: IndexWorkerMessage): void {
   if (message.type === "log") console[message.level](message.message);
   if (message.type === "reply") pending.get(message.id)?.(message.value);
+  if (message.type === "rpc") {
+    void relayGatewayBatch(getGatewaySelector(), message.requests).then(
+      (replies) =>
+        from.postMessage({
+          type: "rpc-reply",
+          id: message.id,
+          replies,
+        } satisfies IndexWorkerRequest),
+    );
+  }
+}
+
+/** @returns The worker's start data for the active profile and node mode. */
+function workerDataForThisRun(): IndexWorkerData {
+  const profile = getActiveProfile();
+  const isLightMode = getNodeMode() === NodeMode.LIGHT;
+  const params = profile.chainParams;
+  const slotTiming: SlotTiming | null =
+    params === null
+      ? null
+      : {
+          beaconGenesisTime: params.beaconGenesisTime,
+          slotSeconds: params.slotDurationMs / MS_PER_SECOND,
+        };
+  return {
+    dir: adoptLegacyIndexDir(
+      join(app.getPath("userData"), INDEX_DIR_NAME),
+      profile.id,
+      [String(profile.chainId), LEGACY_INDEX_DIR],
+    ),
+    source: isLightMode
+      ? { kind: "gateway" }
+      : { kind: "local", rpcUrl: nodeHttpUrl(getRpcPort()) },
+    isLightMode,
+    slotTiming,
+    rebuildReason: pendingRebuildReason,
+  };
 }
 
 function onWorkerExit(exited: Worker, code: number): void {
@@ -62,25 +106,25 @@ function onWorkerExit(exited: Worker, code: number): void {
 }
 
 /**
- * Starts the explorer block index of the active network in a worker thread,
- * stored in <userData>/explorer-index/<networkId> apart from the chaindata.
- * Called after every geth spawn; a no-op while the worker runs. When the worker
- * cannot start, queries answer null and the app runs on.
+ * Starts the explorer block index of the active profile in a worker thread,
+ * stored in <userData>/explorer-index/<profile id> apart from the chaindata
+ * (a 1.x folder named 1912 is renamed first). Full mode reads the local node;
+ * light mode reads the gateways through main. Called after every geth spawn
+ * and after the first gateway round; a no-op while the worker runs. When the
+ * worker cannot start, queries answer null and the app runs on.
  */
 export function startExplorerIndex(): void {
   if (worker !== null) return;
   hasStarted = true;
-  const workerData: IndexWorkerData = {
-    dir: join(app.getPath("userData"), INDEX_DIR_NAME, getNetworkId()),
-    rpcUrl: nodeHttpUrl(getRpcPort()),
-    rebuildReason: pendingRebuildReason,
-  };
-  pendingRebuildReason = null;
   try {
+    const workerData = workerDataForThisRun();
+    pendingRebuildReason = null;
     const started = new Worker(join(__dirname, WORKER_FILE_NAME), {
       workerData,
     });
-    started.on("message", onWorkerMessage);
+    started.on("message", (message: IndexWorkerMessage) =>
+      onWorkerMessage(started, message),
+    );
     started.on("error", (err) =>
       console.error("[explorer-index] Index worker failed:", err),
     );
@@ -127,9 +171,9 @@ export function queryIndexStatus(): Promise<ExplorerIndexStatus | null> {
 }
 
 /**
- * Wipes the index before its next step, e.g. after chaindata was quarantined.
- * Recovery stops geth (and with it the worker) first, so a request made while
- * no worker runs is carried to the next start.
+ * Deletes the index before its next step: the user's reset (Settings →
+ * Explorer cache, Clear cache), the only path that deletes it (design 4.1).
+ * A request made while no worker runs is carried to the next start.
  */
 export function requestIndexRebuild(reason: string): void {
   if (worker === null) {

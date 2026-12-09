@@ -29,7 +29,7 @@ export function getGatewaySelector(): EndpointSelector | null {
   return activeSelector;
 }
 
-type CallSelector = Pick<
+export type CallSelector = Pick<
   EndpointSelector,
   | "executionEndpoint"
   | "executionPair"

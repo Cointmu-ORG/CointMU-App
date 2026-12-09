@@ -16,7 +16,7 @@ function brokenIndexer(): BlockIndexer {
 }
 
 describe("answerQuery", () => {
-  it("answers null and requests a rebuild when a read fails", () => {
+  it("answers null and keeps the index when a read fails", () => {
     const indexer = brokenIndexer();
     vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -29,6 +29,6 @@ describe("answerQuery", () => {
       }),
     ).toBeNull();
     expect(answerQuery(indexer, { type: "status", id: 2 })).toBeNull();
-    expect(indexer.requestRebuild).toHaveBeenCalledTimes(2);
+    expect(indexer.requestRebuild).not.toHaveBeenCalled();
   });
 });

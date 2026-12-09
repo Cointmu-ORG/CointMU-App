@@ -39,18 +39,29 @@ function coversRange(
 
 /**
  * Builds the miner distribution of a time range from the block index.
- * @param store - The open block index.
+ * @param store - The open block index, or null when there is none this run.
  * @param status - The index status the result reports.
  * @param range - The time window.
  * @param nowSeconds - The current Unix time.
- * @returns The top miners, the rest as one sum, and whether the range is complete.
+ * @returns The top miners, the rest as one sum, and whether the range is
+ *   complete; empty and incomplete without an index.
  */
 export function buildMinerDistribution(
-  store: BlockStore,
+  store: BlockStore | null,
   status: ExplorerIndexStatus,
   range: MinerRange,
   nowSeconds: number,
 ): MinerDistributionResult {
+  if (store === null) {
+    return {
+      range,
+      miners: [],
+      otherBlocks: 0,
+      totalBlocks: 0,
+      isComplete: false,
+      status,
+    };
+  }
   const since = rangeStart(range, nowSeconds);
   const shares: MinerShare[] = [...store.countByMiner(since)]
     .filter(([, blocks]) => blocks > 0)

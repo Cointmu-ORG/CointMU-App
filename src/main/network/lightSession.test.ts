@@ -108,7 +108,7 @@ describe("lightStartupSteps", () => {
     expect(stopOrphan).toHaveBeenCalledOnce();
   });
 
-  it("starts the explorer index on a dev devnet run's env RPC", async () => {
+  it("starts the explorer index on a dev devnet run", async () => {
     vi.mocked(getDevnetConfig).mockReturnValue(DEV_RUN);
     const steps = lightStartupSteps({
       stopOrphan: async () => undefined,
@@ -120,7 +120,7 @@ describe("lightStartupSteps", () => {
     expect(startExplorerIndex).toHaveBeenCalledOnce();
   });
 
-  it("leaves the explorer index paused on mainnet (until phase 6)", async () => {
+  it("starts the explorer index on the gateways without a devnet config", async () => {
     const steps = lightStartupSteps({
       stopOrphan: async () => undefined,
       firstRound: Promise.resolve(),
@@ -128,6 +128,21 @@ describe("lightStartupSteps", () => {
 
     await steps.spawn();
 
+    expect(startExplorerIndex).toHaveBeenCalledOnce();
+  });
+
+  it("starts the explorer index only after the first gateway round", async () => {
+    let finishRound = (): void => {};
+    const firstRound = new Promise<void>((resolve) => (finishRound = resolve));
+    const spawning = lightStartupSteps({
+      stopOrphan: async () => undefined,
+      firstRound,
+    }).spawn();
+
+    await Promise.resolve();
     expect(startExplorerIndex).not.toHaveBeenCalled();
+    finishRound();
+    await spawning;
+    expect(startExplorerIndex).toHaveBeenCalledOnce();
   });
 });
