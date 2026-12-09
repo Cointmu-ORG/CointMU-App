@@ -6,7 +6,9 @@ import { networkInterfaces } from "node:os";
 import {
   findAvailableP2pPort,
   findAvailablePort,
+  getNimbusPorts,
   isIpv6Unavailable,
+  resolveNimbusPorts,
 } from "./ports";
 
 const udp = vi.hoisted(() => ({ takenPorts: new Set<number>() }));
@@ -159,12 +161,12 @@ describe("findAvailablePort", () => {
     await expect(findAvailablePort(START_PORT)).resolves.toBe(START_PORT + 2);
   });
 
-  it("never returns the reserved port, even when it looks free", async () => {
-    freePorts(START_PORT, START_PORT + 1);
+  it("never returns a reserved port, even when it looks free", async () => {
+    freePorts(START_PORT, START_PORT + 1, START_PORT + 2);
 
-    await expect(findAvailablePort(START_PORT, START_PORT)).resolves.toBe(
-      START_PORT + 1,
-    );
+    await expect(
+      findAvailablePort(START_PORT, [START_PORT, START_PORT + 1]),
+    ).resolves.toBe(START_PORT + 2);
   });
 
   it.each(["EAFNOSUPPORT", "EADDRNOTAVAIL"])(
@@ -290,5 +292,44 @@ describe("findAvailableP2pPort", () => {
     }
 
     await expect(findAvailableP2pPort(P2P_PORT)).resolves.toBe(P2P_PORT);
+  });
+});
+
+describe("resolveNimbusPorts", () => {
+  const range = (start: number, length: number): number[] =>
+    Array.from({ length }, (_, i) => start + i);
+
+  beforeEach(() => {
+    udp.takenPorts.clear();
+  });
+
+  it("picks Nimbus's defaults when they are free", async () => {
+    freePorts(...range(9000, 5), ...range(5052, 5));
+
+    await resolveNimbusPorts();
+
+    expect(getNimbusPorts()).toEqual({
+      p2p: 9000,
+      quic: 9001,
+      rest: 5052,
+      keymanager: 5053,
+    });
+  });
+
+  it("moves P2P off 9000 when its UDP side is taken, QUIC off the new P2P port", async () => {
+    freePorts(...range(9000, 5), ...range(5052, 5));
+    udp.takenPorts.add(9000);
+
+    await resolveNimbusPorts();
+
+    expect(getNimbusPorts()).toMatchObject({ p2p: 9001, quic: 9002 });
+  });
+
+  it("gives the keymanager its own port when REST moves onto 5053", async () => {
+    freePorts(...range(9000, 5), ...range(5053, 5));
+
+    await resolveNimbusPorts();
+
+    expect(getNimbusPorts()).toMatchObject({ rest: 5053, keymanager: 5054 });
   });
 });
