@@ -549,10 +549,14 @@ Library rules:
 - `create()` does not check that the public key matches the secret [S39]. The app computes the
   public key with `blst`, then decrypts the new keystore and compares before it writes anything.
 - `@noble/curves` is **not** added: `blst` already verifies signatures (N9 amended, see 9.1).
-- `blst` is a native module. That it loads in Electron's main process on all three platforms, and
-  that electron-builder unpacks the prebuilt `.node` file from the asar archive, is **UNVERIFIED**
-  (Phase 11). If it fails, the fallback is ChainSafe's `@chainsafe/bls` with its WASM back end,
-  decided with the maintainers then.
+- `blst` is a native module. Verified in Phase 11 (2026-12-09, `validator-keys.yml` job
+  `blst-load`): electron-builder unpacks the prebuilt `.node` file into `app.asar.unpacked`, and
+  Electron 45.4.1's main process loads it from a packaged app on Linux x64, Windows x64 and
+  macOS arm64. The job reruns on every PR that touches these packages. If it ever fails, the
+  fallback is ChainSafe's `@chainsafe/bls` with its WASM back end, decided with the maintainers
+  then.
+- `@lodestar/types` exports only an `import` entry, which the CommonJS main bundle cannot
+  `require`, so electron-vite bundles it into main instead of externalizing it (Phase 11).
 - Bumps go through a normal reviewed PR that reruns the CI checks below.
 
 **CI checks** (Phase 11, every PR that touches `validatorKeys/` or these packages):
@@ -566,6 +570,9 @@ Library rules:
    (`--devnet_chain_setting`) and both 0x01 and 0x02 credentials, the public keys, withdrawal
    credentials, `deposit_message_root`, `deposit_data_root` and signatures must be equal, and each
    tool must decrypt the other's keystore. Linux CI only; the CLI never ships in the app.
+   Until the profiles pin a genesis fork version (`chainParams` is null in both), the check uses a
+   test chain setting: fork version `0xc0de0000` and a zero genesis validators root (decided
+   2026-12-08). It switches to the profile's values in the pin PR that adds them.
 
 **Keystore password (N8).** The app generates a random password per keystore and keeps it with
 Electron `safeStorage`; where no OS keychain is available it falls back to a 0600 file and says

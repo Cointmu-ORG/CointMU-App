@@ -4,6 +4,7 @@
     "src/main/**/*",
     "src/bridge/**/*",
     "resources/node-binaries/*.json",
+    "src/main/validatorKeys/fixtures/*.json",
     "scripts/**/*.ts",
     "electron.vite.config.ts",
     "vitest.config.ts"
