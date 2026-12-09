@@ -45,6 +45,10 @@
     "version": "node scripts/sync-release-files.js"
   },
   "dependencies": {
+    "@chainsafe/bls-keygen": "0.4.0",
+    "@chainsafe/bls-keystore": "3.1.0",
+    "@chainsafe/blst": "2.2.0",
+    "@lodestar/types": "2.0.0",
     "@sentry/core": "11.10.0",
     "@sentry/electron": "^8.4.0",
     "boring-avatars": "^2.0.4",
