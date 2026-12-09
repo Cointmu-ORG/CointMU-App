@@ -1,31 +1,36 @@
-// Windows shutdown check with a real geth 1.10.26 (#97). 2.0 no longer ships
-// it (N19): the workflow downloads the official build, pinned by sha256, to
-// resources/bin/win, and the test makes its chain with its own genesis
-// (windowsShutdown.genesis.json). Stops geth through
-// every path the app uses, and ends "the app" the ways it can die, then proves
-// each stop was clean: geth logs "Got interrupt, shutting down" and its next
-// start reports no "Unclean shutdown detected". Each scenario runs on a fresh
-// test chain (chain id 19129 + n, dead loopback bootnode, no mining), because
-// geth repeats every recorded unclean shutdown on each later start.
+// geth shutdown check with the pinned geth (#97; doc 1.5 row D). The test
+// installs it the app's way (ensureNodeBinary: pins.json, sha256 checks) into
+// <userData>/node/bin, and every spawn verifies it again, as in the app. It
+// makes its chain with its own post-merge genesis
+// (windowsShutdown.genesis.json). Stops geth through every path the app uses,
+// and ends "the app" the ways it can die, then proves each stop was clean:
+// geth logs "Got interrupt, shutting down" and "Blockchain stopped", and its
+// next start reports no "Unclean shutdown detected". (geth 1.17 writes its
+// unclean-shutdown marker without syncing, so on an idle test chain a kill
+// loses the marker too: "Blockchain stopped" is the evidence that counts.)
+// Each scenario runs on a fresh test chain (chain id 19129 + n, dead loopback
+// bootnode, no consensus client, so no blocks).
 //
-// Runs only with GETH_SHUTDOWN_E2E=1: the windows-geth-check workflow, or
-// locally (Linux too) inside a network namespace. It imports nothing that main
-// lacks (see appLaunch), so the same file runs against main, where
-// EXPECT_SHUTDOWN=unclean inverts the verdict. GETH_SHUTDOWN_EVIDENCE_DIR
+// Runs only with GETH_SHUTDOWN_E2E=1: the windows-geth-check workflow
+// (windows-geth-check and linux-geth-check jobs, which replace the 1.x
+// AppImage signal matrix), or locally. GETH_SHUTDOWN_USER_DATA picks the
+// userData folder (a temporary one by default); GETH_SHUTDOWN_EVIDENCE_DIR
 // receives every scenario's geth log and results.json.
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const sink = await vi.hoisted(async () => {
-  const { mkdtempSync } = await import("node:fs");
+  const { mkdirSync, mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join: joinPath } = await import("node:path");
+  const userData = process.env.GETH_SHUTDOWN_USER_DATA;
+  if (userData) mkdirSync(userData, { recursive: true });
   return {
-    root: mkdtempSync(joinPath(tmpdir(), "cointmu-shutdown-")),
+    root: userData || mkdtempSync(joinPath(tmpdir(), "cointmu-shutdown-")),
     lines: [] as string[],
   };
 });
@@ -62,21 +67,17 @@ vi.mock("../../diagnostics/gethReporting", () => ({
 import { killGethProcess, spawnGethProcess } from "./gethProcess";
 import { watcherCommand } from "./gethWatcherProcess";
 import { getGethIpcPath, prepareGethIpcEndpoint } from "./ipcEndpointLifecycle";
-import {
-  loadNetworkId,
-  resolveDataDir,
-  resolveDataRoot,
-} from "./networkConfig";
+import { ensureNodeBinary, nodeBinRoot } from "../../nodeBinaries";
+import { gethDataDir, loadNetworkId, nodeRoot } from "./networkConfig";
+import { nodeLaunchCommand } from "./nodeSupervisor";
+import { writeNodePidFile } from "./nodePidFile";
 import { restartNodeByUser } from "./nodeRestart";
-import {
-  GETH_GRACEFUL_TIMEOUT_MS,
-  stopOrphanedGeth,
-  writeGethPidFile,
-} from "./orphanedGeth";
+import { runNodeStartup } from "./nodeStartup";
+import { GETH_GRACEFUL_TIMEOUT_MS, stopOrphanedNode } from "./orphanedGeth";
+import { GETH_READY_WAIT_MS } from "./gethReadiness";
 import { findAvailableP2pPort, getAuthRpcPort, getRpcPort } from "./ports";
 import {
   FAKE_MAIN,
-  appLaunch,
   isAlive,
   makeTestStore,
   windowsChildPids,
@@ -86,29 +87,29 @@ import { callGethRpc } from "../rpc/rpcUtils";
 
 const IS_ENABLED = process.env.GETH_SHUTDOWN_E2E === "1";
 const IS_WINDOWS = process.platform === "win32";
-const EXPECT_CLEAN = process.env.EXPECT_SHUTDOWN !== "unclean";
 const EVIDENCE_DIR =
   process.env.GETH_SHUTDOWN_EVIDENCE_DIR || join(sink.root, "evidence");
 const TEST_CHAIN_BASE = 19129;
 const READY_LINE = "Started P2P networking";
 const INTERRUPT_LINE = "Got interrupt, shutting down";
+// geth's last shutdown step: the chain database closed after an interrupt.
+const STOPPED_LINE = "Blockchain stopped";
 const UNCLEAN_LINE = "Unclean shutdown detected";
 const READY_TIMEOUT_MS = 90_000;
-// GETH_READY_WAIT_MS, not imported: main lacks gethReadiness.ts.
-const READY_WAIT_MS = 300_000;
+const INSTALL_TIMEOUT_MS = 600_000;
 const SCENARIO_TIMEOUT_MS = 240_000;
 const POLL_MS = 200;
 const DEFAULT_P2P_PORT = 30303;
-// Where resolveGethBinaryPath() points in an unpackaged run (app path = cwd).
-const GETH_BINARY = join(
+// Where resolveSupervisorPath() points in an unpackaged run (app path = cwd).
+const SUPERVISOR = join(
   process.cwd(),
   "resources",
   "bin",
-  IS_WINDOWS ? "win" : "linux",
-  IS_WINDOWS ? "geth.exe" : "geth",
+  "win",
+  "node-supervisor.exe",
 );
-// Written out rather than imported: main has no gethSupervisor.ts.
-const SUPERVISOR = join(dirname(GETH_BINARY), "geth-supervisor.exe");
+// The pinned geth, installed in beforeAll.
+let gethBinary = "";
 const TEST_GENESIS = join(
   dirname(fileURLToPath(import.meta.url)),
   "windowsShutdown.genesis.json",
@@ -119,6 +120,8 @@ const execFileAsync = promisify(execFile);
 interface Verdict {
   scenario: string;
   interrupted: boolean;
+  /** geth logged STOPPED_LINE: it finished its shutdown, nobody killed it. */
+  stopped: boolean;
   uncleanOnNextStart: number;
   stopMs: number;
   isMeasuredOnly: boolean;
@@ -168,22 +171,10 @@ async function expectReadyAndIsolated(from: number): Promise<void> {
   expect(peers).toEqual([]);
 }
 
-/**
- * Ends the app's launch-time startup (#158), which gates restartNodeByUser.
- * A glob, not an import: main lacks nodeStartup.ts, and there the glob is
- * empty and restarts are not gated.
- */
+/** Ends the app's launch-time startup (#158), which gates restartNodeByUser. */
 async function openStartupGate(): Promise<void> {
-  const [load] = Object.values(
-    import.meta.glob<{
-      runNodeStartup: (
-        steps: Record<string, () => Promise<void>>,
-      ) => Promise<void>;
-    }>("./nodeStartup.ts"),
-  );
-  const startup = load ? await load() : null;
   const skip = async (): Promise<void> => undefined;
-  await startup?.runNodeStartup({
+  await runNodeStartup({
     stopOrphan: skip,
     prepareIpc: skip,
     spawn: skip,
@@ -191,29 +182,26 @@ async function openStartupGate(): Promise<void> {
 }
 
 /**
- * Makes a fresh test chain: the test genesis with this chain id, then
- * `geth init`, as the 1.x app did on a new datadir.
+ * Makes a fresh test chain in an empty datadir: the test genesis with this
+ * chain id, then `geth init`.
  */
 async function initTestChain(datadir: string, chainId: number): Promise<void> {
   const genesis = JSON.parse(await readFile(TEST_GENESIS, "utf8"));
   genesis.config.chainId = chainId;
+  await rm(datadir, { recursive: true, force: true });
   await mkdir(datadir, { recursive: true });
   const genesisFile = join(datadir, "genesis-test.json");
   await writeFile(genesisFile, JSON.stringify(genesis));
-  await execFileAsync(
-    GETH_BINARY,
-    ["--datadir", datadir, "init", genesisFile],
-    {
-      windowsHide: true,
-    },
-  );
+  await execFileAsync(gethBinary, ["--datadir", datadir, "init", genesisFile], {
+    windowsHide: true,
+  });
 }
 
 async function startFreshChain(): Promise<void> {
   const chainId = TEST_CHAIN_BASE + chainIndex++;
   process.env.GETH_NETWORK_ID = String(chainId);
   loadNetworkId();
-  await initTestChain(resolveDataDir(), chainId);
+  await initTestChain(gethDataDir(), chainId);
 }
 
 /** Starts geth the app's way and returns where its log begins. */
@@ -230,10 +218,12 @@ async function collect(
   stopMs: number,
 ): Promise<Verdict> {
   const interrupted = linesSince(stopFrom, INTERRUPT_LINE) > 0;
+  const stopped = linesSince(stopFrom, STOPPED_LINE) > 0;
   const nextFrom = await startNode();
   const verdict = {
     scenario,
     interrupted,
+    stopped,
     uncleanOnNextStart: linesSince(nextFrom, UNCLEAN_LINE),
     stopMs,
     isMeasuredOnly: false,
@@ -249,11 +239,11 @@ async function collect(
 }
 
 function expectVerdict(verdict: Verdict): void {
-  if (EXPECT_CLEAN) {
-    expect(verdict).toMatchObject({ interrupted: true, uncleanOnNextStart: 0 });
-  } else {
-    expect(verdict.uncleanOnNextStart).toBeGreaterThan(0);
-  }
+  expect(verdict).toMatchObject({
+    interrupted: true,
+    stopped: true,
+    uncleanOnNextStart: 0,
+  });
 }
 
 function captureOutput(stream: NodeJS.ReadableStream | null): void {
@@ -274,7 +264,7 @@ async function gethArgs(): Promise<string[]> {
     "--networkid",
     String(process.env.GETH_NETWORK_ID),
     "--datadir",
-    resolveDataDir(),
+    gethDataDir(),
     "--port",
     String(await findAvailableP2pPort(DEFAULT_P2P_PORT)),
     "--verbosity",
@@ -294,17 +284,20 @@ async function gethArgs(): Promise<string[]> {
 
 /** Starts a fake main process that starts geth like the app (see fixtures). */
 async function startFakeMain(isDetached: boolean): Promise<FakeMain> {
-  const launch = await appLaunch(
-    GETH_BINARY,
-    await gethArgs(),
-    GETH_GRACEFUL_TIMEOUT_MS,
-    READY_WAIT_MS,
-  );
+  const launch = nodeLaunchCommand({
+    child: "geth",
+    binaryPath: gethBinary,
+    childArgs: await gethArgs(),
+    platform: process.platform,
+    graceMs: GETH_GRACEFUL_TIMEOUT_MS,
+    readyWaitMs: GETH_READY_WAIT_MS,
+    supervisor: SUPERVISOR,
+  });
   const plan: FakeMainLaunch = {
     ...launch,
     watcher: IS_WINDOWS ? null : watcherCommand(),
     graceMs: GETH_GRACEFUL_TIMEOUT_MS,
-    readyWaitMs: READY_WAIT_MS,
+    readyWaitMs: GETH_READY_WAIT_MS,
   };
   const dir = join(sink.root, "fake-main");
   await mkdir(dir, { recursive: true });
@@ -325,6 +318,16 @@ async function startFakeMain(isDetached: boolean): Promise<FakeMain> {
     ? (await windowsChildPids(childPid))[0]
     : childPid;
   return { main, childPid, gethPid };
+}
+
+/** The next start's stop of a 2.0 geth orphan, as stopNodeOrphansAtStart does. */
+function stopGethOrphan(): Promise<void> {
+  return stopOrphanedNode({
+    client: "geth",
+    root: nodeRoot(),
+    gracefulTimeoutMs: GETH_GRACEFUL_TIMEOUT_MS,
+    supervisor: SUPERVISOR,
+  });
 }
 
 async function timeUntilGone(pid: number, startedAt: number): Promise<number> {
@@ -362,16 +365,22 @@ async function killFakeMain(
 describe.runIf(IS_ENABLED)("geth shutdown", () => {
   beforeAll(async () => {
     await mkdir(EVIDENCE_DIR, { recursive: true });
+    // The pinned geth the app's way; Node's fetch stands in for Electron's.
+    gethBinary = await ensureNodeBinary("geth", {
+      binRoot: nodeBinRoot(sink.root),
+      confirmDownload: async () => true,
+      fetchImpl: (url, init) => fetch(url, init),
+    });
     await prepareGethIpcEndpoint(store);
     await openStartupGate();
-  });
+  }, INSTALL_TIMEOUT_MS);
 
   afterAll(async () => {
     await killGethProcess();
     fakeMains.forEach((main) => main.kill());
     await writeFile(
       join(EVIDENCE_DIR, "results.json"),
-      JSON.stringify({ expectClean: EXPECT_CLEAN, verdicts }, null, 2),
+      JSON.stringify({ gethBinary, verdicts }, null, 2),
     );
     console.table(verdicts);
   });
@@ -404,6 +413,7 @@ describe.runIf(IS_ENABLED)("geth shutdown", () => {
       const verdict = {
         scenario: "S2-restart",
         interrupted: linesSince(stopFrom, INTERRUPT_LINE) > 0,
+        stopped: linesSince(stopFrom, STOPPED_LINE) > 0,
         uncleanOnNextStart: linesSince(stopFrom, UNCLEAN_LINE),
         stopMs: -1,
         isMeasuredOnly: false,
@@ -459,20 +469,16 @@ describe.runIf(IS_ENABLED)("geth shutdown", () => {
   );
 
   it(
-    "S4a stopOrphanedGeth on a PID file naming the supervisor",
+    "S4a stopOrphanedNode on a PID file naming the supervisor",
     async () => {
       await startFreshChain();
       const { main, childPid, gethPid } = await startFakeMain(false);
       main.kill();
-      writeGethPidFile(resolveDataRoot(), childPid);
+      writeNodePidFile("geth", nodeRoot(), childPid);
       const stopFrom = sink.lines.length;
       const startedAt = Date.now();
 
-      await stopOrphanedGeth(
-        resolveDataRoot(),
-        GETH_GRACEFUL_TIMEOUT_MS,
-        SUPERVISOR,
-      );
+      await stopGethOrphan();
 
       const stopMs = await timeUntilGone(gethPid, startedAt);
       expectVerdict(await collect("S4a-orphan-supervisor", stopFrom, stopMs));
@@ -481,11 +487,11 @@ describe.runIf(IS_ENABLED)("geth shutdown", () => {
   );
 
   it(
-    "S4b stopOrphanedGeth on a PID file naming geth (no supervisor)",
+    "S4b stopOrphanedNode on a PID file naming geth (no supervisor)",
     async () => {
       await startFreshChain();
       const from = sink.lines.length;
-      const geth = spawn(GETH_BINARY, await gethArgs(), {
+      const geth = spawn(gethBinary, await gethArgs(), {
         stdio: ["ignore", "pipe", "pipe"],
         windowsHide: true,
       });
@@ -493,15 +499,11 @@ describe.runIf(IS_ENABLED)("geth shutdown", () => {
       captureOutput(geth.stderr);
       await expectReadyAndIsolated(from);
       if (geth.pid === undefined) throw new Error("geth did not start");
-      writeGethPidFile(resolveDataRoot(), geth.pid);
+      writeNodePidFile("geth", nodeRoot(), geth.pid);
       const stopFrom = sink.lines.length;
       const startedAt = Date.now();
 
-      await stopOrphanedGeth(
-        resolveDataRoot(),
-        GETH_GRACEFUL_TIMEOUT_MS,
-        SUPERVISOR,
-      );
+      await stopGethOrphan();
 
       const stopMs = await timeUntilGone(geth.pid, startedAt);
       expectVerdict(await collect("S4b-orphan-geth", stopFrom, stopMs));

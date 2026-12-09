@@ -170,14 +170,14 @@ built-in bootnode in `src/main/geth/bootnode/bootnode.ts` is used. An invalid va
 reported at startup, and the built-in bootnode is used.
 
 <details>
-<summary><b>Windows notes</b>: the geth supervisor</summary>
+<summary><b>Windows notes</b>: the node supervisor</summary>
 
 <br>
 
-`npm run build:win` also builds `resources/bin/win/geth-supervisor.exe` from `native/geth-supervisor`,
-which stops a geth left running by a 1.x version cleanly on Windows. This needs Go (the version in
-`native/geth-supervisor/go.mod`). From Linux or macOS, build only the supervisor with
-`GOOS=windows GOARCH=amd64 npm run build:geth-supervisor`.
+`npm run build:win` also builds `resources/bin/win/node-supervisor.exe` from `native/node-supervisor`,
+which runs geth (and Nimbus) so they shut down cleanly on Windows, and stops a geth left running by a
+1.x version. This needs Go (the version in `native/node-supervisor/go.mod`). From Linux or macOS,
+build only the supervisor with `GOOS=windows GOARCH=amd64 npm run build:node-supervisor`.
 
 </details>
 

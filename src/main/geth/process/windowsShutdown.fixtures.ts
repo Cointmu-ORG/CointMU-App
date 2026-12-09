@@ -2,8 +2,6 @@
 // process that starts geth the way the app does, so the test can make "the
 // app" die without dying itself, and process lookups.
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { promisify } from "node:util";
 import { Wallet } from "ethers";
 import type { AppStore } from "../../store/appStore";
@@ -45,52 +43,11 @@ export interface FakeMainLaunch {
   readyWaitMs: number;
 }
 
-interface LaunchModule {
-  gethLaunchCommand: (options: {
-    binaryPath: string;
-    gethArgs: string[];
-    platform: NodeJS.Platform;
-    graceMs: number;
-    readyWaitMs: number;
-  }) => { file: string; args: string[]; isSupervised: boolean };
-}
-
-/**
- * The app's own launch command when this tree has gethSupervisor.ts. Without
- * it (main), geth as a direct child, which is what main does; main's Windows
- * watcher is left out, since libuv's job kills it with the fake main anyway.
- * @param binaryPath - geth.
- * @param gethArgs - Its arguments.
- * @param graceMs - The grace period.
- * @param readyWaitMs - The ready wait (gethReadiness.ts); main ignores it.
- * @returns How to start geth.
- */
-export async function appLaunch(
-  binaryPath: string,
-  gethArgs: string[],
-  graceMs: number,
-  readyWaitMs: number,
-): Promise<Omit<FakeMainLaunch, "watcher" | "graceMs" | "readyWaitMs">> {
-  if (!existsSync(join(__dirname, "gethSupervisor.ts"))) {
-    return { file: binaryPath, args: gethArgs, isSupervised: false };
-  }
-  const specifier = "./gethSupervisor";
-  const module = (await import(/* @vite-ignore */ specifier)) as LaunchModule;
-  return module.gethLaunchCommand({
-    binaryPath,
-    gethArgs,
-    platform: process.platform,
-    graceMs,
-    readyWaitMs,
-  });
-}
-
 // Plays the app's main process: spawns geth (or the supervisor) like
 // spawnGethProcess, and the sh watcher outside Windows. Their output is fd 3,
 // a pipe the test reads, so geth's shutdown log is still captured once this
 // process is gone. The test ends it only once geth is ready, so it reports
-// geth ready to the watcher (reportGethReady) at once; main's watcher ignores
-// that line and the extra argument.
+// geth ready to the watcher (reportGethReady) at once.
 export const FAKE_MAIN = `
 const { spawn } = require("node:child_process");
 const plan = JSON.parse(process.argv[2]);

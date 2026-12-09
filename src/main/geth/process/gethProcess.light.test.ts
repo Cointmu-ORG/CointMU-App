@@ -8,12 +8,13 @@ vi.mock("child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof import("child_process")>()),
   spawn: vi.fn(),
 }));
-// A missing binary: without the light-mode guard the spawn reads it, then stops.
-vi.mock("./gethBinary", () => ({
-  resolveGethLaunch: vi.fn(async () => ({
+// Without the light-mode guard the spawn verifies the binary, then spawns.
+vi.mock("./nodeLaunch", () => ({
+  resolveNodeLaunch: vi.fn(async () => ({
     binaryPath: "/nonexistent/geth",
     env: {},
   })),
+  resolveSupervisorPath: () => "/nonexistent/node-supervisor.exe",
 }));
 vi.mock("../../explorerIndex/explorerIndexService", () => ({
   startExplorerIndex: vi.fn(),
@@ -30,7 +31,7 @@ import { spawn } from "child_process";
 import { setActiveProfile } from "../../network/activeNetwork";
 import { DEVNET, MAINNET } from "../../network/networkProfiles";
 import type { AppStore } from "../../store/appStore";
-import { resolveGethLaunch } from "./gethBinary";
+import { resolveNodeLaunch } from "./nodeLaunch";
 import { spawnGethProcess } from "./gethProcess";
 
 afterEach(() => setActiveProfile({ ...MAINNET, endpoints: [] }));
@@ -44,7 +45,7 @@ describe("spawnGethProcess in light mode", () => {
 
     await spawnGethProcess({} as AppStore);
 
-    expect(resolveGethLaunch).not.toHaveBeenCalled();
+    expect(resolveNodeLaunch).not.toHaveBeenCalled();
     expect(spawn).not.toHaveBeenCalled();
   });
 });

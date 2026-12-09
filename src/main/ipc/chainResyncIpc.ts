@@ -18,7 +18,7 @@ import {
   killGethProcess,
   spawnGethProcess,
 } from "../geth/process/gethProcess";
-import { resolveDataDir } from "../geth/process/networkConfig";
+import { gethDataDir } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import {
   listChainDataBackups,
@@ -47,7 +47,7 @@ async function readHeadBlock(): Promise<number | null> {
 
 async function backupSizeBytes(): Promise<number> {
   const sizes = await Promise.all(
-    (await listChainDataBackups(resolveDataDir())).map(getDirectorySize),
+    (await listChainDataBackups(gethDataDir())).map(getDirectorySize),
   );
   return sizes.reduce((sum, size) => sum + size, 0);
 }
@@ -79,7 +79,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
       assertNoArgs(CHAINDATA_CHANNELS.GET_RESYNC_INFO, args);
       return {
         chainSizeBytes: await getDirectorySize(
-          resolveChainDataPath(resolveDataDir()),
+          resolveChainDataPath(gethDataDir()),
         ),
         backupSizeBytes: await backupSizeBytes(),
       };
@@ -97,7 +97,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
         return { ok: false, error: ChainResyncError.BUSY };
       }
       return resyncFromGenesis({
-        resolveDataDir,
+        resolveDataDir: gethDataDir,
         readHeadBlock,
         stopNode: killGethProcess,
         hasGethExited,
@@ -115,7 +115,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
       assertFullNodeMode();
       assertNodeStarted();
       if (isResyncInProgress()) throw new Error("A resync is running");
-      await removeChainDataBackups(resolveDataDir());
+      await removeChainDataBackups(gethDataDir());
       saveBackupHead(null);
     },
   );
@@ -125,7 +125,7 @@ export function registerChainResyncHandlers(store: AppStore): void {
       readHeadBlock,
       readBackupHead,
       saveBackupHead,
-      removeBackups: () => removeChainDataBackups(resolveDataDir()),
+      removeBackups: () => removeChainDataBackups(gethDataDir()),
     }).catch((err: unknown) => {
       console.error("[resync] Could not remove the resync backup:", err);
     });

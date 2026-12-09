@@ -15,7 +15,7 @@ export interface PriorityDeps {
   readonly setPriority: (pid: number, priority: number) => void;
   /** Linux: every thread of the process (nice is per thread there). */
   readonly listThreads: (pid: number) => Promise<number[]>;
-  /** Windows: geth.exe started by geth-supervisor.exe, or null. */
+  /** Windows: geth.exe started by node-supervisor.exe, or null. */
   readonly findWindowsChild: (supervisorPid: number) => Promise<number | null>;
 }
 
@@ -61,7 +61,7 @@ const SYSTEM_DEPS: PriorityDeps = {
 };
 
 /**
- * @param pid - The PID geth was spawned as (geth-supervisor.exe on Windows).
+ * @param pid - The PID geth was spawned as (node-supervisor.exe on Windows).
  * @param deps - OS access.
  * @returns Every PID or thread ID the priority must be set on.
  */
@@ -78,7 +78,7 @@ async function priorityTargets(
 /**
  * Sets geth's CPU priority: below normal (low) or normal. On Linux every
  * thread is reniced, since nice is per thread there and geth's threads
- * already exist; on Windows both geth-supervisor.exe and its geth.exe.
+ * already exist; on Windows both node-supervisor.exe and its geth.exe.
  * Raising it back to normal needs privileges on Linux and macOS, so that
  * reports "needs-restart": a newly spawned geth starts at normal.
  * @param pid - The PID geth was spawned as.

@@ -1,10 +1,10 @@
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
-import { resolveGethBinaryPath } from "../geth/process/gethBinary";
-import { supervisorFor } from "../geth/process/gethSupervisor";
-import { resolveDataRoot } from "../geth/process/networkConfig";
+import { resolveSupervisorPath } from "../geth/process/nodeLaunch";
+import { nodeRoot, resolveDataRoot } from "../geth/process/networkConfig";
 import {
   GETH_GRACEFUL_TIMEOUT_MS,
-  stopOrphanedGeth,
+  NIMBUS_GRACEFUL_TIMEOUT_MS,
+  stopNodeOrphans,
 } from "../geth/process/orphanedGeth";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
 import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
@@ -18,20 +18,40 @@ import {
 } from "./gatewayService";
 
 /**
- * Stops a geth a 1.x version left running. Finds it by PID file and command
- * line; stops it by signal, or on Windows through geth-supervisor.exe, which
- * still ships where geth.exe was. The geth binary itself need not exist.
+ * Stops every node client an earlier run left running (doc 2.3): a Nimbus
+ * first, confirmed gone, then a 2.0 geth, then a geth a 1.x version left in
+ * the 1.x data root (doc 1.5, row D). Each is found by PID file and command
+ * line, and stopped by signal, or on Windows through node-supervisor.exe. No
+ * client binary need exist.
+ * @throws When an orphan is still running after the kill; the later ones
+ *   are not touched.
  */
-export function stopLegacyOrphan(): Promise<void> {
-  return stopOrphanedGeth(
-    resolveDataRoot(),
-    GETH_GRACEFUL_TIMEOUT_MS,
-    supervisorFor(resolveGethBinaryPath()),
-  );
+export function stopNodeOrphansAtStart(): Promise<void> {
+  const supervisor = resolveSupervisorPath();
+  return stopNodeOrphans([
+    {
+      client: "nimbus",
+      root: nodeRoot(),
+      gracefulTimeoutMs: NIMBUS_GRACEFUL_TIMEOUT_MS,
+      supervisor,
+    },
+    {
+      client: "geth",
+      root: nodeRoot(),
+      gracefulTimeoutMs: GETH_GRACEFUL_TIMEOUT_MS,
+      supervisor,
+    },
+    {
+      client: "geth",
+      root: resolveDataRoot(),
+      gracefulTimeoutMs: GETH_GRACEFUL_TIMEOUT_MS,
+      supervisor,
+    },
+  ]);
 }
 
 export interface LightStartupDeps {
-  /** Stops a geth a 1.x version left running (design 1.5, row D). */
+  /** Stops the node clients earlier runs left (stopNodeOrphansAtStart). */
   readonly stopOrphan: () => Promise<void>;
   /** The gateway service's first probe round. */
   readonly firstRound: Promise<void>;

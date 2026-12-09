@@ -19,7 +19,7 @@ import {
   killGethProcess,
   spawnGethProcess,
 } from "../process/gethProcess";
-import { resolveDataDir } from "../process/networkConfig";
+import { gethDataDir } from "../process/networkConfig";
 import { getRpcPort } from "../process/ports";
 import type { AppStore } from "../../store/appStore";
 import { SyncStallWatchdog } from "./syncStallWatchdog";
@@ -45,7 +45,7 @@ export function createNodeRecovery(store: AppStore): GethRecovery {
     spawnGeth: () => spawnGethProcess(store),
     stopGeth: killGethProcess,
     hasGethExited,
-    resolveDataDir,
+    resolveDataDir: gethDataDir,
     resolveRpcPort: () =>
       (store.get("advanced.httpRpc") ?? true) ? getRpcPort() : null,
     broadcast: (event) => {
