@@ -6,65 +6,58 @@ import {
   type MinerDistributionResult,
   type MinerRange,
 } from "../../bridge/types";
+import { recentHistoryStart } from "../network/lightBackfill";
 import { BlockSourceError, type BlockSource } from "./blockSource";
-import { BlockStore, type BlockRange, type IndexedBlock } from "./blockStore";
+import type { BlockStore } from "./blockStore";
+import { MetaKey, type BlockRange, type IndexedBlock } from "./indexedBlock";
+import { openIndex } from "./indexFiles";
+import {
+  findCommonBlock,
+  indexStatus,
+  isChain,
+  isSourceBehind,
+  metaNumber,
+  numbersBetween,
+  recordFinalized,
+} from "./indexWalk";
 import { buildMinerDistribution } from "./minerDistribution";
 
-/** Blocks per RPC batch: one HTTP request per step. */
+export { MAX_REORG_DEPTH } from "./indexWalk";
+/** Blocks per RPC batch: one request per step. */
 export const BATCH_BLOCKS = 100;
-/** A reorg deeper than this, or a node head this far below the index, rebuilds the index. */
-export const MAX_REORG_DEPTH = 128;
-const REORG_CHUNK_BLOCKS = 32;
 const BUSY_PAUSE_MS = 100;
 // While geth imports blocks the index yields: one batch per second at most.
 const SYNCING_PAUSE_MS = 1_000;
 const FOLLOW_INTERVAL_MS = 5_000;
 const ERROR_BACKOFF_MS = 10_000;
-const PERCENT = 100;
 
 /** Whether a step did work (step again soon) or found nothing to do. */
 export const StepOutcome = { BUSY: "busy", IDLE: "idle" } as const;
 export type StepOutcome = (typeof StepOutcome)[keyof typeof StepOutcome];
 
-const numbersBetween = (from: number, to: number): number[] =>
-  Array.from({ length: to - from + 1 }, (_, i) => from + i);
-
-/** @returns True when every block's parentHash is the previous block's hash. */
-function isChain(blocks: readonly IndexedBlock[]): boolean {
-  return blocks.every(
-    (block, i) => i === 0 || block.parentHash === blocks[i - 1].hash,
-  );
+/** How this run indexes. */
+export interface IndexerOptions {
+  /** Light mode reads gateways: a 7-day first backfill, no backfill below it (N13). */
+  readonly isLightMode: boolean;
+  /** The beacon slot of a PoS block, or null when the profile has no chain params. */
+  readonly slotOf: (block: IndexedBlock) => number | null;
+  /** Unix ms, for the names of files set aside. */
+  readonly nowMs: () => number;
 }
 
 /**
- * Opens the index, or wipes and recreates it when it is unreadable.
- * @param dir - The index directory.
- * @returns The open store.
- */
-function openOrRecreate(dir: string): BlockStore {
-  try {
-    return BlockStore.open(dir);
-  } catch (err) {
-    console.warn("[explorer-index] Index unreadable; rebuilding:", err);
-    return recreate(dir);
-  }
-}
-
-function recreate(dir: string): BlockStore {
-  rmSync(dir, { recursive: true, force: true });
-  return BlockStore.open(dir);
-}
-
-/**
- * Keeps a local index of block headers in step with the node. The index is
- * one contiguous range: it starts at the node head, follows new blocks, and
- * backfills toward genesis in the background, so recent ranges fill first.
- * The range survives restarts, so backfill resumes where it stopped. A reorg
- * rolls the tip back to the common block; a changed genesis, a deeper reorg,
- * a broken link or an unreadable database rebuilds the index from scratch.
+ * Keeps a local index of block headers in step with a source: the local node
+ * or, in light mode, the gateways. The index is one contiguous range: it
+ * starts at the head, follows new blocks and backfills in the background.
+ * The index is never deleted on its own (design 4.1): a source that is
+ * behind is waited for, a reorg is rolled back no lower than the finalized
+ * block, and any deeper disagreement stops indexing and keeps the rows. Only
+ * the user's reset deletes it.
  */
 export class BlockIndexer {
-  private store: BlockStore;
+  private store: BlockStore | null = null;
+  /** Set when there is no index this run, or when indexing stopped. */
+  private haltPhase: ExplorerIndexPhase | null = null;
   private nodeHead: number | null = null;
   private isNodeReachable = true;
   private isNodeSyncing = false;
@@ -75,8 +68,9 @@ export class BlockIndexer {
   constructor(
     private readonly dir: string,
     private readonly source: BlockSource,
+    private readonly options: IndexerOptions,
   ) {
-    this.store = openOrRecreate(dir);
+    this.open();
   }
 
   /** Starts the background loop; a second call is a no-op. */
@@ -88,38 +82,31 @@ export class BlockIndexer {
   async stop(): Promise<void> {
     this.stopController.abort();
     await this.loop;
-    this.store.close();
+    this.store?.close();
   }
 
-  /** Wipes the index before the next step, e.g. after chaindata was quarantined. */
+  /** Deletes the index before the next step: only the user's reset asks for it. */
   requestRebuild(reason: string): void {
     console.warn(`[explorer-index] Rebuild requested: ${reason}`);
     this.isRebuildRequested = true;
   }
 
   status(): ExplorerIndexStatus {
-    const range = this.store.range();
-    const head = this.nodeHead;
-    const isSynced =
-      range !== null && head !== null && range.low === 0 && range.high >= head;
-    let phase: ExplorerIndexPhase = ExplorerIndexPhase.INDEXING;
-    if (!this.isNodeReachable) phase = ExplorerIndexPhase.NODE_UNREACHABLE;
-    else if (isSynced) phase = ExplorerIndexPhase.SYNCED;
-    const indexed = range === null ? 0 : range.high - range.low + 1;
-    return {
-      phase,
-      lowestBlock: range?.low ?? null,
-      highestBlock: range?.high ?? null,
-      nodeHead: head,
-      percent:
-        head === null ? 0 : Math.min(PERCENT, (indexed / (head + 1)) * PERCENT),
-    };
+    const range = this.store?.range() ?? null;
+    return indexStatus({
+      range,
+      head: this.nodeHead,
+      target: this.targetLow(range),
+      haltPhase: this.haltPhase,
+      isSourceReachable: this.isNodeReachable,
+    });
   }
 
   /**
    * @param range - The time window.
    * @param nowSeconds - The current Unix time.
-   * @returns The miner distribution from the index, with its coverage.
+   * @returns The miner distribution from the index, with its coverage; empty
+   *   when there is no index this run.
    */
   minerDistribution(
     range: MinerRange,
@@ -130,28 +117,48 @@ export class BlockIndexer {
 
   /** One indexing step; the background loop calls it repeatedly. */
   async step(): Promise<StepOutcome> {
-    if (this.isRebuildRequested) this.rebuild("requested");
+    if (this.isRebuildRequested) this.rebuild();
+    const store = this.store;
+    if (store === null || this.haltPhase !== null) return StepOutcome.IDLE;
     const chain = await this.source.chainHead(this.stopController.signal);
     this.nodeHead = chain.head;
     this.isNodeSyncing = chain.isSyncing;
-    const knownGenesis = this.store.genesisHash();
-    if (knownGenesis !== null && knownGenesis !== chain.genesisHash) {
-      this.rebuild("the node has a different genesis");
-    }
-    if (knownGenesis !== chain.genesisHash) {
-      this.store.setGenesisHash(chain.genesisHash);
-    }
+    if (!this.acceptGenesis(store, chain.genesisHash)) return StepOutcome.IDLE;
+    recordFinalized(store, chain.finalized);
 
-    const range = this.store.range();
-    if (range === null) return this.seed(chain.head);
-    if (range.high > chain.head) return this.rewind(chain.head, range);
-    if (range.high < chain.head) return this.followTip(range, chain.head);
-    const [tip] = await this.fetch([range.high]);
-    if (tip.hash !== this.store.blockAt(range.high)?.hash) {
-      return this.rewind(range.high, range);
+    const range = store.range();
+    if (range === null) return this.seed(store, chain.head);
+    if (range.high > chain.head) {
+      const fetch = (numbers: readonly number[]) => this.fetch(numbers);
+      if (await isSourceBehind(store, chain, range, fetch)) {
+        return StepOutcome.IDLE;
+      }
+      return this.rewind(store, chain.head, range);
     }
-    if (range.low > 0) return this.backfill(range);
+    if (range.high < chain.head)
+      return this.followTip(store, range, chain.head);
+    const [tip] = await this.fetch([range.high]);
+    if (tip.hash !== store.blockAt(range.high)?.hash) {
+      return this.rewind(store, range.high, range);
+    }
+    if (range.low > this.targetLow(range)) return this.backfill(store, range);
     return StepOutcome.IDLE;
+  }
+
+  private open(): void {
+    const opened = openIndex(this.dir, this.options.nowMs());
+    this.store = opened.store;
+    this.haltPhase = opened.phase;
+  }
+
+  /**
+   * The lowest block this run indexes down to: genesis in full mode; in light
+   * mode the 7-day floor set when the index was seeded, or the current low
+   * end of an index without one (a 1.x index is not backfilled from gateways).
+   */
+  private targetLow(range: BlockRange | null): number {
+    if (!this.options.isLightMode || this.store === null) return 0;
+    return metaNumber(this.store, MetaKey.LIGHT_FLOOR) ?? range?.low ?? 0;
   }
 
   private async run(): Promise<void> {
@@ -178,8 +185,8 @@ export class BlockIndexer {
         this.isNodeReachable = false;
         return ERROR_BACKOFF_MS;
       }
-      console.error("[explorer-index] Index failed; rebuilding:", err);
-      this.isRebuildRequested = true;
+      // A store error (a full disk, a locked file) is retried; the rows stay.
+      console.error("[explorer-index] Index step failed; retrying:", err);
       return ERROR_BACKOFF_MS;
     }
   }
@@ -188,70 +195,103 @@ export class BlockIndexer {
     return this.source.blocks(numbers, this.stopController.signal);
   }
 
-  /** Starts an empty index at the node head. */
-  private async seed(head: number): Promise<StepOutcome> {
-    this.store.insert(await this.fetch([head]));
+  private insert(store: BlockStore, blocks: readonly IndexedBlock[]): void {
+    store.insert(blocks, this.options.slotOf);
+  }
+
+  /** Stops indexing for this run; the rows stay and queries still answer. */
+  private halt(reason: string): StepOutcome {
+    console.error(
+      `[explorer-index] Indexing stopped; the index is kept: ${reason}`,
+    );
+    this.haltPhase = ExplorerIndexPhase.SOURCE_MISMATCH;
+    return StepOutcome.IDLE;
+  }
+
+  /** @returns False when the source is on another chain (indexing stops). */
+  private acceptGenesis(store: BlockStore, genesisHash: string): boolean {
+    const known = store.meta(MetaKey.GENESIS_HASH);
+    if (known === null) store.setMeta(MetaKey.GENESIS_HASH, genesisHash);
+    if (known === null || known === genesisHash) return true;
+    this.halt(`the source has genesis ${genesisHash}, the index ${known}`);
+    return false;
+  }
+
+  /** Starts an empty index at the head; light mode also fixes its 7-day floor. */
+  private async seed(store: BlockStore, head: number): Promise<StepOutcome> {
+    if (this.options.isLightMode) {
+      const floor = await recentHistoryStart(
+        head,
+        async (n) => (await this.fetch([n]))[0].timestamp,
+      );
+      store.setMeta(MetaKey.LIGHT_FLOOR, String(floor));
+    }
+    this.insert(store, await this.fetch([head]));
     return StepOutcome.BUSY;
   }
 
   private async followTip(
+    store: BlockStore,
     range: BlockRange,
     head: number,
   ): Promise<StepOutcome> {
     const blocks = await this.fetch(
       numbersBetween(range.high + 1, Math.min(head, range.high + BATCH_BLOCKS)),
     );
-    const tipHash = this.store.blockAt(range.high)?.hash;
-    if (blocks[0].parentHash !== tipHash) return this.rewind(range.high, range);
-    if (isChain(blocks)) this.store.insert(blocks);
+    const tipHash = store.blockAt(range.high)?.hash;
+    if (blocks[0].parentHash !== tipHash) {
+      return this.rewind(store, range.high, range);
+    }
+    if (isChain(blocks)) this.insert(store, blocks);
     return StepOutcome.BUSY;
   }
 
-  private async backfill(range: BlockRange): Promise<StepOutcome> {
+  private async backfill(
+    store: BlockStore,
+    range: BlockRange,
+  ): Promise<StepOutcome> {
+    const target = this.targetLow(range);
     const blocks = await this.fetch(
-      numbersBetween(Math.max(0, range.low - BATCH_BLOCKS), range.low - 1),
+      numbersBetween(Math.max(target, range.low - BATCH_BLOCKS), range.low - 1),
     );
-    const lowest = this.store.blockAt(range.low);
+    const lowest = store.blockAt(range.low);
     if (!isChain(blocks) || blocks.at(-1)?.hash !== lowest?.parentHash) {
-      this.rebuild(`block ${range.low - 1} does not link to the index`);
-      return StepOutcome.BUSY;
+      return this.halt(`block ${range.low - 1} does not link to the index`);
     }
-    this.store.insert(blocks);
+    this.insert(store, blocks);
     // Runs in the index worker: queries wait ~0.5 s per 300k blocks, once
-    // per (re)build; the main thread is not involved.
-    if (blocks[0].number === 0) this.store.compact();
+    // per backfill; the main thread is not involved.
+    if (blocks[0].number === target) store.compact();
     return StepOutcome.BUSY;
   }
 
-  /**
-   * Walks back from `start` to the highest block whose hash the node still
-   * has, and drops everything above it. Rebuilds when that block is more than
-   * MAX_REORG_DEPTH below the indexed tip, or outside the index.
-   */
-  private async rewind(start: number, range: BlockRange): Promise<StepOutcome> {
-    const floor = Math.max(range.low, range.high - MAX_REORG_DEPTH);
-    for (let top = start; top >= floor; top -= REORG_CHUNK_BLOCKS) {
-      const nodeBlocks = await this.fetch(
-        numbersBetween(Math.max(floor, top - REORG_CHUNK_BLOCKS + 1), top),
-      );
-      const common = nodeBlocks.findLast(
-        (block) => block.hash === this.store.blockAt(block.number)?.hash,
-      );
-      if (common !== undefined) {
-        this.store.deleteAbove(common.number);
-        return StepOutcome.BUSY;
-      }
-    }
-    this.rebuild(
-      `no common block with the node from ${start} down to ${floor}`,
+  /** Drops every block above the common block; a deeper disagreement stops indexing. */
+  private async rewind(
+    store: BlockStore,
+    start: number,
+    range: BlockRange,
+  ): Promise<StepOutcome> {
+    const common = await findCommonBlock(
+      store,
+      (numbers) => this.fetch(numbers),
+      start,
+      range,
     );
+    if (common.number === null) {
+      return this.halt(
+        `no common block with the source from ${start} down to ${common.floor}`,
+      );
+    }
+    store.deleteAbove(common.number);
     return StepOutcome.BUSY;
   }
 
-  private rebuild(reason: string): void {
-    console.warn(`[explorer-index] Rebuilding the index: ${reason}`);
-    this.store.close();
-    this.store = recreate(this.dir);
+  /** The user's reset: the one path that deletes the index. */
+  private rebuild(): void {
+    console.warn("[explorer-index] Deleting the index for a rebuild");
+    this.store?.close();
+    rmSync(this.dir, { recursive: true, force: true });
     this.isRebuildRequested = false;
+    this.open();
   }
 }

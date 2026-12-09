@@ -16,7 +16,7 @@ export function getCachedMinerDistribution(
   return lastByRange.get(range);
 }
 
-/** @returns True while main has not started the block index (until phase 6). */
+/** @returns True while main has not started the block index this run. */
 export async function isMinerIndexPaused(): Promise<boolean> {
   const status = await window.api.explorer.getIndexStatus();
   return status?.phase === ExplorerIndexPhase.PAUSED;

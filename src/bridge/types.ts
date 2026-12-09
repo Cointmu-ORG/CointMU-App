@@ -279,8 +279,14 @@ export const ExplorerIndexPhase = {
   SYNCED: "synced",
   /** The last node call failed; the index serves what it has. */
   NODE_UNREACHABLE: "node-unreachable",
-  /** Not started this run: light mode on mainnet until phase 6 reads gateways. */
+  /** Not started this run (the index starts with the node or the first gateway round). */
   PAUSED: "paused",
+  /** A newer CointMU made the index: it is kept untouched and not used. */
+  NEWER_INDEX: "newer-index",
+  /** The upgrade to the current schema failed: the index is kept, indexing stopped. */
+  MIGRATION_FAILED: "migration-failed",
+  /** The source disagrees with the index below what may reorg: indexing stopped, rows kept. */
+  SOURCE_MISMATCH: "source-mismatch",
 } as const;
 
 export type ExplorerIndexPhase =

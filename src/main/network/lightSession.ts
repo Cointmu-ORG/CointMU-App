@@ -39,10 +39,8 @@ export interface LightStartupDeps {
 
 /**
  * Light-mode startup: no genesis init, IPC endpoint, supervisor or geth
- * spawn. The gate opens after the first endpoint probe (design 1.5). A dev
- * devnet run also starts the explorer index on its env RPC; elsewhere it
- * waits for phase 6, because the index worker cannot use the pinned gateway
- * session.
+ * spawn. The gate opens after the first endpoint probe (design 1.5), then
+ * the explorer index starts on the gateways (design 4.4).
  * @param deps - The orphan stop and the first probe round.
  * @returns The steps for runNodeStartup.
  */
@@ -52,7 +50,7 @@ export function lightStartupSteps(deps: LightStartupDeps): NodeStartupSteps {
     prepareIpc: () => Promise.resolve(),
     spawn: async () => {
       await deps.firstRound;
-      if (getDevnetConfig() !== null) startExplorerIndex();
+      startExplorerIndex();
     },
   };
 }

@@ -1,58 +1,23 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ExplorerIndexPhase, MinerRange } from "../../bridge/types";
 import {
-  addressOf,
   buildChain,
   FakeBlockSource,
   SECONDS_PER_DAY,
 } from "./blockIndex.fixtures";
+import { BATCH_BLOCKS } from "./blockIndexer";
 import {
-  BATCH_BLOCKS,
-  BlockIndexer,
-  MAX_REORG_DEPTH,
-  StepOutcome,
-} from "./blockIndexer";
+  allTime,
+  MINER_A,
+  MINER_B,
+  NOW,
+  stepUntilIdle,
+  setUpIndexerHarness,
+} from "./blockIndexer.harness";
 
-const NOW = 1_800_000_000;
-const MINER_A = addressOf(0xa);
-const MINER_B = addressOf(0xb);
 const LONG_CHAIN = 5 * BATCH_BLOCKS + 7;
 
-let dir: string;
-let indexers: BlockIndexer[];
-
-/** Creates an indexer over `source` in the test directory and tracks it for cleanup. */
-function indexerFor(source: FakeBlockSource): BlockIndexer {
-  const indexer = new BlockIndexer(dir, source);
-  indexers.push(indexer);
-  return indexer;
-}
-
-/** Steps until the indexer reports nothing left to do. */
-async function stepUntilIdle(indexer: BlockIndexer): Promise<number> {
-  for (let steps = 1; steps < 1000; steps++) {
-    if ((await indexer.step()) === StepOutcome.IDLE) return steps;
-  }
-  throw new Error("indexer never went idle");
-}
-
-const allTime = (
-  indexer: BlockIndexer,
-): ReturnType<BlockIndexer["minerDistribution"]> =>
-  indexer.minerDistribution(MinerRange.ALL, NOW);
-
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "block-indexer-"));
-  indexers = [];
-});
-
-afterEach(async () => {
-  for (const indexer of indexers) await indexer.stop();
-  rmSync(dir, { recursive: true, force: true });
-});
+const { indexerFor, stopAll } = setUpIndexerHarness();
 
 describe("BlockIndexer backfill", () => {
   it("indexes from the head down to genesis in batches, then idles", async () => {
@@ -110,8 +75,7 @@ describe("BlockIndexer backfill", () => {
     const first = indexerFor(source);
     for (let i = 0; i < 3; i++) await first.step();
     const saved = first.status();
-    await first.stop();
-    indexers = [];
+    await stopAll();
     source.blockRequests = 0;
 
     const second = indexerFor(source);
@@ -151,144 +115,87 @@ describe("BlockIndexer backfill", () => {
   });
 });
 
-describe("BlockIndexer reorg and reset", () => {
-  it("rolls a reorged tip back to the common block and re-indexes the new branch", async () => {
-    const source = new FakeBlockSource(
-      buildChain({ length: 40, headTime: NOW, minerOf: () => MINER_A }),
+describe("BlockIndexer in light mode", () => {
+  // Hourly blocks keep seven days small: 168 blocks.
+  const HOUR = 3600;
+  const LIGHT_CHAIN = 400;
+  const SEVEN_DAYS_BLOCKS = (7 * SECONDS_PER_DAY) / HOUR;
+  const FLOOR = LIGHT_CHAIN - 1 - SEVEN_DAYS_BLOCKS;
+  const lightChain = (length = LIGHT_CHAIN): FakeBlockSource =>
+    new FakeBlockSource(
+      buildChain({ length, headTime: NOW, blockTimeSeconds: HOUR }),
     );
-    const indexer = indexerFor(source);
+
+  it("backfills an empty index to seven days before the head and stops there", async () => {
+    const indexer = indexerFor(lightChain(), { isLightMode: true });
+
     await stepUntilIdle(indexer);
 
-    // Blocks 35+ are replaced by a branch MINER_B mined, one block longer.
-    source.chain = buildChain({
-      length: 41,
-      headTime: NOW + 13,
-      forkFrom: 35,
-      fork: 1,
-      minerOf: (n) => (n >= 35 ? MINER_B : MINER_A),
-    });
-    await stepUntilIdle(indexer);
-
-    expect(indexer.status()).toMatchObject({
-      lowestBlock: 0,
-      highestBlock: 40,
-    });
-    expect(allTime(indexer).miners).toEqual([
-      { address: MINER_A, blocks: 34 },
-      { address: MINER_B, blocks: 6 },
-    ]);
-  });
-
-  it("handles a same-height reorg found by the tip check", async () => {
-    const source = new FakeBlockSource(
-      buildChain({ length: 30, headTime: NOW, minerOf: () => MINER_A }),
-    );
-    const indexer = indexerFor(source);
-    await stepUntilIdle(indexer);
-
-    source.chain = buildChain({
-      length: 30,
-      headTime: NOW,
-      forkFrom: 28,
-      fork: 1,
-      minerOf: (n) => (n >= 28 ? MINER_B : MINER_A),
-    });
-    await stepUntilIdle(indexer);
-
-    expect(allTime(indexer).miners).toEqual([
-      { address: MINER_A, blocks: 27 },
-      { address: MINER_B, blocks: 2 },
-    ]);
-  });
-
-  it("rebuilds when the reorg is deeper than MAX_REORG_DEPTH", async () => {
-    const length = MAX_REORG_DEPTH + 60;
-    const source = new FakeBlockSource(
-      buildChain({ length, headTime: NOW, minerOf: () => MINER_A }),
-    );
-    const indexer = indexerFor(source);
-    await stepUntilIdle(indexer);
-
-    source.chain = buildChain({
-      length,
-      headTime: NOW,
-      forkFrom: 10,
-      fork: 1,
-      minerOf: (n) => (n >= 10 ? MINER_B : MINER_A),
-    });
-    await stepUntilIdle(indexer);
-
-    expect(allTime(indexer)).toMatchObject({
-      totalBlocks: length - 1,
-      isComplete: true,
-    });
-    expect(allTime(indexer).miners[0]).toEqual({
-      address: MINER_B,
-      blocks: length - 10,
-    });
-  });
-
-  it("rebuilds when the node head falls far behind the index (chaindata reset)", async () => {
-    const source = new FakeBlockSource(
-      buildChain({ length: MAX_REORG_DEPTH + 50, headTime: NOW }),
-    );
-    const indexer = indexerFor(source);
-    await stepUntilIdle(indexer);
-
-    source.chain = source.chain.slice(0, 5);
-    await stepUntilIdle(indexer);
-
-    expect(indexer.status()).toMatchObject({
-      lowestBlock: 0,
-      highestBlock: 4,
+    expect(indexer.status()).toEqual({
       phase: ExplorerIndexPhase.SYNCED,
+      lowestBlock: FLOOR,
+      highestBlock: LIGHT_CHAIN - 1,
+      nodeHead: LIGHT_CHAIN - 1,
+      percent: 100,
     });
+    expect(indexer.minerDistribution(MinerRange.WEEK, NOW).isComplete).toBe(
+      true,
+    );
   });
 
-  it("rebuilds when the node runs a different genesis", async () => {
-    const source = new FakeBlockSource(
-      buildChain({ length: 30, headTime: NOW, minerOf: () => MINER_A }),
-    );
-    const indexer = indexerFor(source);
-    await stepUntilIdle(indexer);
+  it("keeps the seven-day floor after a restart", async () => {
+    const source = lightChain();
+    await stepUntilIdle(indexerFor(source, { isLightMode: true }));
+    await stopAll();
 
     source.chain = buildChain({
-      length: 30,
-      headTime: NOW,
-      forkFrom: 0,
-      fork: 2,
-      minerOf: () => MINER_B,
+      length: LIGHT_CHAIN + 3,
+      headTime: NOW + 3 * HOUR,
+      blockTimeSeconds: HOUR,
     });
-    await stepUntilIdle(indexer);
+    const second = indexerFor(source, { isLightMode: true });
+    await stepUntilIdle(second);
 
-    expect(allTime(indexer).miners).toEqual([{ address: MINER_B, blocks: 29 }]);
-  });
-
-  it("wipes the index on requestRebuild (chaindata quarantined)", async () => {
-    const source = new FakeBlockSource(
-      buildChain({ length: 30, headTime: NOW }),
-    );
-    const indexer = indexerFor(source);
-    await stepUntilIdle(indexer);
-
-    indexer.requestRebuild("test");
-    await indexer.step();
-
-    expect(indexer.status()).toMatchObject({
-      lowestBlock: 29,
-      highestBlock: 29,
+    expect(second.status()).toMatchObject({
+      lowestBlock: FLOOR,
+      highestBlock: LIGHT_CHAIN + 2,
     });
   });
 
-  it("rebuilds a corrupt database file on open", async () => {
-    writeFileSync(join(dir, "blocks.sqlite"), "not a database ".repeat(100));
+  it("continues a 1.x index forward and keeps its old blocks", async () => {
+    const source = lightChain(50);
+    const full = indexerFor(source);
+    await full.step();
+    await full.step();
+    await stopAll();
+    source.chain = buildChain({
+      length: 60,
+      headTime: NOW + 10 * HOUR,
+      blockTimeSeconds: HOUR,
+    });
 
-    const indexer = indexerFor(
-      new FakeBlockSource(buildChain({ length: 10, headTime: NOW })),
-    );
-    await stepUntilIdle(indexer);
+    const light = indexerFor(source, { isLightMode: true });
+    await stepUntilIdle(light);
 
-    expect(indexer.status().phase).toBe(ExplorerIndexPhase.SYNCED);
+    expect(light.status()).toMatchObject({
+      phase: ExplorerIndexPhase.SYNCED,
+      lowestBlock: 0,
+      highestBlock: 59,
+    });
+  });
+
+  it("continues below the light floor to genesis in full mode", async () => {
+    const source = lightChain();
+    await stepUntilIdle(indexerFor(source, { isLightMode: true }));
+    await stopAll();
+
+    const full = indexerFor(source, { isLightMode: false });
+    await stepUntilIdle(full);
+
+    expect(full.status()).toMatchObject({
+      phase: ExplorerIndexPhase.SYNCED,
+      lowestBlock: 0,
+    });
   });
 });
 

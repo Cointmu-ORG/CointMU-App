@@ -58,7 +58,7 @@ function EmptyState({ detail }: { detail: string }): JSX.Element {
   );
 }
 
-/** The block index waits for a coming update (light mode, until phase 6). */
+/** The block index has not started yet: it starts with the node or after the first gateway round. */
 function PausedState(): JSX.Element {
   const { t } = useTranslation();
   return (
