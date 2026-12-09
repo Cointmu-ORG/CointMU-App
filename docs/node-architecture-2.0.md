@@ -383,7 +383,10 @@ port so the token-protected API and the open REST API stay apart. Every port goe
 **Stop order** is the reverse: Nimbus, then geth. Each gets SIGINT (on Windows CTRL_BREAK through
 the supervisor), a grace period, then a kill. geth keeps `GETH_GRACEFUL_TIMEOUT_MS = 15_000`.
 Nimbus's grace period and its handling of CTRL_BREAK on Windows are **UNVERIFIED**; Phase 10
-measures them on the devnet and sets the value with a margin.
+measures them on the devnet and sets the value with a margin (`NIMBUS_GRACEFUL_TIMEOUT_MS` is
+15 000 until then). Phase 9 source reading (v26.11.2, `process_state.nim`): Nimbus installs its
+graceful handler with the C runtime's `signal(SIGINT)`, which on Windows receives CTRL_C, not
+CTRL_BREAK, so phase 10 likely needs the supervisor to send CTRL_C to Nimbus.
 
 **Crashes:**
 
@@ -397,11 +400,33 @@ measures them on the devnet and sets the value with a margin.
 
 **Orphans:** `orphanedGeth.ts` becomes one module with two PID files. `isOwnGethCommandLine`
 becomes a matcher per binary (`geth --datadir`, `nimbus_beacon_node --data-dir`) whose data
-directory lies in our node root. The readiness wait, SIGINT and kill steps stay.
+directory lies in our node root. The readiness wait, SIGINT and kill steps stay. Done in phase 9:
+`isOwnNodeCommandLine`, `nodePidFile.ts` (`<node>/geth.pid`, `<node>/nimbus.pid`, and the 1.x
+`geth.pid` in the 1.x data root), and `stopNodeOrphans`, which every start runs in the order
+Nimbus, 2.0 geth, 1.x geth; a Nimbus still running after the kill throws and no geth is touched.
+Nimbus takes SIGINT at once (no IPC wait). Both supervisor names (`node-supervisor.exe` and the
+1.x `geth-supervisor.exe`) count as ours.
 
 **Windows supervisor:** `native/geth-supervisor` already wraps any executable (`run --grace-ms
 --ready-wait-ms -- <binary> args`), but its readiness logic reads geth's log. It gets a per-child
-readiness rule for Nimbus and is renamed `node-supervisor`.
+readiness rule for Nimbus and is renamed `node-supervisor`. Done in phase 9: `run --grace-ms <ms>
+--ready-wait-ms <ms> --child geth|nimbus -- <binary> args`; `interrupt <pid>` is unchanged. geth
+stays interruptible from "Starting peer-to-peer node" plus 1 s (still true in 1.17.11:
+`node.openEndpoints` logs it inside `stack.Start`, and `utils.StartNode` calls `signal.Notify`
+after it). Nimbus is interruptible at once: v26.11.2 sets an exit-at-once handler before it opens
+anything and the graceful one (`setupStopHandlers`) before it opens its databases.
+
+**Ports (phase 9):** `resolveNimbusPorts` scans P2P (TCP and UDP) from 9000, QUIC (UDP) from 9001,
+REST from 5052 and the keymanager from 5053, each skipping the ports chosen before it and geth's
+HTTP and auth ports. Phase 10 passes them as arguments.
+
+**Shutdown check (phase 9):** `gethBinaryCopy.ts`, `scripts/appimage-check/` and the AppImage
+signal matrix are deleted (1.5 row D). `windows-geth-check.yml` runs the shutdown e2e test on the
+pinned geth from `pins.json`, installed the app's way, on Windows and now Linux
+(`linux-geth-check`): quit, restart, main process killed (supervisor or watcher), orphan stop. A
+stop is clean when geth logs "Got interrupt" and "Blockchain stopped" and its next start reports no
+unclean shutdown; geth 1.17 writes that marker without syncing, so on an idle test chain a kill
+loses it too, and "Blockchain stopped" is the evidence.
 
 **Startup gate:** `NodeStartupSteps` gets `spawnNimbus`. The validator has its own state
 (`none → waiting-for-sync → doppelganger → active`, plus `blocked` and `moved-out`), shown in the
