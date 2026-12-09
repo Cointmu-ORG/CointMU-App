@@ -84,14 +84,14 @@ jobs:
             asar: dist/linux-unpacked/resources/app.asar
             # The probe shows no web content; the runner's chrome-sandbox
             # is not setuid root, so Chromium's sandbox cannot start.
-            electron: xvfb-run -a npx --no electron --no-sandbox
+            electron: xvfb-run -a npx --no -- electron --no-sandbox
           - os: windows-latest
             asar: dist/win-unpacked/resources/app.asar
-            electron: npx --no electron
+            electron: npx --no -- electron
           # Same image as release.yml's macOS (arm64) build.
           - os: macos-26
             asar: dist/mac-arm64/CointMU.app/Contents/Resources/app.asar
-            electron: npx --no electron
+            electron: npx --no -- electron
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -132,7 +132,8 @@ jobs:
 
       - name: Package with the probe entry
         shell: bash
-        run: npm run build && npx --no electron-builder --dir --publish never
+        # npm 12 reads flags after `npx --no <pkg>` as its own without `--`.
+        run: npm run build && npx --no -- electron-builder --dir --publish never
         env:
           VALIDATOR_KEYS_PROBE: "1"
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
