@@ -30,8 +30,32 @@ const DEFAULT_RPC_PORT = parseInt(process.env.GETH_HTTP_PORT || "8585", 10);
 // with any other node on the machine, so it is scanned like the HTTP port.
 const DEFAULT_AUTH_RPC_PORT = 8551;
 
+// Nimbus's defaults (v26.11.2 book): P2P TCP and UDP 9000, QUIC 9001, REST
+// 5052. Its keymanager defaults to the REST port; the app gives it its own
+// (doc 2.3), so the token-protected API and the open REST API stay apart.
+const DEFAULT_NIMBUS_P2P_PORT = 9000;
+const DEFAULT_NIMBUS_QUIC_PORT = 9001;
+const DEFAULT_NIMBUS_REST_PORT = 5052;
+const DEFAULT_NIMBUS_KEYMANAGER_PORT = 5053;
+
+/** The ports Nimbus gets: P2P and QUIC on every address, the rest loopback. */
+export interface NimbusPorts {
+  /** --tcp-port and --udp-port. */
+  readonly p2p: number;
+  /** --quic-port (UDP). */
+  readonly quic: number;
+  readonly rest: number;
+  readonly keymanager: number;
+}
+
 let resolvedRpcPort: number = DEFAULT_RPC_PORT;
 let resolvedAuthRpcPort: number = DEFAULT_AUTH_RPC_PORT;
+let resolvedNimbusPorts: NimbusPorts = {
+  p2p: DEFAULT_NIMBUS_P2P_PORT,
+  quic: DEFAULT_NIMBUS_QUIC_PORT,
+  rest: DEFAULT_NIMBUS_REST_PORT,
+  keymanager: DEFAULT_NIMBUS_KEYMANAGER_PORT,
+};
 
 /** @returns The geth HTTP RPC port chosen at startup (the default until then). */
 export function getRpcPort(): number {
@@ -50,10 +74,37 @@ export function getAuthRpcPort(): number {
  */
 export async function resolveGethPorts(): Promise<void> {
   resolvedRpcPort = await findAvailablePort(DEFAULT_RPC_PORT);
-  resolvedAuthRpcPort = await findAvailablePort(
-    DEFAULT_AUTH_RPC_PORT,
+  resolvedAuthRpcPort = await findAvailablePort(DEFAULT_AUTH_RPC_PORT, [
     resolvedRpcPort,
+  ]);
+}
+
+/** @returns The Nimbus ports chosen by resolveNimbusPorts (defaults until then). */
+export function getNimbusPorts(): NimbusPorts {
+  return resolvedNimbusPorts;
+}
+
+/**
+ * Picks free ports for Nimbus (doc 2.3). Each scan skips the ports chosen
+ * before it, geth's included, since none is bound yet.
+ * @returns {Promise<void>}
+ */
+export async function resolveNimbusPorts(): Promise<void> {
+  const taken = [resolvedRpcPort, resolvedAuthRpcPort];
+  const p2p = await findAvailableP2pPort(DEFAULT_NIMBUS_P2P_PORT, taken);
+  taken.push(p2p);
+  const quic = await scanPorts(
+    DEFAULT_NIMBUS_QUIC_PORT,
+    async (port) => !taken.includes(port) && isUdpPortFree(port),
   );
+  taken.push(quic);
+  const rest = await findAvailablePort(DEFAULT_NIMBUS_REST_PORT, taken);
+  taken.push(rest);
+  const keymanager = await findAvailablePort(
+    DEFAULT_NIMBUS_KEYMANAGER_PORT,
+    taken,
+  );
+  resolvedNimbusPorts = { p2p, quic, rest, keymanager };
 }
 
 /**
@@ -135,28 +186,35 @@ async function scanPorts(
  * Scans for the first available TCP port starting from a default.
  * Binds each candidate to avoid conflicts with other local services.
  * @param startPort - The preferred port and start of the scan range.
- * @param reservedPort - A port already assigned to geth but not yet bound, so a bind probe cannot see it.
+ * @param reservedPorts - Ports already assigned but not yet bound, so a bind probe cannot see them.
  * @returns A promise resolving to the first available port number, or startPort when none is free.
  */
 export function findAvailablePort(
   startPort: number,
-  reservedPort?: number,
+  reservedPorts: readonly number[] = [],
 ): Promise<number> {
   return scanPorts(
     startPort,
-    async (port) => port !== reservedPort && isTcpPortFree(port),
+    async (port) => !reservedPorts.includes(port) && isTcpPortFree(port),
   );
 }
 
 /**
  * Scans for the first P2P port that is free on both TCP (RLPx) and UDP
- * (discovery), since geth binds the same port number for both.
+ * (discovery), since geth and Nimbus bind the same port number for both.
  * @param startPort - The configured listen port and start of the scan range.
+ * @param reservedPorts - Ports already assigned but not yet bound.
  * @returns The first port free on TCP and UDP, or startPort when none is.
  */
-export function findAvailableP2pPort(startPort: number): Promise<number> {
+export function findAvailableP2pPort(
+  startPort: number,
+  reservedPorts: readonly number[] = [],
+): Promise<number> {
   return scanPorts(
     startPort,
-    async (port) => (await isTcpPortFree(port)) && isUdpPortFree(port),
+    async (port) =>
+      !reservedPorts.includes(port) &&
+      (await isTcpPortFree(port)) &&
+      isUdpPortFree(port),
   );
 }

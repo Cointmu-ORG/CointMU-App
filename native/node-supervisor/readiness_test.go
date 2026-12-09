@@ -84,6 +84,42 @@ func TestAwaitReady(t *testing.T) {
 	}
 }
 
+func TestReadinessForNimbusIsAtOnce(t *testing.T) {
+	var out bytes.Buffer
+
+	stderr, ready := readinessFor(childNimbus, &out)
+
+	select {
+	case <-ready:
+	default:
+		t.Fatal("nimbus: want ready before any log")
+	}
+	if stderr != &out {
+		t.Error("nimbus: stderr must go straight to out")
+	}
+}
+
+func TestReadinessForGethWaitsForItsLog(t *testing.T) {
+	var out bytes.Buffer
+
+	stderr, ready := readinessFor(childGeth, &out)
+
+	select {
+	case <-ready:
+		t.Fatal("geth: ready before its log")
+	default:
+	}
+	_, _ = stderr.Write([]byte(readyLine))
+	select {
+	case <-ready:
+	case <-time.After(readyMargin + time.Second):
+		t.Fatal("geth: not ready after its log and the margin")
+	}
+	if out.String() != readyLine {
+		t.Errorf("out = %q", out.String())
+	}
+}
+
 func TestReadySignalWaitsForTheMargin(t *testing.T) {
 	ready, markReady := newReadySignal()
 	start := time.Now()

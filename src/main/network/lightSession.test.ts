@@ -20,25 +20,33 @@ vi.mock("./devnetConfig", async (importOriginal) => ({
   getDevnetConfig: vi.fn(() => null),
 }));
 
-vi.mock("../geth/process/gethBinary", () => ({
-  resolveGethBinaryPath: vi.fn(),
+const SUPERVISOR = join(
+  "/app",
+  "resources",
+  "bin",
+  "win",
+  "node-supervisor.exe",
+);
+vi.mock("../geth/process/nodeLaunch", () => ({
+  resolveSupervisorPath: () => SUPERVISOR,
 }));
 vi.mock("../geth/process/networkConfig", () => ({
   resolveDataRoot: () => "/data-root",
+  nodeRoot: () => "/user-data/node",
 }));
 vi.mock("../geth/process/orphanedGeth", () => ({
   GETH_GRACEFUL_TIMEOUT_MS: 30_000,
-  stopOrphanedGeth: vi.fn(async () => undefined),
+  NIMBUS_GRACEFUL_TIMEOUT_MS: 20_000,
+  stopNodeOrphans: vi.fn(async () => undefined),
 }));
 
-const MISSING_GETH = join("/missing", "bin", "geth");
-const { resolveGethBinaryPath } = await import("../geth/process/gethBinary");
-const { stopOrphanedGeth } = await import("../geth/process/orphanedGeth");
+const { stopNodeOrphans } = await import("../geth/process/orphanedGeth");
 const { startExplorerIndex } =
   await import("../explorerIndex/explorerIndexService");
 const { getDevnetConfig } = await import("./devnetConfig");
 const { runNodeStartup } = await import("../geth/process/nodeStartup");
-const { lightStartupSteps, stopLegacyOrphan } = await import("./lightSession");
+const { lightStartupSteps, stopNodeOrphansAtStart } =
+  await import("./lightSession");
 
 const DEV_RUN = {
   rpcUrl: "http://devnet.test:8545",
@@ -47,7 +55,7 @@ const DEV_RUN = {
 
 beforeEach(() => {
   vi.mocked(startExplorerIndex).mockClear();
-  vi.mocked(stopOrphanedGeth).mockClear();
+  vi.mocked(stopNodeOrphans).mockClear();
   vi.mocked(getDevnetConfig).mockReturnValue(null);
 });
 
@@ -80,22 +88,35 @@ describe("lightStartupSteps", () => {
     expect(stopOrphan).toHaveBeenCalledOnce();
   });
 
-  it("stops the 1.x orphan through the supervisor path, without a bundled geth", async () => {
-    vi.mocked(resolveGethBinaryPath).mockReturnValue(MISSING_GETH);
-
+  it("stops Nimbus, then the 2.0 geth, then the 1.x geth, through node-supervisor.exe", async () => {
     await runNodeStartup(
       lightStartupSteps({
-        stopOrphan: stopLegacyOrphan,
+        stopOrphan: stopNodeOrphansAtStart,
         firstRound: Promise.resolve(),
       }),
     );
 
-    expect(stopOrphanedGeth).toHaveBeenCalledOnce();
-    expect(stopOrphanedGeth).toHaveBeenCalledWith(
-      "/data-root",
-      expect.any(Number),
-      join("/missing", "bin", "geth-supervisor.exe"),
-    );
+    expect(stopNodeOrphans).toHaveBeenCalledOnce();
+    expect(stopNodeOrphans).toHaveBeenCalledWith([
+      {
+        client: "nimbus",
+        root: "/user-data/node",
+        gracefulTimeoutMs: 20_000,
+        supervisor: SUPERVISOR,
+      },
+      {
+        client: "geth",
+        root: "/user-data/node",
+        gracefulTimeoutMs: 30_000,
+        supervisor: SUPERVISOR,
+      },
+      {
+        client: "geth",
+        root: "/data-root",
+        gracefulTimeoutMs: 30_000,
+        supervisor: SUPERVISOR,
+      },
+    ]);
   });
 
   it("runs the orphan stop exactly once through the startup sequence", async () => {

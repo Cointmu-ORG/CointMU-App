@@ -1,4 +1,3 @@
-import { existsSync } from "fs";
 import { spawn, ChildProcess } from "child_process";
 import { isListenPort } from "../../../bridge/network";
 import {
@@ -7,19 +6,16 @@ import {
   buildGethPeerArgs,
   resolveGethVerbosity,
 } from "./gethArgs";
-import { getNetworkId, resolveDataDir, resolveDataRoot } from "./networkConfig";
+import { getNetworkId, gethDataDir, nodeRoot } from "./networkConfig";
 import { findAvailableP2pPort, getAuthRpcPort, getRpcPort } from "./ports";
 import {
   forgetRunningBootnodes,
   prepareBootnodeArgs,
 } from "../bootnode/bootnodeWatcher";
 import { getGethIpcPath } from "./ipcEndpointLifecycle";
-import { resolveGethLaunch } from "./gethBinary";
-import {
-  GETH_GRACEFUL_TIMEOUT_MS,
-  removeGethPidFile,
-  writeGethPidFile,
-} from "./orphanedGeth";
+import { resolveNodeLaunch, resolveSupervisorPath } from "./nodeLaunch";
+import { GETH_GRACEFUL_TIMEOUT_MS } from "./orphanedGeth";
+import { removeNodePidFile, writeNodePidFile } from "./nodePidFile";
 import { reportGethReady, startGethWatcher } from "./gethWatcherProcess";
 import {
   GETH_READY_WAIT_MS,
@@ -28,7 +24,7 @@ import {
 } from "./gethReadiness";
 import { stopProcess } from "./gethStop";
 import { applyPriorityOnSpawn } from "./gethPrioritySetup";
-import { gethLaunchCommand } from "./gethSupervisor";
+import { nodeLaunchCommand } from "./nodeSupervisor";
 import { gethLog } from "../../diagnostics/logging";
 import { recordGethLine } from "../../diagnostics/gethReporting";
 import type { GethRecovery } from "../recovery/gethRecovery";
@@ -100,13 +96,10 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
     console.warn("[geth:spawn] Light mode: geth is not started");
     return;
   }
-  const { binaryPath, env } = await resolveGethLaunch();
-  if (!existsSync(binaryPath)) {
-    console.warn(
-      `[geth:spawn] Warning: Geth binary not found at ${binaryPath}. Skipping node spawn.`,
-    );
-    return;
-  }
+  // The pinned geth, its sha256 checked again (doc 2.2 step 5).
+  const resolved = await resolveNodeLaunch("geth");
+  if (resolved === null) return;
+  const { binaryPath, env } = resolved;
 
   const isRpcEnabled = store.get("advanced.httpRpc") ?? true;
   const storedListenPort: unknown = store.get("network.listenPort");
@@ -124,7 +117,7 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
     "--networkid",
     getNetworkId(),
     "--datadir",
-    resolveDataDir(),
+    gethDataDir(),
     "--port",
     String(listenPort),
     "--verbosity",
@@ -148,23 +141,25 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
 
   args.push(...(await prepareBootnodeArgs(store)));
 
-  const launch = gethLaunchCommand({
+  const launch = nodeLaunchCommand({
+    child: "geth",
     binaryPath,
-    gethArgs: args,
+    childArgs: args,
     platform: process.platform,
     graceMs: GETH_GRACEFUL_TIMEOUT_MS,
     readyWaitMs: GETH_READY_WAIT_MS,
+    supervisor: resolveSupervisorPath(),
   });
   if (process.platform === "win32" && !launch.isSupervised) {
     console.warn(
-      "[geth:spawn] geth-supervisor.exe is missing; every geth stop will be a hard kill",
+      "[geth:spawn] node-supervisor.exe is missing; every geth stop will be a hard kill",
     );
   }
 
   try {
     intentionalGethShutdown = false;
     // On Windows the PID (and the PID file) is the supervisor's; see
-    // gethLaunchCommand for its stdin and why it is detached.
+    // nodeLaunchCommand for its stdin and why it is detached.
     gethProcess = spawn(launch.file, launch.args, {
       stdio: [launch.isSupervised ? "pipe" : "ignore", "pipe", "pipe"],
       detached: launch.isSupervised,
@@ -178,7 +173,7 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
     startExplorerIndex();
     const spawnedPid = gethProcess.pid;
     if (spawnedPid !== undefined) {
-      writeGethPidFile(resolveDataRoot(), spawnedPid);
+      writeNodePidFile("geth", nodeRoot(), spawnedPid);
       applyPriorityOnSpawn(store, spawnedPid);
     }
 
@@ -236,7 +231,7 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
       console.log(`[geth:close] Process exited with code ${code}`);
       readiness.release();
       if (spawnedPid !== undefined) {
-        removeGethPidFile(resolveDataRoot(), spawnedPid);
+        removeNodePidFile("geth", nodeRoot(), spawnedPid);
       }
       gethProcess = null;
       if (intentionalGethShutdown) {
@@ -260,8 +255,8 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
  * only once it can take it (see gethReadiness.ts). A hard SIGKILL is
  * dispatched if the process does not exit within GETH_GRACEFUL_TIMEOUT_MS
  * after SIGINT. On Windows, where
- * SIGINT terminates outright, closing geth-supervisor.exe's stdin makes it
- * interrupt geth (see gethLaunchCommand); its own kill comes first, this
+ * SIGINT terminates outright, closing node-supervisor.exe's stdin makes it
+ * interrupt geth (see nodeLaunchCommand); its own kill comes first, this
  * SIGKILL of the supervisor follows SUPERVISOR_EXIT_MARGIN_MS later and takes
  * geth with it. An unsupervised geth there is killed at once. When no geth
  * process is running the returned promise resolves immediately.

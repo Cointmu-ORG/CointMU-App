@@ -9,7 +9,9 @@ data/
 .env
 resources/bin/geth
 resources/bin/geth.exe
-# Built from native/geth-supervisor (npm run build:geth-supervisor).
+# Built from native/node-supervisor (npm run build:node-supervisor).
+resources/bin/win/node-supervisor.exe
+# Its 1.x name; a stale local build never gets committed.
 resources/bin/win/geth-supervisor.exe
 # 2.0 ships no geth (N19); a local or CI test copy never gets committed.
 resources/bin/win/geth.exe

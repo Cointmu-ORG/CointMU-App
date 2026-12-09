@@ -27,8 +27,8 @@ export interface WatcherCommand {
 /**
  * The watcher outside Windows: the sh script (gethWatcherScript.ts). Windows
  * has none: libuv puts every non-detached child (geth, a watcher) in a job
- * that Windows terminates with this process, so geth-supervisor.exe
- * (native/geth-supervisor) does this job there.
+ * that Windows terminates with this process, so node-supervisor.exe
+ * (native/node-supervisor) does this job there.
  * @returns The command, without geth's PID, the grace period and the ready
  *   wait.
  */

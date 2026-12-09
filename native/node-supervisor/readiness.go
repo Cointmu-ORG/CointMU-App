@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// geth 1.10.26 installs its interrupt handler only after the node has
+// geth (1.10.26 to 1.17.11) installs its interrupt handler only after the node has
 // started: makeFullNode (which runs the startup repair) comes first, then
 // stack.Start, then signal.Notify. Until then CTRL_BREAK ends geth at once,
 // and its next start rewinds the chain (#101). So the supervisor interrupts
@@ -46,6 +46,21 @@ func (w *readyWriter) Write(p []byte) (int, error) {
 	keep := min(len(seen), len(gethReadyLog)-1)
 	w.tail = append(w.tail[:0], seen[len(seen)-keep:]...)
 	return len(p), nil
+}
+
+// readinessFor returns where the child's stderr goes and a channel that
+// closes once the child can take an interrupt. geth: readyMargin after
+// gethReadyLog on its stderr. Nimbus (v26.11.2) at once: its main sets an
+// exit-at-once handler before it opens anything, and doRunBeaconNode the
+// graceful one before it opens its databases.
+func readinessFor(child string, out io.Writer) (io.Writer, <-chan struct{}) {
+	if child == childNimbus {
+		atOnce := make(chan struct{})
+		close(atOnce)
+		return out, atOnce
+	}
+	ready, markReady := newReadySignal()
+	return &readyWriter{out: out, onReady: markReady}, ready
 }
 
 // newReadySignal returns a channel that closes readyMargin after the returned

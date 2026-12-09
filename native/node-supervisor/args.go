@@ -12,19 +12,28 @@ const (
 	commandInterrupt = "interrupt"
 )
 
-var errUsage = errors.New(
-	"usage: geth-supervisor run --grace-ms <ms> --ready-wait-ms <ms> -- <geth> [args...]\n" +
-		"       geth-supervisor interrupt <gethPid>")
+// The children the supervisor runs; each has its own readiness rule
+// (readiness.go).
+const (
+	childGeth   = "geth"
+	childNimbus = "nimbus"
+)
 
-// command is one parsed invocation: run geth under supervision, or interrupt
-// a geth that runs without a supervisor.
+var errUsage = errors.New(
+	"usage: node-supervisor run --grace-ms <ms> --ready-wait-ms <ms> --child geth|nimbus -- <binary> [args...]\n" +
+		"       node-supervisor interrupt <pid>")
+
+// command is one parsed invocation: run a node client under supervision, or
+// interrupt a geth that runs without a supervisor.
 type command struct {
 	name  string
 	pid   uint32
 	grace time.Duration
-	// How long a stop waits for geth to become ready (see readiness.go).
+	// How long a stop waits for the child to become ready (see readiness.go).
 	readyWait time.Duration
-	// The geth executable followed by its arguments.
+	// geth or nimbus: selects the readiness rule.
+	child string
+	// The child executable followed by its arguments.
 	argv []string
 }
 
@@ -49,8 +58,8 @@ func parseArgs(args []string) (command, error) {
 }
 
 func parseRun(args []string) (command, error) {
-	if len(args) < 7 || args[1] != "--grace-ms" ||
-		args[3] != "--ready-wait-ms" || args[5] != "--" {
+	if len(args) < 9 || args[1] != "--grace-ms" ||
+		args[3] != "--ready-wait-ms" || args[5] != "--child" || args[7] != "--" {
 		return command{}, errUsage
 	}
 	grace, err := parseMs(args[2])
@@ -61,11 +70,16 @@ func parseRun(args []string) (command, error) {
 	if err != nil {
 		return command{}, fmt.Errorf("invalid ready wait %q", args[4])
 	}
+	child := args[6]
+	if child != childGeth && child != childNimbus {
+		return command{}, fmt.Errorf("unknown child %q", child)
+	}
 	return command{
 		name:      commandRun,
 		grace:     grace,
 		readyWait: readyWait,
-		argv:      args[6:],
+		child:     child,
+		argv:      args[8:],
 	}, nil
 }
 

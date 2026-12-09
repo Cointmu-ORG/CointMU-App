@@ -1,49 +1,55 @@
-import { existsSync } from "node:fs";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  gethLaunchCommand,
-  interruptGethOnWindows,
-  supervisorFor,
-} from "./gethSupervisor";
+import { interruptOnWindows, nodeLaunchCommand } from "./nodeSupervisor";
 
 const GETH_PID = 4242;
 const GRACE_MS = 15_000;
 const READY_WAIT_MS = 300_000;
-const BIN = join("C:", "app", "bin", "win");
-const GETH = join(BIN, "geth.exe");
-const GETH_ARGS = ["--networkid", "1912", "--datadir", "C:\\a b\\1912"];
+const SUPERVISOR = join(
+  "C:",
+  "app",
+  "resources",
+  "bin",
+  "win",
+  "node-supervisor.exe",
+);
+const GETH = join("C:", "u", "node", "bin", "geth-1.17.11", "geth.exe");
+const NIMBUS = join(
+  "C:",
+  "u",
+  "node",
+  "bin",
+  "nimbus-26.11.2",
+  "nimbus_beacon_node.exe",
+);
+const GETH_ARGS = ["--networkid", "1912", "--datadir", "C:\\a b\\node\\geth"];
+const NIMBUS_ARGS = ["--data-dir=C:\\a b\\node\\nimbus"];
 
-describe("supervisorFor", () => {
-  it("names geth-supervisor.exe next to geth.exe, which need not exist", () => {
-    // 2.0 ships no geth.exe; the supervisor path is still derived from it.
-    expect(existsSync(GETH)).toBe(false);
-
-    expect(supervisorFor(GETH)).toBe(join(BIN, "geth-supervisor.exe"));
-  });
-});
-
-describe("gethLaunchCommand", () => {
-  it("runs geth under the supervisor on Windows", () => {
-    const launch = gethLaunchCommand({
+describe("nodeLaunchCommand", () => {
+  it("runs geth under the supervisor on Windows with the geth rule", () => {
+    const launch = nodeLaunchCommand({
+      child: "geth",
       binaryPath: GETH,
-      gethArgs: GETH_ARGS,
+      childArgs: GETH_ARGS,
       platform: "win32",
       graceMs: GRACE_MS,
       readyWaitMs: READY_WAIT_MS,
-      hasFile: (path) => path === supervisorFor(GETH),
+      supervisor: SUPERVISOR,
+      hasFile: (path) => path === SUPERVISOR,
     });
 
     expect(launch).toEqual({
-      file: join(BIN, "geth-supervisor.exe"),
+      file: SUPERVISOR,
       args: [
         "run",
         "--grace-ms",
         "15000",
         "--ready-wait-ms",
         "300000",
+        "--child",
+        "geth",
         "--",
         GETH,
         ...GETH_ARGS,
@@ -52,13 +58,36 @@ describe("gethLaunchCommand", () => {
     });
   });
 
-  it("runs geth itself when the supervisor is missing", () => {
-    const launch = gethLaunchCommand({
+  it("runs Nimbus under the supervisor with the nimbus rule", () => {
+    const launch = nodeLaunchCommand({
+      child: "nimbus",
+      binaryPath: NIMBUS,
+      childArgs: NIMBUS_ARGS,
+      platform: "win32",
+      graceMs: GRACE_MS,
+      readyWaitMs: 0,
+      supervisor: SUPERVISOR,
+      hasFile: () => true,
+    });
+
+    expect(launch.args.slice(5)).toEqual([
+      "--child",
+      "nimbus",
+      "--",
+      NIMBUS,
+      ...NIMBUS_ARGS,
+    ]);
+  });
+
+  it("runs the client itself when the supervisor is missing", () => {
+    const launch = nodeLaunchCommand({
+      child: "geth",
       binaryPath: GETH,
-      gethArgs: GETH_ARGS,
+      childArgs: GETH_ARGS,
       platform: "win32",
       graceMs: GRACE_MS,
       readyWaitMs: READY_WAIT_MS,
+      supervisor: SUPERVISOR,
       hasFile: () => false,
     });
 
@@ -70,26 +99,28 @@ describe("gethLaunchCommand", () => {
   });
 
   it.each(["linux", "darwin"] as const)(
-    "runs geth itself on %s",
+    "runs the client itself on %s",
     (platform) => {
-      const launch = gethLaunchCommand({
-        binaryPath: "/app/bin/geth",
-        gethArgs: GETH_ARGS,
+      const launch = nodeLaunchCommand({
+        child: "geth",
+        binaryPath: "/u/node/bin/geth-1.17.11/geth",
+        childArgs: GETH_ARGS,
         platform,
         graceMs: GRACE_MS,
         readyWaitMs: READY_WAIT_MS,
+        supervisor: SUPERVISOR,
         hasFile: () => true,
       });
 
       expect(launch.isSupervised).toBe(false);
-      expect(launch.file).toBe("/app/bin/geth");
+      expect(launch.file).toBe("/u/node/bin/geth-1.17.11/geth");
     },
   );
 });
 
 // Stand-in supervisors are sh scripts, so these run outside Windows; the real
 // one is covered by the Windows shutdown check (windowsShutdown.e2e.test.ts).
-describe.skipIf(process.platform === "win32")("interruptGethOnWindows", () => {
+describe.skipIf(process.platform === "win32")("interruptOnWindows", () => {
   let dir: string;
 
   beforeEach(async () => {
@@ -101,7 +132,7 @@ describe.skipIf(process.platform === "win32")("interruptGethOnWindows", () => {
   });
 
   async function fakeSupervisor(exitCode: number): Promise<string> {
-    const supervisor = join(dir, "geth-supervisor");
+    const supervisor = join(dir, "node-supervisor");
     const script = `#!/bin/sh\necho "$@" > "${dir}/args"\nexit ${exitCode}\n`;
     await writeFile(supervisor, script);
     await chmod(supervisor, 0o755);
@@ -111,7 +142,7 @@ describe.skipIf(process.platform === "win32")("interruptGethOnWindows", () => {
   it("runs `interrupt <pid>` and reports a sent interrupt", async () => {
     const supervisor = await fakeSupervisor(0);
 
-    const isInterrupted = await interruptGethOnWindows(GETH_PID, supervisor);
+    const isInterrupted = await interruptOnWindows(GETH_PID, supervisor);
 
     expect(isInterrupted).toBe(true);
     expect((await readFile(join(dir, "args"), "utf8")).trim()).toBe(
@@ -122,11 +153,11 @@ describe.skipIf(process.platform === "win32")("interruptGethOnWindows", () => {
   it("reports failure when the supervisor refuses", async () => {
     const supervisor = await fakeSupervisor(4);
 
-    expect(await interruptGethOnWindows(GETH_PID, supervisor)).toBe(false);
+    expect(await interruptOnWindows(GETH_PID, supervisor)).toBe(false);
   });
 
   it("reports failure when the supervisor is missing", async () => {
-    expect(await interruptGethOnWindows(GETH_PID, join(dir, "missing"))).toBe(
+    expect(await interruptOnWindows(GETH_PID, join(dir, "missing"))).toBe(
       false,
     );
   });

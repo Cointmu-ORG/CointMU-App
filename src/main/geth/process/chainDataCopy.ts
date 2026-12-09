@@ -19,7 +19,7 @@ import {
   resolve,
 } from "node:path";
 import { ChainDataMoveError } from "../../../bridge/types";
-import { PID_FILE_NAME } from "./orphanedGeth";
+import { PID_FILE_NAME } from "./nodePidFile";
 
 // Room the copy must leave on the target: geth keeps writing after the move.
 const FREE_SPACE_MARGIN_BYTES = 256 * 1024 * 1024;

@@ -26,7 +26,7 @@ import { createBeaconClient } from "../beacon/beaconClient";
 import {
   lightStartupSteps,
   startGateways,
-  stopLegacyOrphan,
+  stopNodeOrphansAtStart,
 } from "../network/lightSession";
 import { makeRoutedBeaconFetch } from "../network/gatewayBeacon";
 import { getGatewaySelector } from "../network/gatewayRpc";
@@ -172,7 +172,7 @@ app.whenReady().then(async () => {
   try {
     await runNodeStartup(
       lightStartupSteps({
-        stopOrphan: stopLegacyOrphan,
+        stopOrphan: stopNodeOrphansAtStart,
         firstRound: gateways.firstRound,
       }),
     );

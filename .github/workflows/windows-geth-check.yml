@@ -1,10 +1,14 @@
 name: Windows geth check
 
-# Stops the bundled Windows geth through every path the app uses (quit and
-# restarts, geth-supervisor when the main process dies or is killed, a
-# leftover geth at the next start) and fails unless each stop was clean
-# (#97): geth logs "Got interrupt" and its next start reports no unclean
-# shutdown. A regression here is silent until a user's chain database breaks.
+# Stops the pinned geth (resources/node-binaries/pins.json) through every path
+# the app uses (quit and restarts, node-supervisor or the watcher when the main
+# process dies or is killed, a leftover geth at the next start) and fails
+# unless each stop was clean (#97): geth logs "Got interrupt" and "Blockchain
+# stopped", and its next start reports no unclean shutdown. A regression here
+# is silent until a user's chain database breaks. linux-geth-check runs the
+# same test on Linux; it replaces the 1.x AppImage signal matrix, which 2.0
+# no longer needs since geth runs from the userData cache, not the mount
+# (docs/node-architecture-2.0.md 1.5 row D).
 on:
   pull_request:
     paths:
@@ -12,7 +16,7 @@ on:
       - "src/main/nodeBinaries/**"
       - "resources/node-binaries/**"
       - "src/main/app/updater.ts"
-      - "native/geth-supervisor/**"
+      - "native/node-supervisor/**"
       - "resources/bin/win/**"
       - "package-lock.json"
       - ".github/workflows/windows-geth-check.yml"
@@ -60,34 +64,32 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: native/geth-supervisor/go.mod
+          go-version-file: native/node-supervisor/go.mod
           cache: false
 
-      - name: Build and test geth-supervisor
+      - name: Build and test node-supervisor
         shell: bash
         run: |
-          go -C native/geth-supervisor vet .
-          go -C native/geth-supervisor test .
-          npm run build:geth-supervisor
-          size=$(stat -c %s resources/bin/win/geth-supervisor.exe)
-          echo "geth-supervisor.exe: $size bytes" >> "$GITHUB_STEP_SUMMARY"
+          go -C native/node-supervisor vet .
+          go -C native/node-supervisor test .
+          npm run build:node-supervisor
+          size=$(stat -c %s resources/bin/win/node-supervisor.exe)
+          echo "node-supervisor.exe: $size bytes" >> "$GITHUB_STEP_SUMMARY"
 
-      # 2.0 ships no geth (N19): fetch the official 1.10.26 build, pinned by
-      # sha256 (its geth.exe is the one 1.x shipped), for this check only.
-      - name: Download pinned geth 1.10.26
-        shell: bash
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/geth.zip" https://gethstore.blob.core.windows.net/builds/geth-windows-amd64-1.10.26-e5eb32ac.zip
-          echo "076c5c4247e09f4a75261415be6b2228e816e72f79708a975104e72dcfb6ff64  $RUNNER_TEMP/geth.zip" | sha256sum -c -
-          unzip -j -o "$RUNNER_TEMP/geth.zip" '*/geth.exe' -d resources/bin/win/
-
-      # The test chain and dead bootnode already keep geth off any network;
-      # this makes it certain. Loopback and the IPC pipe are not affected.
+      # The test installs the pinned geth into this userData folder the app's
+      # way; the firewall rule names that path before it exists. The test
+      # chain and dead bootnode already keep geth off any network; this makes
+      # it certain. Loopback and the IPC pipe are not affected.
       - name: Block geth's outbound traffic
+        id: geth
         shell: pwsh
-        run: >
-          New-NetFirewallRule -DisplayName "test geth outbound" -Direction Outbound
-          -Action Block -Program "$env:GITHUB_WORKSPACE\resources\bin\win\geth.exe"
+        run: |
+          $userData = Join-Path $env:RUNNER_TEMP "geth-userdata"
+          $pin = (Get-Content resources/node-binaries/pins.json | ConvertFrom-Json).geth
+          $exe = Split-Path -Leaf $pin.platforms.'win32-x64'.binaryPath
+          $path = Join-Path $userData "node\bin\geth-$($pin.version)\$exe"
+          New-NetFirewallRule -DisplayName "test geth outbound" -Direction Outbound -Action Block -Program $path
+          "userdata=$userData" >> $env:GITHUB_OUTPUT
 
       # Gives ports.test.ts a reserved range to probe, as Hyper-V and WSL
       # leave on users' machines; binding inside it fails with EACCES.
@@ -97,10 +99,11 @@ jobs:
       - name: Shutdown check
         env:
           GETH_SHUTDOWN_E2E: "1"
+          GETH_SHUTDOWN_USER_DATA: ${{ steps.geth.outputs.userdata }}
           GETH_SHUTDOWN_EVIDENCE_DIR: ${{ runner.temp }}/geth-shutdown
         run: >
           npx vitest run src/main/geth/process/windowsShutdown.e2e.test.ts
-          src/main/geth/process/gethSupervisor.test.ts src/main/geth/process/orphanedGeth.test.ts
+          src/main/geth/process/nodeSupervisor.test.ts src/main/geth/process/orphanedGeth.test.ts
           src/main/geth/process/ports.test.ts
 
       # The node binary install on Windows: its tar.exe (bsdtar) extracts the
@@ -113,5 +116,51 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-geth-shutdown
+          path: ${{ runner.temp }}/geth-shutdown
+          if-no-files-found: warn
+
+  linux-geth-check:
+    name: linux-geth-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        id: npm
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+          echo "cache=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm.outputs.cache }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - run: npm ci --ignore-scripts
+
+      # Isolation: the test chain, the dead loopback bootnode, no consensus
+      # client, and every scenario checks that geth has no peers.
+      - name: Shutdown check
+        env:
+          GETH_SHUTDOWN_E2E: "1"
+          GETH_SHUTDOWN_USER_DATA: ${{ runner.temp }}/geth-userdata
+          GETH_SHUTDOWN_EVIDENCE_DIR: ${{ runner.temp }}/geth-shutdown
+        run: >
+          npx vitest run src/main/geth/process/windowsShutdown.e2e.test.ts
+          src/main/geth/process/orphanedGeth.test.ts
+
+      - name: Upload geth logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-geth-shutdown
           path: ${{ runner.temp }}/geth-shutdown
           if-no-files-found: warn

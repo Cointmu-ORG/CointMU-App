@@ -17,12 +17,13 @@ win:
   icon: resources/icon.ico
   target:
     - nsis
-  # geth no longer ships (N19); the supervisor stays for the 1.x orphan stop.
+  # geth no longer ships (N19); node-supervisor runs the downloaded geth and
+  # Nimbus, and stops a geth a 1.x version left running.
   extraResources:
     - from: resources/bin/win/
       to: bin/win/
       filter:
-        - geth-supervisor.exe
+        - node-supervisor.exe
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

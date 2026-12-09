@@ -1,5 +1,7 @@
-// Command geth-supervisor runs geth on Windows so that it always shuts down
-// cleanly (#97).
+// Command node-supervisor runs a node client (geth, or Nimbus from phase 10)
+// on Windows so that it always shuts down cleanly (#97). Below, "geth" stands
+// for the child; --child picks its readiness rule (readiness.go). Built as
+// geth-supervisor.exe before 2.0.
 //
 // Node cannot interrupt a process on Windows: every kill() is a
 // TerminateProcess, which leaves geth's database unclean. And libuv puts every
@@ -24,9 +26,9 @@
 // CTRL_BREAK rather than CTRL_C because a process can inherit "ignore CTRL_C"
 // from its parent, and nothing disables CTRL_BREAK.
 //
-// usage: geth-supervisor run --grace-ms <ms> --ready-wait-ms <ms> -- <geth> [args...]
+// usage: node-supervisor run --grace-ms <ms> --ready-wait-ms <ms> --child geth|nimbus -- <binary> [args...]
 //
-//	geth-supervisor interrupt <gethPid>
+//	node-supervisor interrupt <pid>
 //
 // exit (interrupt, or run before geth started): 0 sent, 2 usage, 3 cannot
 // attach, 4 console shared, 5 send failed, 6 geth did not start.
@@ -53,7 +55,7 @@ const (
 )
 
 func warn(format string, args ...any) {
-	fmt.Fprintf(os.Stderr, "geth-supervisor: "+format+"\n", args...)
+	fmt.Fprintf(os.Stderr, "node-supervisor: "+format+"\n", args...)
 }
 
 func main() {
@@ -92,10 +94,10 @@ func interrupt(gethPid uint32) int {
 }
 
 // startGeth starts geth in a job it cannot outlive; see run.
-func startGeth(argv []string, onReady func()) (*exec.Cmd, error) {
+func startGeth(argv []string, stderr io.Writer) (*exec.Cmd, error) {
 	geth := exec.Command(argv[0], argv[1:]...)
 	geth.Stdout = os.Stdout
-	geth.Stderr = &readyWriter{out: os.Stderr, onReady: onReady}
+	geth.Stderr = stderr
 	geth.SysProcAttr = &syscall.SysProcAttr{
 		CreationFlags: createNoWindow,
 		HideWindow:    true,
@@ -110,8 +112,8 @@ func startGeth(argv []string, onReady func()) (*exec.Cmd, error) {
 }
 
 func run(c command) int {
-	ready, markReady := newReadySignal()
-	geth, err := startGeth(c.argv, markReady)
+	stderr, ready := readinessFor(c.child, os.Stderr)
+	geth, err := startGeth(c.argv, stderr)
 	if err != nil {
 		warn("cannot start geth: %v", err)
 		return exitStart

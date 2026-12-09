@@ -55,10 +55,25 @@ export function resolveDataRoot(): string {
 }
 
 /**
- * Resolves the absolute geth data directory for the active network:
- * <data root>/<networkId>.
+ * Resolves the absolute 1.x geth data directory for the active network:
+ * <data root>/<networkId>. 2.0 runs geth in gethDataDir(); this one is the
+ * 1.x chain data the app offers to delete (doc 1.5).
  * @returns {string} The absolute data directory path.
  */
 export function resolveDataDir(): string {
   return join(dataRoot, GETH_NETWORK_ID);
+}
+
+/**
+ * @returns `<userData>/node` (doc 2.3): the 2.0 node root, holding the binary
+ *   cache, the geth and Nimbus data directories and their PID files.
+ *   shortcut: not movable yet; phase 10 extends the chain data move to it.
+ */
+export function nodeRoot(): string {
+  return join(app.getPath("userData"), "node");
+}
+
+/** @returns The 2.0 geth --datadir: `<node root>/geth` (doc 2.3). */
+export function gethDataDir(): string {
+  return join(nodeRoot(), "geth");
 }
