@@ -146,7 +146,7 @@
     "nodeOffline": "Node is offline",
     "nodeOfflineHint": "Please start the node or enable RPC in Settings to view network activity."
   },
-  "indexPaused": "The local explorer will be active in a coming update.",
+  "indexPaused": "The local explorer starts once CointMU is connected.",
   "minerDistribution": {
     "title": "Fee recipients",
     "subtitle": {
@@ -169,6 +169,9 @@
     "indexing": "Indexing blocks · {{percent}}% · partial data",
     "nodeUnreachable": "Node unreachable · showing blocks indexed up to #{{block}}",
     "progressLabel": "Block index progress",
+    "newerIndex": "The block index was made by a newer CointMU and is kept as it is. Update the app to use it.",
+    "sourceMismatch": "Indexing stopped: the data source does not match the index. Showing the blocks indexed so far.",
+    "migrationFailed": "The block index could not be upgraded and is kept unchanged. Free some disk space and restart CointMU.",
     "unavailable": "Block index unavailable",
     "others": "Others",
     "addressYou": "{{address}} (you)"

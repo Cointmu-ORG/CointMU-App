@@ -144,7 +144,7 @@
     "nodeOffline": "节点已离线",
     "nodeOfflineHint": "请启动节点或在设置中启用 RPC 以查看网络活动。"
   },
-  "indexPaused": "本地浏览器将在后续更新中启用。",
+  "indexPaused": "本地浏览器将在 CointMU 连接后启动。",
   "minerDistribution": {
     "title": "手续费接收方",
     "subtitle": {
@@ -167,6 +167,9 @@
     "indexing": "正在索引区块 · {{percent}}% · 部分数据",
     "nodeUnreachable": "节点无法访问 · 显示已索引至 #{{block}} 的区块",
     "progressLabel": "区块索引进度",
+    "newerIndex": "区块索引由更新版本的 CointMU 创建，已原样保留。请更新应用以使用它。",
+    "sourceMismatch": "索引已停止：数据源与索引不一致。显示目前已索引的区块。",
+    "migrationFailed": "无法升级区块索引，已保持原样。请释放磁盘空间后重启 CointMU。",
     "unavailable": "区块索引不可用",
     "others": "其他",
     "addressYou": "{{address}}（你）"
