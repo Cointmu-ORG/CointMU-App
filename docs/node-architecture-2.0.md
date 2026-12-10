@@ -652,11 +652,35 @@ goes through the existing wallet signing and approval path, with the decoded fie
 
 ### 3.3 Safety against slashing
 
-- **Doppelganger detection, always on, no toggle** (N10). Nimbus has it on by default: it "listens
-  for 2 epochs for attestations from a validator with the same index ... before sending an
-  attestation itself" and shuts down with exit code 129 when it finds one [S19][S20]. The app never
-  passes `--doppelganger-detection=off`, and a test asserts the argument list. Nimbus notes that
-  detection can miss a duplicate [S20], which is why the guards below exist.
+- **Doppelganger detection, always on, no toggle, as the last line only** (N10). Nimbus has it on
+  by default: it "listens for 2 epochs for attestations from a validator with the same index ...
+  before sending an attestation itself" and shuts down with exit code 129 when it finds one
+  [S19][S20]. The app never passes `--doppelganger-detection=off`, and a test asserts the argument
+  list. Detection is **best-effort**: Nimbus notes that it can miss a duplicate [S20], and on the
+  devnet it did (run 3 below). The primary guard is the pre-start liveness check (guard 3 below).
+  - **Devnet test, 2026-12-09** [S45]. Each run started validators 56 and 57 on Nimbus 26.11.2
+    while the Lighthouse VC still ran them. Nimbus logged "Doppelganger detection active -
+    skipping validator duties while observing the network".
+    - **Run 1:** 16 sync committee messages 4 s after the start.
+    - **Run 2:** 48 sync committee messages and 6 contributions in 72 s.
+    - In runs 1 and 2, Nimbus held back attestations, blocks and attestation aggregates, but sent
+      **sync committee messages and contributions** from the first slot. Neither kind is
+      slashable: the consensus spec has only proposer and attester slashings [S46]. The slashing
+      protection database held nothing beyond the imported history, the slashing pools stayed
+      empty, and neither key was slashed.
+    - **Run 3: detection missed.** Nimbus never saw the duplicate's activity and did not exit
+      with 129. When its detection window ended (epoch 2223), it proposed and published the block
+      for slot 71183 as validator 56. The Lighthouse VC signed a second block for the same slot.
+      Only the Lighthouse beacon node's gossip check refused to publish it ("not gossip verified
+      ... Slashable"). That was luck, not a guarantee: the devnet runs no slasher, and on a
+      network where both blocks reach other nodes, the proposer can be slashed.
+    - Likely cause (**UNVERIFIED**): the devnet has only two consensus nodes, so the duplicate's
+      attestations probably never reached the subnets Nimbus listened on. Exit 129 cannot be
+      proven on this devnet.
+  - **UI and copy rule.** The app never says that a validator in the `doppelganger` state signs
+    "nothing" or sends "no signatures". It also never presents detection as a guarantee. Say that
+    the validator does not attest or propose yet (the duties that can be slashed); sync committee
+    duties may continue.
 - **Slashing protection database.** Nimbus imports and exports the EIP-3076 interchange format
   (`nimbus_beacon_node slashingdb import|export` [S22]). The keymanager API's key deletion returns
   the key's slashing protection data in the same format [S32], so "Move validator" can take it while
@@ -667,16 +691,27 @@ goes through the existing wallet signing and approval path, with the decoded fie
      each install has at most one validator (N14).
   2. Before Nimbus starts with a key, the orphan step must have **confirmed** that no older Nimbus
      of ours is alive. If it cannot confirm, the key goes to `hold/` and Nimbus starts without it.
-  3. A liveness pre-check: `POST /eth/v1/validator/liveness/{epoch}` for the last 2 epochs, on the
-     gateways (and the local Nimbus once synced). If the key was live while our Nimbus did not run
-     it, the key goes to `hold/` with "This validator is running somewhere else". The devnet proxy
-     allows this call and #183 already uses it.
+  3. **Pre-start liveness check: the primary guard** (phase 14). Before Nimbus starts with a key,
+     the app checks the key's index for the last 3 finished epochs through **at least 2 beacon
+     gateways**. It uses data from blocks, not gossip: attestation rewards
+     (`POST /eth/v1/beacon/rewards/attestations/{epoch}`; an included attestation earns a positive
+     source reward) and the proposers of the blocks in those epochs [S33]. The exact reward
+     semantics on the devnet are **UNVERIFIED** until the phase 14 tests. If any gateway shows the
+     key live, or fewer than 2 gateways answer, the key goes to `hold/` with "This validator is
+     running somewhere else" and Nimbus starts without it. The gossip-based
+     `POST /eth/v1/validator/liveness/{epoch}` (used by #183) may add a signal, but is never the
+     only one. The devnet proxy allows both calls.
   4. Each key has a state in the store: `active-here`, `blocked`, `moved-out`, `exited`. "Move
      validator" deletes the key through the keymanager API, saves the returned slashing protection
      data with the keystore to a file the user chooses, moves the keystore to `hold/`, and sets
      `moved-out`. A `moved-out` key is never loaded again in this install unless it is re-imported
      with a newer slashing file.
-  5. Doppelganger detection is the last line.
+     - **Moving to another machine** needs the old one stopped first. The new machine starts the
+       key only after the pre-start check has seen **no liveness for at least 3 finalized epochs**
+       since the stop. An imported key waits the same way, and the UI shows the wait instead of
+       starting early.
+  5. Doppelganger detection is the last line, never the main guard: it missed on the devnet
+     (run 3 above).
 - The validator state shows in the node-status card and the tray icon at all times. `blocked` is
   red and needs the user's action.
 
@@ -971,7 +1006,7 @@ them.
 | N7  | Separate validator mnemonic.                                                                                                                                                                                                                                                                   | 3.1           |
 | N8  | `safeStorage`, with a 0600 file fallback.                                                                                                                                                                                                                                                      | 3.1           |
 | N9  | BLS check of the deposit signature. Amended on 2026-12-06 by O1: done with `@chainsafe/blst`, so `@noble/curves` is not added.                                                                                                                                                                 | 3.1, 3.2      |
-| N10 | Doppelganger detection always on, no toggle.                                                                                                                                                                                                                                                   | 3.3           |
+| N10 | Doppelganger detection always on, no toggle, as the last line only: it is best-effort and missed a live duplicate on the devnet (2026-12-09). The primary guard is the pre-start liveness check through at least 2 beacon gateways (3.3).                                                      | 3.3           |
 | N11 | Keymanager API on 127.0.0.1 only with a 0600 token file, used only by main.                                                                                                                                                                                                                    | 2.3, 3.4      |
 | N12 | CointMU-Node owns the chain parameters (`config.yaml`, `genesis.ssz`, ENRs, deposit contract, fork schedule); the app bundles a copy pinned by sha256.                                                                                                                                         | 1.1, 2.3      |
 | N13 | Gateways serve finalized state for checkpoint sync with a rate limit; light clients cap the first explorer and token backfill to 7 days, then incremental; no supply figure in light mode.                                                                                                     | 1.5, 2.4, 4.4 |
@@ -1060,3 +1095,5 @@ All checked on 2026-12-06.
 - [S42] `@lodestar/types` 2.0.0 (`DepositMessage`, `DepositData`, `ForkData`, `SigningData` in `src/phase0/sszTypes.ts`) and `@chainsafe/ssz` 1.9.3: https://github.com/ChainSafe/lodestar/blob/v2.0.0/packages/types/src/phase0/sszTypes.ts , https://www.npmjs.com/package/@chainsafe/ssz
 - [S43] supranational `blst` README (NCC Group audit, January 2021; Galois formal verification ongoing): https://github.com/supranational/blst
 - [S44] `ethereum-cryptography` README (audited noble and scure dependencies; Cure53 audit of the hashing libraries, 2022-01-05) and `@scure/bip39` README: https://github.com/ethereum/js-ethereum-cryptography , https://github.com/paulmillr/scure-bip39
+- [S45] CointMU-Node devnet doppelganger test, 2026-12-09: Nimbus v26.11.2 (image `statusim/nimbus-eth2:multiarch-v26.11.2`) started with validators 56 and 57 while the Lighthouse v8.3.3 VC still ran them; Nimbus logs, its `slashingdb export` compared with the imported EIP-3076 history, the beacon API slashing pools and validator status (`devnet/scripts/doppelganger-test.sh`, private repository)
+- [S46] Consensus specs, phase0 beacon chain: the only slashing operations are `ProposerSlashing` and `AttesterSlashing` (Altair's sync committee adds none): https://github.com/ethereum/consensus-specs/blob/dev/specs/phase0/beacon-chain.md#proposer-slashings , https://github.com/ethereum/consensus-specs/blob/dev/specs/altair/beacon-chain.md
