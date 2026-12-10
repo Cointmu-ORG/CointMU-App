@@ -84,12 +84,13 @@ describe("chromiumFetch", () => {
     },
   );
 
-  it("asks net.request with manual redirects", async () => {
+  it("asks net.request with manual redirects and no HTTP cache", async () => {
     useFakeRequest((req) => req.respond(200, "ok"));
     const response = await fetchArchive();
     expect(request).toHaveBeenCalledWith({
       url: ARCHIVE_URL,
       redirect: "manual",
+      cache: "no-store",
     });
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("ok");
@@ -142,6 +143,17 @@ describe("chromiumFetch", () => {
     ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
     expect(request).not.toHaveBeenCalled();
   });
+
+  it("rejects an already aborted signal without a request", async () => {
+    useFakeRequest((r) => r.respond(200, "never"));
+    const controller = new AbortController();
+    const reason = new Error("stopped");
+    controller.abort(reason);
+    await expect(
+      chromiumFetch(ARCHIVE_URL, { headers: {}, signal: controller.signal }),
+    ).rejects.toBe(reason);
+    expect(request).not.toHaveBeenCalled();
+  });
 });
 
 describe("downloadArchive default transport", () => {
@@ -169,6 +181,7 @@ describe("downloadArchive default transport", () => {
     expect(request).toHaveBeenCalledWith({
       url: ARCHIVE_URL,
       redirect: "manual",
+      cache: "no-store",
     });
   });
 });

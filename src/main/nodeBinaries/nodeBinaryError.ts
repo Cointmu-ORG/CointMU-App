@@ -14,6 +14,9 @@ export const NodeBinaryErrorCode = {
 export type NodeBinaryErrorCode =
   (typeof NodeBinaryErrorCode)[keyof typeof NodeBinaryErrorCode];
 
+/** Node's fs error code for a file or directory that does not exist. */
+export const FILE_NOT_FOUND_CODE = "ENOENT";
+
 // Doc 2.2 fixes this text.
 export const VERIFICATION_FAILED_MESSAGE = "Download failed verification";
 

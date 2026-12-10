@@ -5,6 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { extractMember } from "./archiveExtract";
 import { sha256OfFile } from "./fileSha256";
 import {
+  FILE_NOT_FOUND_CODE,
   NodeBinaryError,
   NodeBinaryErrorCode,
   verificationFailed,
@@ -127,7 +128,7 @@ export async function verifyInstalledBinary(
   try {
     actual = await sha256OfFile(file);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    if ((err as NodeJS.ErrnoException).code !== FILE_NOT_FOUND_CODE) throw err;
     throw new NodeBinaryError(
       NodeBinaryErrorCode.NOT_INSTALLED,
       `${pin.client} ${pin.version} is not installed`,
