@@ -88,12 +88,12 @@ describe("stakingAvailabilityOf", () => {
     });
   });
 
-  it("hides staking on a devnet dev run while chainParams is null", () => {
+  it("shows staking on a devnet dev run with the pinned devnet chain config", () => {
     const profile = { ...DEVNET, endpoints: [] };
 
     expect(stakingAvailabilityOf(profile, DEV_RUN)).toEqual({
-      isStakingAvailable: false,
-      isDelegationAvailable: false,
+      isStakingAvailable: true,
+      isDelegationAvailable: true,
     });
   });
 });
