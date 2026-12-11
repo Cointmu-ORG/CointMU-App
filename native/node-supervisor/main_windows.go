@@ -14,21 +14,23 @@
 // passes through the supervisor on to the app; the supervisor reads it to
 // tell when geth is ready (readiness.go). stdin is a pipe the app holds. When it closes (the
 // app stops geth, or the app is gone), the supervisor waits until geth is
-// ready (at most the ready wait), then raises CTRL_BREAK on geth's console,
-// which Go maps to os.Interrupt, so geth shuts down; after the grace period it
-// terminates geth. geth runs in a KILL_ON_JOB_CLOSE job of
-// the supervisor's, so it never outlives it. The supervisor exits with geth's
-// exit code once geth is gone.
+// ready (at most the ready wait), then raises a console event on geth's
+// console, so it shuts down; after the grace period it terminates geth. geth
+// runs in a KILL_ON_JOB_CLOSE job of the supervisor's, so it never outlives
+// it. The supervisor exits with geth's exit code once geth is gone.
 //
-// interrupt: raises CTRL_BREAK once on the console of a geth that runs
+// interrupt: raises the event once on the console of a client that runs
 // without a supervisor (one left by an older version), then exits.
 //
-// CTRL_BREAK rather than CTRL_C because a process can inherit "ignore CTRL_C"
-// from its parent, and nothing disables CTRL_BREAK.
+// The event depends on --child (ctrlEventFor): CTRL_BREAK for geth, which Go
+// maps to os.Interrupt and which nothing can disable; CTRL_C for Nimbus,
+// whose handler is installed with signal(SIGINT), and on Windows that
+// receives CTRL_C only. A process can inherit "ignore CTRL_C" from its
+// parent, so the supervisor clears that flag before it creates the child.
 //
 // usage: node-supervisor run --grace-ms <ms> --ready-wait-ms <ms> --child geth|nimbus -- <binary> [args...]
 //
-//	node-supervisor interrupt <pid>
+//	node-supervisor interrupt [--child geth|nimbus] <pid>
 //
 // exit (interrupt, or run before geth started): 0 sent, 2 usage, 3 cannot
 // attach, 4 console shared, 5 send failed, 6 geth did not start.
@@ -65,12 +67,12 @@ func main() {
 		os.Exit(exitUsage)
 	}
 	if c.name == commandInterrupt {
-		os.Exit(interrupt(c.pid))
+		os.Exit(interrupt(c.pid, ctrlEventFor(c.child)))
 	}
 	os.Exit(run(c))
 }
 
-func interrupt(gethPid uint32) int {
+func interrupt(gethPid uint32, event uintptr) int {
 	if err := joinConsole(gethPid, 1); err != nil {
 		warn("%v", err)
 		return exitAttach
@@ -80,7 +82,7 @@ func interrupt(gethPid uint32) int {
 		warn("%v", err)
 		return exitAttach
 	}
-	if err := sendBreak(gethPid, uint32(os.Getpid())); err != nil {
+	if err := sendCtrlEvent(event, gethPid, uint32(os.Getpid())); err != nil {
 		warn("%v", err)
 		if errors.Is(err, errSharedConsole) {
 			return exitShared
@@ -95,6 +97,10 @@ func interrupt(gethPid uint32) int {
 
 // startGeth starts geth in a job it cannot outlive; see run.
 func startGeth(argv []string, stderr io.Writer) (*exec.Cmd, error) {
+	// The child inherits this flag at creation; geth does not need it.
+	if err := allowCtrlC(); err != nil {
+		warn("%v; a Nimbus child may ignore its stop", err)
+	}
 	geth := exec.Command(argv[0], argv[1:]...)
 	geth.Stdout = os.Stdout
 	geth.Stderr = stderr
@@ -158,7 +164,7 @@ func run(c command) int {
 		return code
 	default:
 	}
-	stopGeth(geth, gethPid, canInterrupt, ownEvent)
+	stopGeth(geth, gethPid, ctrlEventFor(c.child), canInterrupt, ownEvent)
 	select {
 	case code := <-exitCode:
 		return code
@@ -203,11 +209,12 @@ func joinGethConsole(
 func stopGeth(
 	geth *exec.Cmd,
 	gethPid uint32,
+	event uintptr,
 	canInterrupt bool,
 	ownEvent <-chan struct{},
 ) {
 	if canInterrupt {
-		err := sendBreak(gethPid, uint32(os.Getpid()))
+		err := sendCtrlEvent(event, gethPid, uint32(os.Getpid()))
 		if err == nil {
 			if !awaitOwnEvent(ownEvent) {
 				warn("sent, but the event did not come back")

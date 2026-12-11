@@ -2,6 +2,19 @@ package main
 
 import "testing"
 
+func TestNimbusMapsToCtrlCEvent(t *testing.T) {
+	// Nimbus installs its handler with signal(SIGINT): CTRL_C only.
+	if got := ctrlEventFor(childNimbus); got != ctrlCEvent {
+		t.Errorf("got %d, want CTRL_C_EVENT", got)
+	}
+}
+
+func TestGethMapsToCtrlBreakEvent(t *testing.T) {
+	if got := ctrlEventFor(childGeth); got != ctrlBreakEvent {
+		t.Errorf("got %d, want CTRL_BREAK_EVENT", got)
+	}
+}
+
 func TestIsOnlyConsoleClient(t *testing.T) {
 	const geth, self = 100, 200
 	cases := []struct {

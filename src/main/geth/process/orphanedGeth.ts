@@ -226,8 +226,9 @@ async function beginOrphanStop(
   pid: number,
   commandLine: string,
   method: OrphanStopMethod,
-  supervisor: string | undefined,
+  target: OrphanTarget,
 ): Promise<boolean> {
+  const { supervisor, client } = target;
   if (method === "signal") {
     // A geth's watcher may have died with the app: SIGINT only once it is
     // ready. Nimbus has no --ipcpath and takes SIGINT at once.
@@ -245,7 +246,8 @@ async function beginOrphanStop(
   }
   if (method === "await-supervisor") return true;
   return (
-    supervisor !== undefined && (await interruptOnWindows(pid, supervisor))
+    supervisor !== undefined &&
+    (await interruptOnWindows(pid, supervisor, client))
   );
 }
 
@@ -291,12 +293,7 @@ export async function stopOrphanedNode(target: OrphanTarget): Promise<void> {
       `[node:orphan] Stopping ${client} ${pid} left by a previous run`,
     );
     const method = orphanStopMethod(commandLine, process.platform);
-    const isStopping = await beginOrphanStop(
-      pid,
-      commandLine,
-      method,
-      target.supervisor,
-    );
+    const isStopping = await beginOrphanStop(pid, commandLine, method, target);
     const waitMs =
       method === "await-supervisor"
         ? supervisorWaitMs(target)

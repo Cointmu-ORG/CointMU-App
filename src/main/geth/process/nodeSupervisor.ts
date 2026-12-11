@@ -72,22 +72,25 @@ export function nodeLaunchCommand(
 
 /**
  * Asks a client on Windows that runs without a supervisor (a geth left by an
- * older version) to shut down cleanly: `node-supervisor.exe interrupt <pid>`
- * raises CTRL_BREAK on its console, which geth handles like SIGINT.
+ * older version) to shut down cleanly: `node-supervisor.exe interrupt --child
+ * <client> <pid>` raises CTRL_BREAK (geth) or CTRL_C (Nimbus) on its console.
  * @param pid - The client process.
  * @param supervisor - The node-supervisor.exe path.
+ * @param client - Picks the console event.
  * @returns True once the interrupt is sent; false when it was not (supervisor
  *   missing, refused or failed) and the client has to be killed instead.
  */
 export async function interruptOnWindows(
   pid: number,
   supervisor: string,
+  client: NodeClient,
 ): Promise<boolean> {
   try {
-    await execFileAsync(supervisor, ["interrupt", String(pid)], {
-      timeout: INTERRUPT_TIMEOUT_MS,
-      windowsHide: true,
-    });
+    await execFileAsync(
+      supervisor,
+      ["interrupt", "--child", client, String(pid)],
+      { timeout: INTERRUPT_TIMEOUT_MS, windowsHide: true },
+    );
     return true;
   } catch (err) {
     console.warn(

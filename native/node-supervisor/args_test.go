@@ -45,6 +45,26 @@ func TestParseInterrupt(t *testing.T) {
 	}
 }
 
+func TestInterruptParsesChildNimbus(t *testing.T) {
+	got, err := parseArgs([]string{"interrupt", "--child", "nimbus", "4242"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.name != commandInterrupt || got.pid != 4242 || got.child != childNimbus {
+		t.Errorf("got %+v", got)
+	}
+}
+
+func TestInterruptDefaultsToGeth(t *testing.T) {
+	got, err := parseArgs([]string{"interrupt", "4242"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.child != childGeth {
+		t.Errorf("got child %q, want %q", got.child, childGeth)
+	}
+}
+
 func TestParseRejects(t *testing.T) {
 	cases := [][]string{
 		nil,
@@ -53,6 +73,9 @@ func TestParseRejects(t *testing.T) {
 		{"interrupt", "0"},
 		{"interrupt", "-1"},
 		{"interrupt", "12", "13"},
+		{"interrupt", "--child", "lighthouse", "12"},
+		{"interrupt", "--child", "nimbus"},
+		{"interrupt", "--kid", "nimbus", "12"},
 		{"run", "--grace-ms", "15000", "--ready-wait-ms", "1", "--child", "geth", "--"},
 		{"run", "--grace-ms", "15000", "--ready-wait-ms", "1", "--child", "geth", "geth.exe"},
 		{"run", "--grace-ms", "soon", "--ready-wait-ms", "1", "--child", "geth", "--", "geth.exe"},

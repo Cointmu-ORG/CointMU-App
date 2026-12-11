@@ -139,26 +139,40 @@ describe.skipIf(process.platform === "win32")("interruptOnWindows", () => {
     return supervisor;
   }
 
-  it("runs `interrupt <pid>` and reports a sent interrupt", async () => {
+  it("runs `interrupt --child geth <pid>` and reports a sent interrupt", async () => {
     const supervisor = await fakeSupervisor(0);
 
-    const isInterrupted = await interruptOnWindows(GETH_PID, supervisor);
+    const isInterrupted = await interruptOnWindows(
+      GETH_PID,
+      supervisor,
+      "geth",
+    );
 
     expect(isInterrupted).toBe(true);
     expect((await readFile(join(dir, "args"), "utf8")).trim()).toBe(
-      `interrupt ${GETH_PID}`,
+      `interrupt --child geth ${GETH_PID}`,
+    );
+  });
+
+  it("names Nimbus, so the supervisor sends it CTRL_C", async () => {
+    const supervisor = await fakeSupervisor(0);
+
+    await interruptOnWindows(GETH_PID, supervisor, "nimbus");
+
+    expect((await readFile(join(dir, "args"), "utf8")).trim()).toBe(
+      `interrupt --child nimbus ${GETH_PID}`,
     );
   });
 
   it("reports failure when the supervisor refuses", async () => {
     const supervisor = await fakeSupervisor(4);
 
-    expect(await interruptOnWindows(GETH_PID, supervisor)).toBe(false);
+    expect(await interruptOnWindows(GETH_PID, supervisor, "geth")).toBe(false);
   });
 
   it("reports failure when the supervisor is missing", async () => {
-    expect(await interruptOnWindows(GETH_PID, join(dir, "missing"))).toBe(
-      false,
-    );
+    expect(
+      await interruptOnWindows(GETH_PID, join(dir, "missing"), "geth"),
+    ).toBe(false);
   });
 });
