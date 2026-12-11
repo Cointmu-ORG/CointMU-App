@@ -73,18 +73,12 @@ function hashOf(raw: unknown): string | null {
   }
 }
 
-/**
- * "already known" or "nonce too low" may mean the gateway has this very
- * transaction; it counts as sent only if that gateway finds it by hash.
- */
-async function findSent(
+async function findByHash(
   selector: BroadcastSelector,
   endpoint: RoutedEndpoint,
-  raw: unknown,
+  hash: string,
   timeoutMs: number,
 ): Promise<Reply> {
-  const hash = hashOf(raw);
-  if (hash === null) return null;
   const found = await sendTo(
     selector,
     endpoint,
@@ -94,6 +88,27 @@ async function findSent(
   );
   const isFound = found !== null && "result" in found && found.result !== null;
   return isFound ? { result: hash } : null;
+}
+
+/**
+ * "already known" or "nonce too low" may mean a gateway has this very
+ * transaction; it counts as sent once any gateway that said so finds it by
+ * hash. All are asked at once, since one may be slower to index.
+ */
+async function findSent(
+  selector: BroadcastSelector,
+  endpoints: readonly RoutedEndpoint[],
+  raw: unknown,
+  timeoutMs: number,
+): Promise<Reply> {
+  const hash = hashOf(raw);
+  if (hash === null) return null;
+  const found = await firstAcceptedOrAll(
+    endpoints.map((endpoint) =>
+      findByHash(selector, endpoint, hash, timeoutMs),
+    ),
+  );
+  return Array.isArray(found) ? null : found;
 }
 
 /**
@@ -120,14 +135,9 @@ export async function broadcastToPair(
   );
   const replies = await firstAcceptedOrAll(sends);
   if (!Array.isArray(replies)) return replies;
-  const benignAt = replies.findIndex(isBenign);
-  if (benignAt !== -1) {
-    const sent = await findSent(
-      selector,
-      endpoints[benignAt],
-      params[0],
-      timeoutMs,
-    );
+  const benign = endpoints.filter((_, at) => isBenign(replies[at]));
+  if (benign.length > 0) {
+    const sent = await findSent(selector, benign, params[0], timeoutMs);
     if (sent !== null) return sent;
   }
   return replies.find((reply) => reply !== null) ?? null;

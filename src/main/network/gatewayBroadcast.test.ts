@@ -84,6 +84,15 @@ describe("two-gateway broadcast", () => {
     expect(reply).toEqual({ result: hash });
   });
 
+  it("succeeds when both already know it and only the second finds it by hash", async () => {
+    const { reply } = await broadcastWith(
+      { rawTxError: ALREADY_KNOWN },
+      { rawTxError: ALREADY_KNOWN, knownTxHashes: [hash] },
+    );
+
+    expect(reply).toEqual({ result: hash });
+  });
+
   it("fails with the first gateway's error when nonce too low names another transaction", async () => {
     const { reply } = await broadcastWith(
       { rawTxError: NONCE_TOO_LOW },
