@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** plan for maintainer review. No code is written before the maintainers ACC this plan.
+**Status:** ACC'd by the maintainers on 2026-12-12, with the answers in "Maintainer answers" below.
 
 **Goal:** Full node mode runs the pinned geth 1.17.11 and Nimbus 26.11.2 on the profile's PoS chain, checkpoint-syncs from two agreeing gateways, refuses to start when it cannot run safely, and switches with light mode while the app runs.
 
@@ -62,17 +62,17 @@ Each ruling is a decision this plan makes where the doc leaves a choice, with wh
 - **R15.** Off campus (empty database and fewer than two gateways answer), full mode does not start and shows the localized off-campus message (Task B3). No slow sync from genesis. Two gateways that answer with different checkpoints give the refusal `CHECKPOINT_MISMATCH`: "The CointMU servers returned different checkpoints. Full node mode was not started." _Cost if wrong: low. On campus with one gateway down, the user sees the off-campus text; a retry works once both answer._
 - **R16.** 10c points Settings' data folder, its size and "Open data folder" to `<userData>/node` in full mode. The chain data move stays geth-only and does not move `node/` in phase 10 (D5). The 1.x deletion offer keeps the 1.x folder, which is the data it offers to delete. _Cost if wrong: medium. Users cannot move full-node data to another disk in phase 10._
 - **R17.** The fork check uses the consensus fork schedule only: `<NAME>_FORK_EPOCH` in the pinned `config.yaml`, and `/eth/v1/config/fork_schedule` of the gateways mapped through `<NAME>_FORK_VERSION`. The value `18446744073709551615` (FAR_FUTURE_EPOCH) means "not scheduled". A scheduled fork name that is not in the `forks` of **both** pins refuses; an unparseable epoch or an unknown scheduled version refuses (fail closed). Execution-only forks in `genesis.json` are not checked. _Cost if wrong: medium. An execution-only fork (a BPO) unknown to the pinned geth would stall full nodes; such a fork needs a geth bump through the phase 8 workflow anyway._
-- **R18.** Interim resource minimums until phase 19 measures real numbers: free disk on the `node/` volume ≥ 20 GiB and total RAM ≥ 8 GiB (`shortcut:` comment). Below either, the full option is disabled with the reason. _Cost if wrong: medium. Too strict blocks small laptops; too loose lets a node fill a disk (Q4)._
+- **R18.** Interim resource minimums until phase 19 measures real numbers: free disk on the `node/` volume ≥ 20 GiB and total RAM ≥ 7.5 GiB (`shortcut:` comment). The RAM floor is 7.5 GiB, not 8, because an "8 GB" laptop usually reports about 7.6–7.8 GiB (Q4). Below either, the full option is disabled with the reason. _Cost if wrong: medium. Too strict blocks small laptops; too loose lets a node fill a disk._
 - **R19.** A failed light → full switch leaves the app in light mode and stores `light`. A full start at launch that fails runs light for that session, keeps `full` stored, and shows Retry. _Cost if wrong: low._
 - **R20.** 10c also rewrites the existing unreachable-banner text, which names ZeroTier today: "Can't reach the CointMU servers. For now they are only reachable from the campus network. Connect to the campus Wi-Fi or a VPN, then try again, or switch to full node mode." _Cost if wrong: low. Copy only._
 
-## Questions for the maintainers (needed for the ACC)
+## Maintainer answers (2026-12-12)
 
-- **Q1. Devnet P2P for outside nodes.** The devnet publishes no P2P port: its geth runs with `--nodiscover --maxpeers=2`, and only the devnet's own clients peer. A full node on a laptop can therefore not follow devnet 19129. The end-to-end runs (10a on the devnet, 10b checkpoint sync, 10c switching) need a CointMU-Node change by the maintainers: publish geth P2P and one consensus P2P port on the LAN firewall, raise the peer limits, and hand over one enode and one ENR for the build variables. Until then 10a is proven in CI without peers (R12) and measured on the host (Q3). Is that change planned, and before which PR?
-- **Q2.** Do you accept the repository variable `BOOTNODE_ENR` and its release gate (R3)?
-- **Q3.** Do you accept measurement method M1 below?
-- **Q4.** Do you accept the interim minimums of R18, or which values instead?
-- **Q5.** Do you accept the loopback checkpoint proxy of R14?
+- **Q1. Devnet P2P for outside nodes: yes.** The devnet published no P2P port (its geth ran with `--nodiscover --maxpeers=2`), so a laptop full node could not follow devnet 19129. A small CointMU-Node PR makes the devnet geth and Nimbus P2P ports reachable only from the internal network and the campus VPN subnet; the firewall source ranges live in the host's untracked `host.env`, never in the repo. It drops `--nodiscover` and raises `--maxpeers`. The devnet is not reset. The enode and the ENR go only into the private devnet docs and into the app's QA env file and repository variables, never into a tracked file. Until that PR is merged and deployed, 10a goes on with the no-peer CI proof (R12).
+- **Q2. `BOOTNODE_ENR`: yes**, as in R3.
+- **Q3. Measurements: not on the devnet host.** The host is memory-bound, so no extra geth or Nimbus starts there. The measurements run on test machines (Windows and Linux) with a copy of `userData`, against the devnet once Q1 is deployed. See Task A12 and "Devnet measurements".
+- **Q4. Resource minimums: yes as interim values**, with total RAM compared against 7.5 GiB instead of 8 GiB (R18). The `shortcut:` comment and the phase 19 re-measure stay.
+- **Q5. Loopback checkpoint proxy: yes**, as in R14.
 
 ## Review Focus
 
@@ -268,7 +268,9 @@ The jobs install the pinned geth and Nimbus the app's way, run them with the dev
 
 The method and the rules are in "Devnet measurements" below.
 
-- [ ] **Step 1: Measure** the stop and start times with method M1, after Q3 is ACC'd.
+This task waits for the Q1 devnet change to be deployed. If the rest of 10a is ready first, the PR stays open with this task pending and the `shortcut:` comment in place; the maintainers decide whether to wait or to merge 10a and land this task in its own PR.
+
+- [ ] **Step 1: Measure** the stop and start times on the Windows and Linux test machines, as described in "Devnet measurements".
 - [ ] **Step 2: Set** `NIMBUS_GRACEFUL_TIMEOUT_MS` to the largest measured stop time × 2, rounded up to the next 5 000 ms and never below 15 000. Set `NIMBUS_READY_TIMEOUT_MS` the same way from the start times. Remove the `shortcut:` comment in `orphanedGeth.ts`, and update `orphanedGeth.test.ts` and the supervisor exit-margin test if they pin the old value.
 - [ ] **Step 3: Replace** the UNVERIFIED lines of doc 2.3 (Nimbus grace period, CTRL_BREAK) with the measured values, the method and the Task A11 evidence. No address or host name.
 - [ ] **Step 4: Run** every gate of the Global Constraints, then commit `docs(node): record the measured Nimbus grace period`.
@@ -308,9 +310,9 @@ New `NodeBlockReason.OFF_CAMPUS_NO_GATEWAY` and `CHECKPOINT_MISMATCH` (R15). Ful
 
 ### Task B4: Free disk and RAM
 
-**Interfaces:** produces `checkFullModeResources(opts: { nodeRoot: string; statfs: typeof statfs; totalMemBytes: number }): Promise<ResourceCheck>`, with `ResourceCheck = { isEnough: boolean; freeDiskBytes: number; totalRamBytes: number; shortfall: readonly ("disk" | "ram")[] }`. Constants `MIN_FREE_DISK_BYTES = 20 * 1024 ** 3` and `MIN_TOTAL_RAM_BYTES = 8 * 1024 ** 3` (R18, `shortcut:` until phase 19). It measures the closest existing parent folder, as `chainDataCopy.ts` does. The renderer reads it through `node:getFullModeAvailability` (used by 10c).
+**Interfaces:** produces `checkFullModeResources(opts: { nodeRoot: string; statfs: typeof statfs; totalMemBytes: number }): Promise<ResourceCheck>`, with `ResourceCheck = { isEnough: boolean; freeDiskBytes: number; totalRamBytes: number; shortfall: readonly ("disk" | "ram")[] }`. Constants `MIN_FREE_DISK_BYTES = 20 * 1024 ** 3` and `MIN_TOTAL_RAM_BYTES = 7.5 * 1024 ** 3` (R18, `shortcut:` until phase 19). It measures the closest existing parent folder, as `chainDataCopy.ts` does. The renderer reads it through `node:getFullModeAvailability` (used by 10c).
 
-- [ ] Tests, RED first: "is enough at exactly the minimums", "reports disk below the minimum", "reports RAM below the minimum", "measures the closest existing folder when node/ does not exist yet". Implement, GREEN, commit `feat(full-mode): check free disk and RAM before full mode`.
+- [ ] Tests, RED first: "is enough at exactly the minimums", "accepts an 8 GB laptop that reports 7.6 GiB", "reports disk below the minimum", "reports RAM below the minimum", "measures the closest existing folder when node/ does not exist yet". Implement, GREEN, commit `feat(full-mode): check free disk and RAM before full mode`.
 
 ### Task B5: Fork-schedule refusal
 
@@ -372,23 +374,20 @@ After Q1: light → full → light on a `userData` copy, with the timings and sc
 
 **Rules:**
 
-- Access only the devnet host named in the private CointMU-Node docs. No other server.
-- Touch no other service on that host.
+- Start no geth, Nimbus or other process on the devnet host: it is memory-bound (Q3). The devnet is reached only over its published endpoints and, after Q1, its P2P ports.
 - Do not reset the devnet.
 - Use a copy of `userData` and of the datadir, never the maintainers' own.
 - Run no validator keys in this PR.
 - Make no transactions on chain 1912.
-- No internal addresses in code, commits or PR text.
+- No internal addresses in code, commits or PR text. The enode and the ENR stay in the QA env file and the repository variables.
 
-**Method M1 (recommended, needs the ACC, Q3):** on the devnet host, in a scratch folder that is deleted afterwards, run the pinned Nimbus 26.11.2 release binary (sha256 from `pins.json`) and a throwaway pinned geth, with fresh data dirs of their own, no keys and no published ports. Nimbus checkpoint-syncs from the devnet's read-only beacon proxy and joins the devnet's consensus network as one more peer (the devnet's beacon node allows a few peers). The throwaway geth has no peers, so Nimbus follows the head optimistically. Nothing of the devnet is reconfigured or restarted.
+**Method (after the Q1 devnet change is deployed):** on a Windows test machine and a Linux test machine on the campus network, run a build of the 10a branch in full mode on devnet 19129 with a copy of `userData`. The build gets the devnet enode and ENR from the QA env file. 10a has no checkpoint sync, so the first run syncs Nimbus from genesis over P2P; the measurements use that database.
 
-Measure, 10 runs each:
+Measure, 10 runs each and on each machine:
 
-1. Nimbus stop time (SIGINT to exit): right after the checkpoint sync, after one hour following the head, and during backfill.
+1. Nimbus stop time (interrupt to exit): with a fresh database, after one hour following the head, and during backfill.
 2. Nimbus start time with an existing database: spawn to `/eth/v1/node/health` 200 or 206.
-3. geth: spawn to IPC ready, and SIGINT to "Blockchain stopped".
-
-**Method M2 (fallback):** the same stack on a test machine on the campus network, checkpoint-syncing through the TLS gateways with no peers. Its database is smaller, so it gives a lower bound only.
+3. geth: spawn to IPC ready, and interrupt to "Blockchain stopped".
 
 The results go into doc 2.3 and the PR body as numbers only.
 
@@ -404,3 +403,4 @@ The results go into doc 2.3 and the PR body as numbers only.
 - **D8.** The real CointMU disk and RAM minimums: phase 19.
 - **D9.** The real 1912 chain config: the merge rehearsal (CointMU-Node).
 - **D10.** Gatekeeper behaviour of the downloaded binaries on macOS: phase 19.
+- **D11.** R13 assumes the local Nimbus database is within the weak-subjectivity period. An older database needs a fresh checkpoint sync, and phase 10 does not detect that.
