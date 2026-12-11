@@ -51,6 +51,7 @@ function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
     waitNimbusReady: record("nimbus ready", undefined),
     onNimbusStarted: () => calls.push("supervise"),
     block: (reason) => calls.push(`block ${reason}`),
+    isStopping: () => false,
     ...over,
   };
 }
@@ -167,6 +168,13 @@ describe("fullStartupSteps", () => {
       `block ${NodeBlockReason.NO_BOOTSTRAP_ENRS}`,
       "gate",
     ]);
+  });
+
+  it("does not start Nimbus once a full stop has begun", async () => {
+    await run(okDeps({ isStopping: () => true }));
+
+    expect(calls).not.toContain("nimbus");
+    expect(calls.at(-1)).toBe("gate");
   });
 
   it("stops geth when the binary of Nimbus fails its check", async () => {

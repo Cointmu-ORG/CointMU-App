@@ -27,6 +27,8 @@ export interface FullStartupDeps {
   /** Supervises the ready Nimbus and keeps it for the stop. */
   readonly onNimbusStarted: (handle: NimbusHandle) => void;
   readonly block: (reason: NodeBlockReason) => void;
+  /** isFullStopping: a quit or restart began; spawn nothing more. */
+  readonly isStopping: () => boolean;
 }
 
 class FullStartError extends Error {
@@ -94,7 +96,7 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
       }
     },
     spawnNimbus: async () => {
-      if (isHalted) return;
+      if (isHalted || deps.isStopping()) return;
       const handle = await deps.startNimbus().catch((err: unknown) => {
         console.error("[full:start] Nimbus spawn threw:", err);
         return null;

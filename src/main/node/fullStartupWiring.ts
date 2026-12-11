@@ -38,27 +38,23 @@ import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
 import { stopNodeOrphansAtStart } from "../network/lightSession";
 import { checkFullModePreflight } from "./fullModePreflight";
-import { NIMBUS_READY_TIMEOUT_MS, type FullStartupDeps } from "./fullStartup";
+import {
+  fullStartupSteps,
+  NIMBUS_READY_TIMEOUT_MS,
+  type FullStartupDeps,
+} from "./fullStartup";
+import {
+  isFullStopping,
+  resetFullStop,
+  stopFullNodeNow,
+  trackNimbus,
+} from "./fullStop";
 import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const LOCALHOST_ADDR = "127.0.0.1";
 
 const execFileAsync = promisify(execFile);
-
-/** The running full-mode Nimbus, for the stop (Task A9). */
-let runningNimbus: NimbusHandle | null = null;
-let isFullStopping = false;
-
-/** @returns The supervised Nimbus, or null when none runs. */
-export function getRunningNimbus(): NimbusHandle | null {
-  return runningNimbus;
-}
-
-/** Ends supervision restarts: the app is stopping full mode. */
-export function markFullStopping(): void {
-  isFullStopping = true;
-}
 
 /**
  * @param profileId - The network profile's id.
@@ -102,12 +98,12 @@ async function prepareFiles(store: AppStore): Promise<void> {
   });
 }
 
-function startNimbus(
+async function startNimbus(
   store: AppStore,
   enrs: readonly string[],
 ): Promise<NimbusHandle | null> {
   const files = nodeFilePaths(nodeRoot(), getActiveProfile().id);
-  return spawnNimbus({
+  const handle = await spawnNimbus({
     args: buildNimbusArgs({
       files,
       authRpcPort: getAuthRpcPort(),
@@ -123,6 +119,9 @@ function startNimbus(
     supervisor: resolveSupervisorPath(),
     onLine: (line) => nimbusLog.info(line),
   });
+  // Tracked before it is ready, so a quit during the start stops it first.
+  trackNimbus(handle);
+  return handle;
 }
 
 function block(reason: NodeBlockReason): void {
@@ -138,7 +137,6 @@ function supervise(
   enrs: readonly string[],
   first: NimbusHandle,
 ): void {
-  runningNimbus = first;
   superviseNimbus({
     first,
     nodeRoot: nodeRoot(),
@@ -147,13 +145,11 @@ function supervise(
     store,
     sleep,
     now: Date.now,
-    isStopping: () => isFullStopping,
-    onHandle: (handle) => {
-      runningNimbus = handle;
-    },
+    isStopping: isFullStopping,
+    onHandle: trackNimbus,
     onGiveUp: (cause) => {
       console.error("[nimbus:exit] Full mode paused:", cause);
-      runningNimbus = null;
+      trackNimbus(null);
       block(NodeBlockReason.NIMBUS_CRASHED);
     },
   });
@@ -165,7 +161,7 @@ function supervise(
  * @returns The deps.
  */
 export function createFullStartupDeps(store: AppStore): FullStartupDeps {
-  isFullStopping = false;
+  resetFullStop();
   let enrs: readonly string[] = [];
   return {
     stopOrphans: stopNodeOrphansAtStart,
@@ -208,5 +204,20 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
       }),
     onNimbusStarted: (handle) => supervise(store, enrs, handle),
     block,
+    isStopping: isFullStopping,
   };
+}
+
+/**
+ * Retry or a settings restart in full mode: the full stop, then the whole
+ * start sequence again, without the launch gate.
+ * @param store - The settings store.
+ */
+export async function restartFullNode(store: AppStore): Promise<void> {
+  await stopFullNodeNow(killGethProcess);
+  const steps = fullStartupSteps(createFullStartupDeps(store));
+  await steps.stopOrphan();
+  await steps.prepareIpc();
+  await steps.spawn();
+  await steps.spawnNimbus();
 }
