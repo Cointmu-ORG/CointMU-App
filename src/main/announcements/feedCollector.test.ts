@@ -3,28 +3,28 @@ import { TelemetryConfigProblem } from "../diagnostics/telemetryConfig";
 import { feedCollector } from "./feedCollector";
 
 const PIN = "RSQDQXCHCJcgQL+738dQJLMflrg0OMKZpGSmFpFkH+A=";
-const COLLECTOR = { host: "10.64.24.104", pins: [PIN] };
+const COLLECTOR = { host: "203.0.113.10", pins: [PIN] };
 const TELEMETRY = {
   ok: true,
-  config: { dsn: "https://key@10.64.24.104:443/1", collector: COLLECTOR },
+  config: { dsn: "https://key@203.0.113.10:443/1", collector: COLLECTOR },
 } as const;
 
 describe("feedCollector", () => {
   it("uses the telemetry collector for a feed on its host", () => {
     expect(
-      feedCollector("https://10.64.24.104/v1/announcements", TELEMETRY),
+      feedCollector("https://203.0.113.10/v1/announcements", TELEMETRY),
     ).toBe(COLLECTOR);
   });
 
   it("ignores the port, as the certificate check sees the hostname only", () => {
     expect(
-      feedCollector("https://10.64.24.104:443/v1/announcements", TELEMETRY),
+      feedCollector("https://203.0.113.10:443/v1/announcements", TELEMETRY),
     ).toBe(COLLECTOR);
   });
 
   it("refuses a feed on another host: the pin is the telemetry host's", () => {
     expect(
-      feedCollector("https://10.64.24.105/v1/announcements", TELEMETRY),
+      feedCollector("https://203.0.113.11/v1/announcements", TELEMETRY),
     ).toBeNull();
   });
 
@@ -35,7 +35,7 @@ describe("feedCollector", () => {
     } as const;
 
     expect(
-      feedCollector("https://10.64.24.104/v1/announcements", missing),
+      feedCollector("https://203.0.113.10/v1/announcements", missing),
     ).toBeNull();
   });
 

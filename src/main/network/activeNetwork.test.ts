@@ -7,13 +7,13 @@ const PIN = Buffer.alloc(32, 7).toString("base64");
 const GATEWAY = {
   id: "gw1",
   kind: EndpointKind.INTERNAL,
-  rpcUrl: "https://10.0.0.7:8545",
-  beaconUrl: "https://10.0.0.7:5052",
+  rpcUrl: "https://192.0.2.7:8545",
+  beaconUrl: "https://192.0.2.7:5052",
   pins: [PIN],
 };
 const GATEWAYS = JSON.stringify([GATEWAY]);
-const DEV_RPC = "http://10.0.0.7:8586";
-const DEV_BEACON = "http://10.0.0.7:8587";
+const DEV_RPC = "http://192.0.2.7:8586";
+const DEV_BEACON = "http://192.0.2.7:8587";
 const DEV_RUN: NetworkEnv = {
   MAIN_VITE_DEVNET: "1",
   MAIN_VITE_DEVNET_RPC: DEV_RPC,

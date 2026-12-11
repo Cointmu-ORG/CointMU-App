@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BeaconError, createBeaconClient } from "./beaconClient";
 import { chainSpecFrom } from "./beaconChain";
 
-const BASE = "http://10.0.0.7:8587";
+const BASE = "http://192.0.2.7:8587";
 const ANSWERS: Record<string, unknown> = {
   "/eth/v1/beacon/headers/head": {
     data: { root: "0x00", header: { message: { slot: "8353" } } },

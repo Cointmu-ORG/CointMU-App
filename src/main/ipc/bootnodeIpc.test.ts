@@ -46,7 +46,7 @@ vi.mock("../geth/bootnode/bootnodeWatcher", async () => {
 });
 
 const DEFAULTS = FALLBACK_BOOTNODE_ENODES;
-const CUSTOM = `enode://${new SigningKey(toBeHex(1, 32)).publicKey.slice(4)}@10.0.0.5:30303`;
+const CUSTOM = `enode://${new SigningKey(toBeHex(1, 32)).publicKey.slice(4)}@192.0.2.5:30303`;
 const WITH_CUSTOM = { custom: [{ enode: CUSTOM, label: "Lab" }], disabled: [] };
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -216,7 +216,7 @@ describe("bootnode IPC", () => {
 
     await invoke(BOOTNODE_CHANNELS.PROBE);
     await invoke(BOOTNODE_CHANNELS.PROBE, CUSTOM);
-    await invoke(BOOTNODE_CHANNELS.PROBE, "enode://x@10.0.0.1:22");
+    await invoke(BOOTNODE_CHANNELS.PROBE, "enode://x@192.0.2.1:22");
 
     const targets = vi
       .mocked(probeBootnodes)

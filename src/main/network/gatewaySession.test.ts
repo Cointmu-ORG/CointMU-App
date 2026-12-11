@@ -64,7 +64,7 @@ describe("verifyGatewayCertificate", () => {
     );
 
   it("rejects a host that is no gateway of the profile", () => {
-    expect(ask("10.0.0.9", [endpointFor(8545, [cert.pin])])).toBe(
+    expect(ask("192.0.2.9", [endpointFor(8545, [cert.pin])])).toBe(
       CERT_VERIFY_REJECT,
     );
   });
@@ -84,7 +84,7 @@ describe("verifyGatewayCertificate", () => {
   it("matches the beacon origin's host too", () => {
     const endpoint = {
       ...endpointFor(8545, [cert.pin]),
-      rpcUrl: "https://10.0.0.1:8545",
+      rpcUrl: "https://192.0.2.1:8545",
     };
 
     expect(ask(LOCAL_HOST, [endpoint])).toBe(CERT_VERIFY_ACCEPT);
@@ -116,7 +116,7 @@ describe("makeGatewayFetch", () => {
     let result = Number.NaN;
     fake.verifyProc?.(
       {
-        hostname: "10.0.0.9",
+        hostname: "192.0.2.9",
         certificate: { data: "" },
         errorCode: CHROMIUM_OK,
       },

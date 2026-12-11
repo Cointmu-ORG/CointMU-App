@@ -13,8 +13,8 @@ vi.mock("../../network/nodeMode", async (importOriginal) => ({
 }));
 
 const DEVNET = {
-  rpcUrl: "http://10.0.0.7:8586",
-  beaconUrl: "http://10.0.0.7:8587",
+  rpcUrl: "http://192.0.2.7:8586",
+  beaconUrl: "http://192.0.2.7:8587",
 };
 
 afterEach(() => {

@@ -5,7 +5,7 @@ import {
 } from "./telemetryConfig";
 import { CERT_A_PIN, CERT_B_PIN } from "./certificatePin.fixtures";
 
-const DSN = "https://publickey@10.64.24.250/1";
+const DSN = "https://publickey@203.0.113.20/1";
 
 describe("parseTelemetryConfig", () => {
   it("parses an https DSN with two pins", () => {
@@ -18,7 +18,7 @@ describe("parseTelemetryConfig", () => {
       ok: true,
       config: {
         dsn: DSN,
-        collector: { host: "10.64.24.250", pins: [CERT_A_PIN, CERT_B_PIN] },
+        collector: { host: "203.0.113.20", pins: [CERT_A_PIN, CERT_B_PIN] },
       },
     });
   });
@@ -31,8 +31,8 @@ describe("parseTelemetryConfig", () => {
   });
 
   it.each([
-    "http://publickey@10.64.24.250/1",
-    "https://10.64.24.250/1",
+    "http://publickey@203.0.113.20/1",
+    "https://203.0.113.20/1",
     "not a url",
   ])("rejects DSN %s", (dsn) => {
     expect(parseTelemetryConfig({ dsn, pins: CERT_A_PIN })).toEqual({

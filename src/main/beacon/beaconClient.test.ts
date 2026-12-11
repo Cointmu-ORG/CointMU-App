@@ -6,7 +6,7 @@ import {
   slotDurationFromSpec,
 } from "./beaconClient";
 
-const BASE = "http://10.0.0.7:8587";
+const BASE = "http://192.0.2.7:8587";
 const PUBKEY = `0x${"ab".repeat(48)}`;
 const VALIDATOR = {
   index: "0",

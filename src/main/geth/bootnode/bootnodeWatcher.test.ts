@@ -28,8 +28,8 @@ function nodeIdFor(seed: number): string {
   return new SigningKey(toBeHex(seed, 32)).publicKey.slice(4);
 }
 
-const IP_ENODE = `enode://${nodeIdFor(1)}@10.0.0.5:30303`;
-const SECOND_IP_ENODE = `enode://${nodeIdFor(2)}@10.0.0.6:30303`;
+const IP_ENODE = `enode://${nodeIdFor(1)}@192.0.2.5:30303`;
+const SECOND_IP_ENODE = `enode://${nodeIdFor(2)}@192.0.2.6:30303`;
 const HOST_ENODE = `enode://${nodeIdFor(3)}@boot.example:30303`;
 
 function storeWith(custom: readonly string[]): {

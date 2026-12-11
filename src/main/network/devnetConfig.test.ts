@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { resolveDevnetConfig, type DevnetEnv } from "./devnetConfig";
 import { NetworkConfigError } from "./networkConfigError";
 
-const RPC = "http://10.0.0.7:8586";
-const BEACON = "http://10.0.0.7:8587";
+const RPC = "http://192.0.2.7:8586";
+const BEACON = "http://192.0.2.7:8587";
 const DEVNET_ENV: DevnetEnv = {
   MAIN_VITE_DEVNET: "1",
   MAIN_VITE_DEVNET_RPC: RPC,
@@ -59,13 +59,13 @@ describe("resolveDevnetConfig", () => {
   );
 
   it.each([
-    "10.0.0.7:8586",
-    "ftp://10.0.0.7:8586",
+    "192.0.2.7:8586",
+    "ftp://192.0.2.7:8586",
     "file:///etc/passwd",
-    "http://user:pw@10.0.0.7:8586",
-    "http://10.0.0.7:8586/rpc",
-    "http://10.0.0.7:8586?x=1",
-    "http://10.0.0.7:8586#x",
+    "http://user:pw@192.0.2.7:8586",
+    "http://192.0.2.7:8586/rpc",
+    "http://192.0.2.7:8586?x=1",
+    "http://192.0.2.7:8586#x",
   ])("rejects the endpoint %s", (raw) => {
     expect(() =>
       resolveDevnetConfig(false, { ...DEVNET_ENV, MAIN_VITE_DEVNET_RPC: raw }),

@@ -15,7 +15,7 @@ import { buildBootnodeState, resolveBootnodeConfig } from "./bootnodeState";
 /** An enode whose key is the public key of private key `seed`. */
 function enodeFor(seed: number): string {
   const nodeId = new SigningKey(toBeHex(seed, 32)).publicKey.slice(4);
-  return `enode://${nodeId}@10.0.9.${seed}:30303`;
+  return `enode://${nodeId}@198.51.100.${seed}:30303`;
 }
 
 const DEFAULTS = FALLBACK_BOOTNODE_ENODES;
@@ -80,7 +80,7 @@ describe("buildBootnodeState", () => {
       { host: "10.64.24.101", label: "", isDefault: true, isEnabled: true },
       { host: "10.64.24.106", label: "", isDefault: true, isEnabled: true },
       { host: "10.64.24.113", label: "", isDefault: true, isEnabled: false },
-      { host: "10.0.9.1", label: "Lab", isDefault: false, isEnabled: true },
+      { host: "198.51.100.1", label: "Lab", isDefault: false, isEnabled: true },
     ]);
     expect(state.nodes.map((node) => node.enode)).toEqual([
       ...DEFAULTS,

@@ -11,8 +11,8 @@ const PIN_B = Buffer.alloc(SHA256_BYTES, 2).toString("base64");
 const INTERNAL = {
   id: "gw1",
   kind: EndpointKind.INTERNAL,
-  rpcUrl: "https://10.0.0.7:8545",
-  beaconUrl: "https://10.0.0.7:5052",
+  rpcUrl: "https://192.0.2.7:8545",
+  beaconUrl: "https://192.0.2.7:5052",
   pins: [PIN_A, PIN_B],
 };
 const PUBLIC = {
@@ -65,11 +65,11 @@ describe("parseGatewayEndpoints", () => {
   });
 
   it.each([
-    ["plain http", "http://10.0.0.7:8545"],
-    ["a path", "https://10.0.0.7:8545/rpc"],
-    ["credentials", "https://user:pw@10.0.0.7:8545"],
-    ["a query", "https://10.0.0.7:8545?key=1"],
-    ["no URL", "10.0.0.7:8545"],
+    ["plain http", "http://192.0.2.7:8545"],
+    ["a path", "https://192.0.2.7:8545/rpc"],
+    ["credentials", "https://user:pw@192.0.2.7:8545"],
+    ["a query", "https://192.0.2.7:8545?key=1"],
+    ["no URL", "192.0.2.7:8545"],
   ])("refuses an rpcUrl with %s", (_name, rpcUrl) => {
     expect(() => parse([{ ...INTERNAL, rpcUrl }])).toThrow(
       `${VAR}: endpoint gw1 rpcUrl must be a bare https origin`,

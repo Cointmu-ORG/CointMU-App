@@ -258,10 +258,12 @@ For UI and app testing, `npm run dev` can connect to the PoS devnet (chain 19129
 
 ```bash
 MAIN_VITE_DEVNET=1 \
-MAIN_VITE_DEVNET_RPC=http://10.64.24.151:8586 \
-MAIN_VITE_DEVNET_BEACON=http://10.64.24.151:8587 \
+MAIN_VITE_DEVNET_RPC=http://<devnet-host>:8586 \
+MAIN_VITE_DEVNET_BEACON=http://<devnet-host>:8587 \
 npm run dev
 ```
+
+Replace `<devnet-host>` with the devnet server's address. Maintainers find it in the devnet host's `config/host.env`, described under "Host settings" in the CointMU-Node devnet docs (`devnet/README.md`). Neither repository publishes it.
 
 - **Dev runs only.** A packaged build ignores all three variables, even if they were set when it was built. There is no setting in the app to change the URLs, and no default URL: devnet mode stops with an error if either URL is missing or is not a bare `http(s)://host:port`.
 - **Endpoint selector.** Every call goes through the endpoint selector in `src/main/network/endpointSelector.ts` (2.0 design, section 1.2). It probes each endpoint at start and every 60 s: `eth_chainId` must be 19129, the node must not be syncing, and its head may be at most 8 blocks behind the best endpoint. It runs the chain check again before it moves to another endpoint. An endpoint that fails waits 30 s before the next probe, then twice as long each time, up to 5 minutes. A call that gets no answer is tried once more on the next endpoint. Execution and beacon calls fail over separately.
