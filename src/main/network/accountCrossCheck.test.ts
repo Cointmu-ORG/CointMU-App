@@ -3,6 +3,7 @@ import { AccountCheckOutcome, CrossCheckKind } from "../../bridge/types";
 import { crossCheckAccount } from "./accountCrossCheck";
 import type { FakeGatewayState } from "./fakeGateway.fixtures";
 import { createGatewayPool } from "./fakeGatewayPool.fixtures";
+import { RPC_READ_TIMEOUT_MS } from "./gatewayRpc";
 
 const ADDRESS = `0x${"33".repeat(20)}`;
 const ONE_ETHER = "0xde0b6b3a7640000";
@@ -97,6 +98,20 @@ describe("crossCheckAccount", () => {
 
     expect(result).toEqual({ outcome: AccountCheckOutcome.UNCHECKED });
     expect(report).not.toHaveBeenCalled();
+  });
+
+  it("gives each read the normal read timeout, not the 3 s probe one", async () => {
+    const pool = await createGatewayPool([
+      account(3, ONE_ETHER),
+      account(3, ONE_ETHER),
+    ]);
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+
+    await crossCheckAccount(pool.selector, ADDRESS);
+
+    const timeoutsMs = new Set(timeout.mock.calls.map(([ms]) => ms));
+    timeout.mockRestore();
+    expect([...timeoutsMs]).toEqual([RPC_READ_TIMEOUT_MS]);
   });
 
   it("is unchecked with only one healthy gateway", async () => {

@@ -16,7 +16,8 @@ import {
   postJsonRpc,
   type RoutedEndpoint,
 } from "./gatewayHttp";
-import { PROBE_TIMEOUT_MS } from "./gatewayProbe";
+// A slow but healthy gateway is no failure here: give it a normal read's time.
+import { RPC_READ_TIMEOUT_MS } from "./gatewayRpc";
 
 export type AccountSelector = Pick<
   EndpointSelector,
@@ -40,7 +41,12 @@ async function readQuantity(
   method: string,
   params: readonly unknown[],
 ): Promise<bigint | null> {
-  const reply = await postJsonRpc(endpoint, method, params, PROBE_TIMEOUT_MS);
+  const reply = await postJsonRpc(
+    endpoint,
+    method,
+    params,
+    RPC_READ_TIMEOUT_MS,
+  );
   if (!("result" in reply) || typeof reply.result !== "string") return null;
   return HEX_QUANTITY.test(reply.result) ? BigInt(reply.result) : null;
 }
@@ -82,7 +88,7 @@ async function readBlockHash(
     endpoint,
     "eth_getBlockByNumber",
     [block, false],
-    PROBE_TIMEOUT_MS,
+    RPC_READ_TIMEOUT_MS,
   );
   if (!("result" in reply)) return null;
   const { result } = reply;
