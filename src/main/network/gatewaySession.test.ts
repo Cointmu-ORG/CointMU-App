@@ -1,10 +1,6 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer, request, type Server } from "node:https";
-import type { AddressInfo } from "node:net";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { TLSSocket } from "node:tls";
 import {
   afterAll,
   beforeAll,
@@ -14,18 +10,17 @@ import {
   it,
   vi,
 } from "vitest";
-import { spkiSha256 } from "../diagnostics/certificatePin";
+import {
+  CHROMIUM_AUTHORITY_INVALID,
+  CHROMIUM_OK,
+  endpointFor,
+  impostorPin,
+  LOCAL_HOST,
+  makeSelfSignedCert,
+  type TestCert,
+  type VerifyProc,
+} from "./gatewaySession.fixtures";
 import { EndpointKind, type GatewayEndpoint } from "./networkProfiles";
-
-type VerifyRequest = {
-  hostname: string;
-  certificate: { data: string };
-  errorCode: number;
-};
-type VerifyProc = (
-  request: VerifyRequest,
-  callback: (result: number) => void,
-) => void;
 
 const fake = vi.hoisted(() => ({
   verifyProc: null as VerifyProc | null,
@@ -46,185 +41,6 @@ const {
   makeGatewayFetch,
   verifyGatewayCertificate,
 } = await import("./gatewaySession");
-
-const LOCAL_HOST = "127.0.0.1";
-const CHROMIUM_OK = 0;
-const CHROMIUM_AUTHORITY_INVALID = -202;
-
-interface TestCert {
-  readonly pem: string;
-  readonly key: string;
-  readonly pin: string;
-}
-
-/** A fresh self-signed certificate made by openssl, as a gateway would serve. */
-function makeSelfSignedCert(dir: string, name: string): TestCert {
-  const keyPath = join(dir, `${name}.key`);
-  const certPath = join(dir, `${name}.pem`);
-  execFileSync(
-    "openssl",
-    [
-      "req",
-      "-x509",
-      "-newkey",
-      "ec",
-      "-pkeyopt",
-      "ec_paramgen_curve:prime256v1",
-      "-nodes",
-      "-days",
-      "1",
-      "-subj",
-      `/CN=${LOCAL_HOST}`,
-      // Node checks an IP host against the subjectAltName, not the CN.
-      "-addext",
-      `subjectAltName=IP:${LOCAL_HOST}`,
-      "-keyout",
-      keyPath,
-      "-out",
-      certPath,
-    ],
-    { stdio: "ignore" },
-  );
-  const pem = readFileSync(certPath, "utf8");
-  return { pem, key: readFileSync(keyPath, "utf8"), pin: spkiSha256(pem) };
-}
-
-function startTlsServer(cert: TestCert): Promise<Server> {
-  const server = createServer(
-    { cert: cert.pem, key: cert.key },
-    (_req, res) => {
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify({ jsonrpc: "2.0", id: 1, result: "0x4ab9" }));
-    },
-  );
-  return new Promise((resolve) =>
-    server.listen(0, LOCAL_HOST, () => resolve(server)),
-  );
-}
-
-const portOf = (server: Server): number =>
-  (server.address() as AddressInfo).port;
-
-const endpointFor = (
-  port: number,
-  pins: string[],
-  kind: EndpointKind = EndpointKind.INTERNAL,
-): GatewayEndpoint => ({
-  id: "gw-test",
-  kind,
-  rpcUrl: `https://${LOCAL_HOST}:${port}`,
-  beaconUrl: `https://${LOCAL_HOST}:${port}`,
-  pins,
-});
-
-/**
- * Does what the Electron session does: a real TLS handshake, then the verify
- * proc decides on the certificate the server really presented. The request
- * goes out only when the proc accepts.
- *
- * Node's own validation stays on: it trusts the test certificates through
- * `ca`, so the handshake completes and the pin check is what tells the
- * gateway from the impostor. Chromium would not trust a self-signed
- * certificate, so the proc is told so (CHROMIUM_AUTHORITY_INVALID).
- * @param url - The local server.
- * @param endpoints - The profile's gateways for the verify proc.
- * @param trustedPems - The test certificates Node may accept.
- */
-function fetchThroughVerifier(
-  url: string,
-  endpoints: readonly GatewayEndpoint[],
-  trustedPems: readonly string[],
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const req = request(
-      url,
-      { method: "POST", ca: [...trustedPems], agent: false },
-      (res) => {
-        let body = "";
-        res.on("data", (chunk) => (body += chunk));
-        res.on("end", () => resolve(body));
-      },
-    );
-    req.on("socket", (socket) => {
-      socket.on("secureConnect", () => {
-        const tlsSocket = socket as TLSSocket;
-        const der = tlsSocket.getPeerCertificate().raw;
-        const pem = `-----BEGIN CERTIFICATE-----\n${der.toString("base64")}\n-----END CERTIFICATE-----\n`;
-        const result = verifyGatewayCertificate(
-          {
-            hostname: new URL(url).hostname,
-            certificate: { data: pem },
-            errorCode: CHROMIUM_AUTHORITY_INVALID,
-          },
-          endpoints,
-        );
-        if (result !== CERT_VERIFY_ACCEPT)
-          req.destroy(new Error("certificate rejected"));
-      });
-    });
-    req.on("error", reject);
-    req.end("{}");
-  });
-}
-
-describe("gateway certificate pinning against a local TLS server", () => {
-  let dir: string;
-  let gatewayCert: TestCert;
-  let impostorCert: TestCert;
-  let gateway: Server;
-  let impostor: Server;
-
-  beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), "cointmu-gw-tls-"));
-    gatewayCert = makeSelfSignedCert(dir, "gateway");
-    impostorCert = makeSelfSignedCert(dir, "impostor");
-    gateway = await startTlsServer(gatewayCert);
-    impostor = await startTlsServer(impostorCert);
-  });
-
-  const trusted = (): string[] => [gatewayCert.pem, impostorCert.pem];
-
-  afterAll(() => {
-    gateway.close();
-    impostor.close();
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("talks to an internal gateway whose self-signed key is pinned", async () => {
-    const url = `https://${LOCAL_HOST}:${portOf(gateway)}`;
-
-    const body = await fetchThroughVerifier(
-      url,
-      [endpointFor(portOf(gateway), [gatewayCert.pin])],
-      trusted(),
-    );
-
-    expect(JSON.parse(body)).toMatchObject({ result: "0x4ab9" });
-  });
-
-  it("refuses a server on the gateway's address with another key", async () => {
-    const url = `https://${LOCAL_HOST}:${portOf(impostor)}`;
-
-    await expect(
-      fetchThroughVerifier(
-        url,
-        [endpointFor(portOf(impostor), [gatewayCert.pin])],
-        trusted(),
-      ),
-    ).rejects.toThrow("certificate rejected");
-  });
-
-  it("refuses a self-signed public endpoint even when its key is pinned", async () => {
-    const url = `https://${LOCAL_HOST}:${portOf(gateway)}`;
-    const endpoints = [
-      endpointFor(portOf(gateway), [gatewayCert.pin], EndpointKind.PUBLIC),
-    ];
-
-    await expect(
-      fetchThroughVerifier(url, endpoints, trusted()),
-    ).rejects.toThrow("certificate rejected");
-  });
-});
 
 describe("verifyGatewayCertificate", () => {
   let cert: TestCert;
@@ -248,7 +64,7 @@ describe("verifyGatewayCertificate", () => {
     );
 
   it("rejects a host that is no gateway of the profile", () => {
-    expect(ask("10.0.0.9", [endpointFor(8545, [cert.pin])])).toBe(
+    expect(ask("192.0.2.9", [endpointFor(8545, [cert.pin])])).toBe(
       CERT_VERIFY_REJECT,
     );
   });
@@ -268,16 +84,12 @@ describe("verifyGatewayCertificate", () => {
   it("matches the beacon origin's host too", () => {
     const endpoint = {
       ...endpointFor(8545, [cert.pin]),
-      rpcUrl: "https://10.0.0.1:8545",
+      rpcUrl: "https://192.0.2.1:8545",
     };
 
     expect(ask(LOCAL_HOST, [endpoint])).toBe(CERT_VERIFY_ACCEPT);
   });
 });
-
-function impostorPin(): string {
-  return Buffer.alloc(32, 7).toString("base64");
-}
 
 describe("makeGatewayFetch", () => {
   beforeEach(() => {
@@ -304,7 +116,7 @@ describe("makeGatewayFetch", () => {
     let result = Number.NaN;
     fake.verifyProc?.(
       {
-        hostname: "10.0.0.9",
+        hostname: "192.0.2.9",
         certificate: { data: "" },
         errorCode: CHROMIUM_OK,
       },

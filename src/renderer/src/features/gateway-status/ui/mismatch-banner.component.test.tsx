@@ -43,6 +43,7 @@ const status = (state: GatewayState): GatewayStatus => ({
   endpointId: "gw-2",
   lastOkAtMs: 1,
   mismatch: MISMATCH,
+  head: null,
 });
 
 function mount(value: GatewayStatus) {
@@ -78,18 +79,40 @@ describe("mismatch banner", () => {
     unmount();
   });
 
-  it("clears the mismatch on Dismiss", async () => {
-    dismiss.mockResolvedValue(undefined);
-    const { container, unmount } = mount(status(GatewayState.CONNECTED));
-    const button = [...container.querySelectorAll("button")].find((b) =>
-      b.textContent?.includes("node:gateway.dismiss"),
+  const clickDismiss = (container: HTMLElement) =>
+    act(async () =>
+      [...container.querySelectorAll("button")]
+        .find((b) => b.textContent?.includes("node:gateway.dismiss"))
+        ?.click(),
     );
 
-    await act(async () => button?.click());
+  /** Main answers Dismiss by pushing this status, as broadcastGatewayStatus does. */
+  const mainPushes = (next: GatewayStatus) =>
+    dismiss.mockImplementation(async () => {
+      useGatewayStatus.getState().setStatus(next);
+    });
+
+  it("clears the mismatch once main pushes the dismissed status", async () => {
+    mainPushes({ ...status(GatewayState.CONNECTED), mismatch: null });
+    const { container, unmount } = mount(status(GatewayState.CONNECTED));
+
+    await clickDismiss(container);
 
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(useGatewayStatus.getState().status?.mismatch).toBeNull();
     expect(container.innerHTML).toBe("");
+    unmount();
+  });
+
+  it("keeps a newer mismatch main pushed while Dismiss was in flight", async () => {
+    const newer = { ...MISMATCH, selectedId: "gw-3", atMs: 2 };
+    mainPushes({ ...status(GatewayState.CONNECTED), mismatch: newer });
+    const { container, unmount } = mount(status(GatewayState.CONNECTED));
+
+    await clickDismiss(container);
+
+    expect(useGatewayStatus.getState().status?.mismatch).toEqual(newer);
+    expect(container.innerHTML).toContain("gw-3");
     unmount();
   });
 });

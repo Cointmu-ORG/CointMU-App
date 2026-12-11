@@ -63,7 +63,13 @@ export const chromiumFetch: FetchLike = (url, { headers, signal }) =>
       reject(refuse("Refused a download that is not https"));
       return;
     }
-    const request = net.request({ url, redirect: "manual" });
+    // An abort listener added after the abort would never fire.
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    // The archive is checked and kept in .partial; Chromium need not cache it.
+    const request = net.request({ url, redirect: "manual", cache: "no-store" });
     let hops = 0;
     const fail = (err: unknown): void => {
       request.abort();

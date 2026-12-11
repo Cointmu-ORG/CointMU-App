@@ -1,8 +1,10 @@
 import { mkdir, open, rm, stat, type FileHandle } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { chromiumFetch, type FetchLike } from "./chromiumFetch";
 import { sha256OfFile } from "./fileSha256";
 import {
+  FILE_NOT_FOUND_CODE,
   NodeBinaryError,
   NodeBinaryErrorCode,
   verificationFailed,
@@ -12,10 +14,13 @@ import type { BinaryPin } from "./pins";
 /** Abort when no bytes arrive for this long; the next attempt resumes. */
 export const STALL_TIMEOUT_MS = 30_000;
 export const MAX_ATTEMPTS = 3;
+/** Wait before the first retry; it doubles before each later one. */
+export const RETRY_DELAY_MS = 1_000;
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 const HTTP_OK = 200;
 const HTTP_PARTIAL_CONTENT = 206;
+const CONTENT_RANGE_START = /^bytes (\d+)-/;
 
 export interface DownloadOptions {
   /** `<userData>/node/bin/.partial` */
@@ -23,15 +28,45 @@ export interface DownloadOptions {
   readonly fetchImpl?: FetchLike;
   readonly stallTimeoutMs?: number;
   readonly maxAttempts?: number;
+  readonly retryDelayMs?: number;
 }
 
 async function sizeOf(file: string): Promise<number> {
   try {
     return (await stat(file)).size;
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    if ((err as NodeJS.ErrnoException).code === FILE_NOT_FOUND_CODE) return 0;
     throw err;
   }
+}
+
+/** @returns Where the pinned archive is downloaded to and kept. */
+export function partialArchivePath(pin: BinaryPin, partialDir: string): string {
+  return join(partialDir, basename(new URL(pin.url).pathname));
+}
+
+/**
+ * @returns The bytes a download of the pinned archive still needs: all of
+ *   them when the kept partial is larger than the pin (it gets deleted).
+ */
+export async function bytesStillMissing(
+  pin: BinaryPin,
+  partialDir: string,
+): Promise<number> {
+  const have = await sizeOf(partialArchivePath(pin, partialDir));
+  return have > pin.archiveBytes ? pin.archiveBytes : pin.archiveBytes - have;
+}
+
+// maxAttempts 0 leaves no error to report.
+const reasonOf = (err: unknown): string =>
+  err instanceof Error ? err.message : String(err ?? "no attempt made");
+
+/** A 206 must continue at the byte asked for (RFC 9110 14.4). */
+function startsAt(response: Response, offset: number): boolean {
+  const range = CONTENT_RANGE_START.exec(
+    response.headers.get("Content-Range") ?? "",
+  );
+  return range !== null && Number(range[1]) === offset;
 }
 
 /** One request: appends to the partial on 206, rewrites it on 200. */
@@ -56,6 +91,11 @@ async function fetchRest(
     const isResume = response.status === HTTP_PARTIAL_CONTENT && have > 0;
     if (!isResume && response.status !== HTTP_OK) {
       throw new Error(`HTTP ${response.status}`);
+    }
+    if (isResume && !startsAt(response, have)) {
+      // Appending another range would only fail the sha256 at the end.
+      await rm(file, { force: true });
+      throw new Error(`206 did not continue at byte ${have}; restarting`);
     }
     if (!response.body) throw new Error("empty response");
     await writeBody(response.body, {
@@ -135,6 +175,7 @@ async function writeBody(
  * @returns The path of the verified archive.
  * @throws {NodeBinaryError} VERIFICATION_FAILED, or DOWNLOAD_FAILED after
  *   `maxAttempts` failed requests (the partial is kept for the next call).
+ *   Retries wait `retryDelayMs`, doubled each time.
  */
 export async function downloadArchive(
   pin: BinaryPin,
@@ -145,11 +186,13 @@ export async function downloadArchive(
     fetchImpl = chromiumFetch,
     stallTimeoutMs = STALL_TIMEOUT_MS,
     maxAttempts = MAX_ATTEMPTS,
+    retryDelayMs = RETRY_DELAY_MS,
   } = options;
   await mkdir(partialDir, { recursive: true, mode: DIR_MODE });
-  const file = join(partialDir, basename(new URL(pin.url).pathname));
+  const file = partialArchivePath(pin, partialDir);
   let lastError: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    if (attempt > 0) await sleep(retryDelayMs * 2 ** (attempt - 1));
     try {
       if ((await sizeOf(file)) > pin.archiveBytes) throw verificationFailed();
       await fetchRest(pin, file, fetchImpl, stallTimeoutMs);
@@ -174,6 +217,6 @@ export async function downloadArchive(
   }
   throw new NodeBinaryError(
     NodeBinaryErrorCode.DOWNLOAD_FAILED,
-    `${pin.client} ${pin.version} download failed after ${maxAttempts} attempts: ${(lastError as Error).message}`,
+    `${pin.client} ${pin.version} download failed after ${maxAttempts} attempts: ${reasonOf(lastError)}`,
   );
 }

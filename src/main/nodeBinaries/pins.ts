@@ -2,6 +2,7 @@ import pins from "../../../resources/node-binaries/pins.json";
 import { NodeBinaryError, NodeBinaryErrorCode } from "./nodeBinaryError";
 
 export type NodeClient = "geth" | "nimbus";
+export const NODE_CLIENTS: readonly NodeClient[] = ["geth", "nimbus"];
 export type PlatformKey = "linux-x64" | "win32-x64" | "darwin-arm64";
 
 /** One pinned build of a client (doc 2.2), compiled into the app. */

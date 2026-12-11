@@ -24,8 +24,8 @@ vi.mock("@sentry/electron/main", () => ({
 
 const CERT_VERIFY_ACCEPT = 0;
 const CERT_VERIFY_REJECT = -2;
-const COLLECTOR = { host: "10.64.24.104", pins: [CERT_A_PIN] };
-const FEED_URL = "https://10.64.24.104/v1/announcements";
+const COLLECTOR = { host: "203.0.113.10", pins: [CERT_A_PIN] };
+const FEED_URL = "https://203.0.113.10/v1/announcements";
 
 function verify(hostname: string, pem: string): number {
   let result = Number.NaN;
@@ -71,17 +71,17 @@ describe("makePinnedFetch", () => {
 
     expect(verify(COLLECTOR.host, CERT_A_PEM)).toBe(CERT_VERIFY_ACCEPT);
     expect(verify(COLLECTOR.host, CERT_B_PEM)).toBe(CERT_VERIFY_REJECT);
-    expect(verify("10.64.24.105", CERT_A_PEM)).toBe(CERT_VERIFY_REJECT);
+    expect(verify("203.0.113.11", CERT_A_PEM)).toBe(CERT_VERIFY_REJECT);
   });
 
   it("refuses a second collector instead of checking it against the first", async () => {
     const makePinnedFetch = await loadMakePinnedFetch();
     await makePinnedFetch(COLLECTOR)(FEED_URL);
-    const other = { host: "10.64.24.105", pins: [CERT_A_PIN] };
+    const other = { host: "203.0.113.11", pins: [CERT_A_PIN] };
 
     await expect(
-      makePinnedFetch(other)("https://10.64.24.105/v1/announcements"),
-    ).rejects.toThrow("pinned session already serves 10.64.24.104");
+      makePinnedFetch(other)("https://203.0.113.11/v1/announcements"),
+    ).rejects.toThrow("pinned session already serves 203.0.113.10");
     expect(fake.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -91,7 +91,7 @@ describe("makePinnedFetch", () => {
     const rotated = { ...COLLECTOR, pins: [CERT_A_PIN, "other"] };
 
     await expect(makePinnedFetch(rotated)(FEED_URL)).rejects.toThrow(
-      "pinned session already serves 10.64.24.104",
+      "pinned session already serves 203.0.113.10",
     );
   });
 

@@ -34,7 +34,7 @@ describe("node RPC in light mode", () => {
   });
 
   it("does not use a devnet env RPC either: only the selector routes", async () => {
-    setDevnetConfig({ rpcUrl: "http://10.0.0.7:8586", beaconUrl: "" });
+    setDevnetConfig({ rpcUrl: "http://192.0.2.7:8586", beaconUrl: "" });
     const fetchFn = vi.fn();
     vi.stubGlobal("fetch", fetchFn);
 

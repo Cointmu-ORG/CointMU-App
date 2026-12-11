@@ -123,6 +123,14 @@ export class GethRecovery {
   }
 
   /**
+   * Shows why geth was not started at all, e.g. no bootnodes; Retry resumes.
+   * @param reason - The code the renderer localizes.
+   */
+  blockStart(reason: NodeBlockReason): void {
+    this.block(reason);
+  }
+
+  /**
    * Clears a blocked/failed state after a user action (retry, settings restart).
    * @returns False while a recovery is running, so the caller must not restart.
    */

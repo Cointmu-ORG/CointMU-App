@@ -7,7 +7,7 @@ import {
   CERT_B_PIN,
 } from "./certificatePin.fixtures";
 
-const COLLECTOR = { host: "10.64.24.250", pins: [CERT_A_PIN] };
+const COLLECTOR = { host: "203.0.113.20", pins: [CERT_A_PIN] };
 
 describe("spkiSha256", () => {
   it("matches the pin openssl prints for the same certificate", () => {
@@ -30,7 +30,7 @@ describe("isPinnedCertificate", () => {
   });
 
   it("rejects the pinned key on a host other than the collector", () => {
-    const presented = { hostname: "10.0.0.9", certificatePem: CERT_A_PEM };
+    const presented = { hostname: "198.51.100.9", certificatePem: CERT_A_PEM };
 
     expect(isPinnedCertificate(presented, COLLECTOR)).toBe(false);
   });

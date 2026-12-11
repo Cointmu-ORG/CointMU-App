@@ -80,8 +80,8 @@ describe("bootstrap .env loading", () => {
 });
 
 describe("bootstrap devnet mode", () => {
-  const RPC = "http://10.0.0.7:8586";
-  const BEACON = "http://10.0.0.7:8587";
+  const RPC = "http://192.0.2.7:8586";
+  const BEACON = "http://192.0.2.7:8587";
 
   async function activeDevnet(): Promise<unknown> {
     const { getDevnetConfig } = await import("../network/devnetConfig");
@@ -158,8 +158,8 @@ describe("bootstrap network profile", () => {
     {
       id: "gw1",
       kind: "internal",
-      rpcUrl: "https://10.0.0.7:8545",
-      beaconUrl: "https://10.0.0.7:5052",
+      rpcUrl: "https://192.0.2.7:8545",
+      beaconUrl: "https://192.0.2.7:5052",
       pins: [PIN],
     },
   ]);

@@ -65,7 +65,7 @@ function buildRichEvent(): ErrorEvent {
     },
     breadcrumbs: [
       { category: "console", message: "password=hunter2" },
-      { category: BreadcrumbCategory.GETH, message: "Fatal: dial 10.1.2.3" },
+      { category: BreadcrumbCategory.GETH, message: "Fatal: dial 192.0.2.3" },
     ],
   };
 }
@@ -118,7 +118,7 @@ describe("toAllowedEvent", () => {
     expect(serialized).not.toContain(ADDRESS);
     expect(serialized).not.toContain("naomi");
     expect(serialized).not.toContain("hunter2");
-    expect(serialized).not.toContain("10.1.2.3");
+    expect(serialized).not.toContain("192.0.2.3");
   });
 
   it("keeps only CointMU breadcrumbs", () => {

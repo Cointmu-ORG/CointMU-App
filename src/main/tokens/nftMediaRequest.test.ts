@@ -30,7 +30,7 @@ describe("parseNftMediaRequest", () => {
   it("refuses anything but an account, a contract and a decimal token id", () => {
     expect(() => parseNftMediaRequest(ACCOUNT, NFT, "1")).not.toThrow();
     expect(() =>
-      parseNftMediaRequest(ACCOUNT, "https://10.0.0.1/a", "1"),
+      parseNftMediaRequest(ACCOUNT, "https://192.0.2.1/a", "1"),
     ).toThrow(TypeError);
     expect(() => parseNftMediaRequest("me", NFT, "1")).toThrow(TypeError);
     expect(() => parseNftMediaRequest(ACCOUNT, NFT, "1e3")).toThrow(TypeError);

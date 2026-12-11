@@ -10,8 +10,10 @@ import { getNetworkId, gethDataDir, nodeRoot } from "./networkConfig";
 import { findAvailableP2pPort, getAuthRpcPort, getRpcPort } from "./ports";
 import {
   forgetRunningBootnodes,
+  getBootnodeConfig,
   prepareBootnodeArgs,
 } from "../bootnode/bootnodeWatcher";
+import { NodeBlockReason } from "../../../bridge/types";
 import { getGethIpcPath } from "./ipcEndpointLifecycle";
 import { resolveNodeLaunch, resolveSupervisorPath } from "./nodeLaunch";
 import { GETH_GRACEFUL_TIMEOUT_MS } from "./orphanedGeth";
@@ -94,6 +96,14 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
   // Every spawn path (launch, restart, resync, recovery) ends here.
   if (getNodeMode() === NodeMode.LIGHT) {
     console.warn("[geth:spawn] Light mode: geth is not started");
+    return;
+  }
+  // The app ships no bootnodes; without any, geth would never find the chain.
+  if (getBootnodeConfig(store).enodes.length === 0) {
+    console.error(
+      "[geth:spawn] No bootnodes: the build set no MAIN_VITE_BOOTNODE_ENODE and none are saved; geth is not started",
+    );
+    nodeRecovery?.blockStart(NodeBlockReason.NO_BOOTNODES);
     return;
   }
   // The pinned geth, its sha256 checked again (doc 2.2 step 5).

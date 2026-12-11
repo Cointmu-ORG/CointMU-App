@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SigningKey, toBeHex } from "ethers";
 import { BootnodeSaveError } from "../../../bridge/types";
-import {
-  BootnodeConfigProblem,
-  FALLBACK_BOOTNODE_ENODES,
-  MAX_BOOTNODES,
-} from "./bootnode";
+import { BootnodeConfigProblem, MAX_BOOTNODES } from "./bootnode";
+import { TEST_DEFAULT_ENODES } from "./bootnode.fixtures";
 import {
   BOOTNODES_SETTING_KEY,
   EMPTY_BOOTNODE_SETTINGS,
@@ -21,12 +18,12 @@ const PRIVATE_KEY_BYTES = 32;
 const UNCOMPRESSED_PREFIX_CHARS = 4; // "0x04"
 
 /** An enode whose key is the public key of private key `seed`. */
-function enodeFor(seed: number, host = `10.0.9.${seed}`): string {
+function enodeFor(seed: number, host = `198.51.100.${seed}`): string {
   const key = new SigningKey(toBeHex(seed, PRIVATE_KEY_BYTES));
   return `enode://${key.publicKey.slice(UNCOMPRESSED_PREFIX_CHARS)}@${host}:30303`;
 }
 
-const DEFAULTS = FALLBACK_BOOTNODE_ENODES;
+const DEFAULTS = TEST_DEFAULT_ENODES;
 const CUSTOM = enodeFor(1);
 
 describe("isBootnodeSettingKey", () => {
@@ -109,12 +106,12 @@ describe("checkBootnodeSettings", () => {
   });
 
   it("rejects a node id that is already listed, even at another host", () => {
-    const sameKeyAsDefault = DEFAULTS[0].replace("10.64.24.101", "10.0.0.1");
+    const sameKeyAsDefault = DEFAULTS[0].replace("192.0.2.101", "192.0.2.1");
     const duplicates = [
       [{ enode: sameKeyAsDefault, label: "" }],
       [
         { enode: CUSTOM, label: "" },
-        { enode: enodeFor(1, "10.0.0.2"), label: "" },
+        { enode: enodeFor(1, "192.0.2.2"), label: "" },
       ],
     ];
 

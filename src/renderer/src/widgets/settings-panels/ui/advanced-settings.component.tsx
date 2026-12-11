@@ -41,6 +41,8 @@ export function AdvancedSettings(): JSX.Element {
   const updateSettings = useAdvancedStore((s) => s.updateSettings);
   const fetchStorageInfo = useAdvancedStore((s) => s.fetchStorageInfo);
   const [rpcPort, setRpcPort] = useState<number | null>(null);
+  // The HTTP RPC port and the chain database belong to the local geth.
+  const isFull = isFullNodeMode();
 
   // A warn or error level (offered up to 1.7.4) runs geth at info (gethArgs.ts).
   const shownLogLevel =
@@ -51,8 +53,8 @@ export function AdvancedSettings(): JSX.Element {
   }, [fetchStorageInfo]);
 
   useEffect(() => {
-    void window.api.getRpcPort().then(setRpcPort);
-  }, []);
+    if (isFull) void window.api.getRpcPort().then(setRpcPort);
+  }, [isFull]);
 
   const handlePurge = async (): Promise<void> => {
     if (window.confirm(t("settings:advanced.purgeWalletsConfirm"))) {
@@ -68,33 +70,35 @@ export function AdvancedSettings(): JSX.Element {
       </h2>
 
       <div className="space-y-8">
-        <section>
-          <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
-            {t("settings:advanced.rpcNetwork")}
-          </h3>
-          <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
-            <div className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:advanced.httpRpcTitle")}
-                </p>
-                {rpcPort !== null && (
-                  <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                    {t("settings:advanced.httpRpcDesc", { port: rpcPort })}
+        {isFull && (
+          <section>
+            <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
+              {t("settings:advanced.rpcNetwork")}
+            </h3>
+            <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
+              <div className="flex items-center justify-between p-4">
+                <div>
+                  <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
+                    {t("settings:advanced.httpRpcTitle")}
                   </p>
-                )}
+                  {rpcPort !== null && (
+                    <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
+                      {t("settings:advanced.httpRpcDesc", { port: rpcPort })}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={() => updateSettings({ httpRpc: !settings.httpRpc })}
+                  className={`w-11 h-6 rounded-full flex items-center transition-colors px-0.5 ${settings.httpRpc ? "bg-emerald-500" : "bg-slate-200 dark:bg-gray-700"}`}
+                >
+                  <div
+                    className={`w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform ${settings.httpRpc ? "translate-x-5" : "translate-x-0"}`}
+                  />
+                </button>
               </div>
-              <button
-                onClick={() => updateSettings({ httpRpc: !settings.httpRpc })}
-                className={`w-11 h-6 rounded-full flex items-center transition-colors px-0.5 ${settings.httpRpc ? "bg-emerald-500" : "bg-slate-200 dark:bg-gray-700"}`}
-              >
-                <div
-                  className={`w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform ${settings.httpRpc ? "translate-x-5" : "translate-x-0"}`}
-                />
-              </button>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <section>
           <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
@@ -118,19 +122,21 @@ export function AdvancedSettings(): JSX.Element {
               </span>
             </div>
 
-            <div className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-gray-800/30">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:advanced.dbSizeTitle")}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                  {t("settings:advanced.dbSizeDesc")}
-                </p>
+            {isFull && (
+              <div className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-gray-800/30">
+                <div>
+                  <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
+                    {t("settings:advanced.dbSizeTitle")}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
+                    {t("settings:advanced.dbSizeDesc")}
+                  </p>
+                </div>
+                <span className="text-sm font-bold font-mono text-slate-700">
+                  {formatBytes(storage.dbSize)}
+                </span>
               </div>
-              <span className="text-sm font-bold font-mono text-slate-700">
-                {formatBytes(storage.dbSize)}
-              </span>
-            </div>
+            )}
 
             <div className="flex items-center justify-between p-4">
               <div>

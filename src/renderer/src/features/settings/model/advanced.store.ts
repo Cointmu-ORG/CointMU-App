@@ -1,6 +1,7 @@
 import { ADVANCED_SETTINGS_KEY } from "../config/settings.constants";
 import { create } from "zustand";
 import { getSetting, setSetting } from "@/shared/api";
+import { isFullNodeMode } from "@/shared/model";
 import { LogLevel } from "@bridge/setting-values";
 
 export interface AdvancedSettings {
@@ -82,9 +83,10 @@ export const useAdvancedStore = create<AdvancedStore>((set, get) => ({
   },
   fetchStorageInfo: async () => {
     try {
+      // Light mode runs no geth, so there is no chain database to measure.
       const [datadir, dbSize] = await Promise.all([
         window.api.getDatadir(),
-        window.api.getChainDbSize(),
+        isFullNodeMode() ? window.api.getChainDbSize() : 0,
       ]);
       set({ storage: { datadir, dbSize } });
     } catch (err) {

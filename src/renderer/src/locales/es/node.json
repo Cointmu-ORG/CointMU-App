@@ -24,6 +24,7 @@
       "PORT_RESERVED": "Windows ha reservado el puerto {{port}}, que el nodo necesita (Hyper-V y WSL reservan rangos de puertos completos). Cambia el Puerto de escucha en Ajustes → Red o reinicia CointMU para que elija otros puertos y pulsa Reintentar.",
       "PORT_IN_USE": "Otro programa está usando el puerto de red del nodo. Ciérralo o cambia el Puerto de escucha en Ajustes → Red y vuelve a intentarlo.",
       "DB_LOCKED": "Otro proceso está usando la base de datos del nodo, por ejemplo otra instancia de CointMU o geth. Ciérralo y vuelve a intentarlo.",
+      "NO_BOOTNODES": "El nodo no se inició porque esta compilación no incluye bootnodes, así que no podría encontrar la red. Añade en Ajustes → Red un bootnode que te hayan dado los administradores de CointMU y pulsa Reintentar.",
       "failed": "El almacén de claves de tu billetera no se modificó. Vuelve a intentarlo o reinicia la aplicación; si sigue fallando, reporta un problema con los registros."
     },
     "cause": "Último error del nodo ({{kind}}):",
@@ -68,6 +69,14 @@
       "wrong-chain": "Red incorrecta"
     },
     "balanceReadAt": "Leído el {{time}}",
-    "balanceNotRead": "Aún sin leer"
+    "balanceNotRead": "Aún sin leer",
+    "card": {
+      "connecting": "Conectando con los servidores de CointMU...",
+      "server": "Servidor de CointMU",
+      "headBlock": "Último bloque",
+      "lagBlocks": "Bloques por detrás del mejor servidor",
+      "noneTitle": "Ningún servidor de CointMU responde",
+      "noneHint": "La aplicación sigue intentándolo. Los saldos y los envíos esperan hasta que un servidor responda."
+    }
   }
 }

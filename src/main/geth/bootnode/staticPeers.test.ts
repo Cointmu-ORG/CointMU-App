@@ -20,10 +20,10 @@ function enodeFor(seed: number, host: string): string {
   return `enode://${nodeId}@${host}:30303`;
 }
 
-const FIRST = enodeFor(1, "10.0.0.1");
-const SECOND = enodeFor(2, "10.0.0.2");
+const FIRST = enodeFor(1, "192.0.2.1");
+const SECOND = enodeFor(2, "192.0.2.2");
 const BY_HOST = enodeFor(3, "boot.example");
-const BY_HOST_RESOLVED = enodeFor(3, "10.0.0.3");
+const BY_HOST_RESOLVED = enodeFor(3, "192.0.2.3");
 const OK: JsonRpcEnvelope = { result: true };
 const DOWN: JsonRpcEnvelope = {
   error: { code: -32603, message: "geth IPC unreachable" },
@@ -83,7 +83,7 @@ describe("static peers", () => {
   it("adds a hostname node by IP once DNS recovers", async () => {
     vi.mocked(lookup)
       .mockRejectedValueOnce(new Error("ENOTFOUND"))
-      .mockResolvedValueOnce({ address: "10.0.0.3", family: 4 } as never);
+      .mockResolvedValueOnce({ address: "192.0.2.3", family: 4 } as never);
 
     startStaticPeers([BY_HOST]);
     await vi.advanceTimersByTimeAsync(READY_POLL_MS);

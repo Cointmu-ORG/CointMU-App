@@ -13,6 +13,7 @@ vi.mock("electron", () => ({ net: { request: vi.fn() } }));
 const FIXTURE = Buffer.from("pinned-archive-bytes-".repeat(64));
 const HALF = FIXTURE.length / 2;
 const ARCHIVE_NAME = "geth-linux-amd64-1.17.11-8f1cb155.tar.gz";
+const RETRY_DELAY_FOR_TEST_MS = 40;
 
 function pinFor(bytes: Buffer, overrides: Partial<BinaryPin> = {}): BinaryPin {
   return {
@@ -33,15 +34,22 @@ interface SeenRequest {
   readonly range: string | undefined;
 }
 
+/** A 206 answer with the Content-Range a server sends for `bytes=<from>-`. */
+function partial(from: number, body: BodyInit = FIXTURE.subarray(from)) {
+  const last = FIXTURE.length - 1;
+  return new Response(body, {
+    status: 206,
+    headers: { "Content-Range": `bytes ${from}-${last}/${FIXTURE.length}` },
+  });
+}
+
 /** Answers like a server that honours Range, unless told otherwise. */
 function server(options: { ignoreRange?: boolean } = {}) {
   const seen: SeenRequest[] = [];
   const fetchImpl: FetchLike = async (url, { headers }) => {
     seen.push({ url, range: headers.Range });
     const start = /^bytes=(\d+)-$/.exec(headers.Range ?? "");
-    if (start && !options.ignoreRange) {
-      return new Response(FIXTURE.subarray(Number(start[1])), { status: 206 });
-    }
+    if (start && !options.ignoreRange) return partial(Number(start[1]));
     return new Response(FIXTURE, { status: 200 });
   };
   return { seen, fetchImpl };
@@ -138,12 +146,13 @@ describe("downloadArchive", () => {
           status: 200,
         });
       }
-      return new Response(FIXTURE.subarray(HALF), { status: 206 });
+      return partial(HALF);
     };
     await downloadArchive(pinFor(FIXTURE), {
       partialDir: dir,
       fetchImpl,
       stallTimeoutMs: 50,
+      retryDelayMs: 0,
     });
     expect(seen).toEqual([undefined, `bytes=${HALF}-`]);
     expect(await readFile(archivePath)).toEqual(FIXTURE);
@@ -155,9 +164,13 @@ describe("downloadArchive", () => {
       seen.push(headers.Range);
       return seen.length === 1
         ? new Response(FIXTURE.subarray(0, HALF), { status: 200 })
-        : new Response(FIXTURE.subarray(HALF), { status: 206 });
+        : partial(HALF);
     };
-    await downloadArchive(pinFor(FIXTURE), { partialDir: dir, fetchImpl });
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      retryDelayMs: 0,
+    });
     expect(seen).toEqual([undefined, `bytes=${HALF}-`]);
     expect(await readFile(archivePath)).toEqual(FIXTURE);
   });
@@ -165,12 +178,83 @@ describe("downloadArchive", () => {
   it("reports a body that keeps ending early as DOWNLOAD_FAILED, not tampering", async () => {
     const fetchImpl: FetchLike = async (_url, { headers }) =>
       headers.Range
-        ? new Response(new Uint8Array(0), { status: 206 })
+        ? partial(HALF, new Uint8Array(0))
         : new Response(FIXTURE.subarray(0, HALF), { status: 200 });
     await expect(
-      downloadArchive(pinFor(FIXTURE), { partialDir: dir, fetchImpl }),
+      downloadArchive(pinFor(FIXTURE), {
+        partialDir: dir,
+        fetchImpl,
+        retryDelayMs: 0,
+      }),
     ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
     expect((await stat(archivePath)).size).toBe(HALF);
+  });
+
+  it("restarts from 0 when a 206 answers another range than asked", async () => {
+    await writeFile(archivePath, FIXTURE.subarray(0, HALF));
+    const seen: (string | undefined)[] = [];
+    const fetchImpl: FetchLike = async (_url, { headers }) => {
+      seen.push(headers.Range);
+      return headers.Range
+        ? partial(0)
+        : new Response(FIXTURE, { status: 200 });
+    };
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      retryDelayMs: 0,
+    });
+    expect(seen).toEqual([`bytes=${HALF}-`, undefined]);
+    expect(await readFile(archivePath)).toEqual(FIXTURE);
+  });
+
+  it("restarts from 0 when a 206 has no Content-Range", async () => {
+    await writeFile(archivePath, FIXTURE.subarray(0, HALF));
+    const seen: (string | undefined)[] = [];
+    const fetchImpl: FetchLike = async (_url, { headers }) => {
+      seen.push(headers.Range);
+      return headers.Range
+        ? new Response(FIXTURE.subarray(HALF), { status: 206 })
+        : new Response(FIXTURE, { status: 200 });
+    };
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      retryDelayMs: 0,
+    });
+    expect(seen).toEqual([`bytes=${HALF}-`, undefined]);
+  });
+
+  it("waits a growing delay before each retry", async () => {
+    const callTimesMs: number[] = [];
+    const fetchImpl: FetchLike = async () => {
+      callTimesMs.push(performance.now());
+      return new Response("busy", { status: 500 });
+    };
+    await expect(
+      downloadArchive(pinFor(FIXTURE), {
+        partialDir: dir,
+        fetchImpl,
+        retryDelayMs: RETRY_DELAY_FOR_TEST_MS,
+      }),
+    ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
+    const [first, second, third] = callTimesMs;
+    expect(second - first).toBeGreaterThanOrEqual(RETRY_DELAY_FOR_TEST_MS - 1);
+    expect(third - second).toBeGreaterThanOrEqual(
+      2 * RETRY_DELAY_FOR_TEST_MS - 1,
+    );
+  });
+
+  it("reports maxAttempts 0 as DOWNLOAD_FAILED", async () => {
+    const { seen, fetchImpl } = server();
+    await expect(
+      downloadArchive(pinFor(FIXTURE), {
+        partialDir: dir,
+        fetchImpl,
+        maxAttempts: 0,
+      }),
+    ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
+    expect(seen).toEqual([]);
   });
 
   it("gives up after maxAttempts and keeps the partial", async () => {
@@ -185,6 +269,7 @@ describe("downloadArchive", () => {
         partialDir: dir,
         fetchImpl,
         maxAttempts: 2,
+        retryDelayMs: 0,
       }),
     ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DOWNLOAD_FAILED });
     expect(calls).toBe(2);

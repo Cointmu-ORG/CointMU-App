@@ -8,6 +8,7 @@ import {
   parseEnode,
   resolveBuildBootnodes,
 } from "./bootnode";
+import { TEST_DEFAULT_ENODES } from "./bootnode.fixtures";
 
 // The secp256k1 generator point G: the public key of private key 1.
 const NODE_ID =
@@ -15,34 +16,30 @@ const NODE_ID =
   "483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8";
 // Valid hex of the right length, but not a point on the curve.
 const OFF_CURVE_NODE_ID = "ab".repeat(64);
-const ENODE = `enode://${NODE_ID}@10.0.0.5:30303`;
-const SECOND_ENODE = `enode://${NODE_ID}@10.0.0.6:30303`;
-const OFF_CURVE_ENODE = `enode://${OFF_CURVE_NODE_ID}@10.0.0.5:30303`;
+const ENODE = `enode://${NODE_ID}@192.0.2.5:30303`;
+const SECOND_ENODE = `enode://${NODE_ID}@192.0.2.6:30303`;
+const OFF_CURVE_ENODE = `enode://${OFF_CURVE_NODE_ID}@192.0.2.5:30303`;
 
 describe("parseEnode", () => {
-  it.each(FALLBACK_BOOTNODE_ENODES)(
-    "accepts the built-in fallback bootnode %s",
-    (enode) => {
-      expect(parseEnode(enode)).not.toBeNull();
-    },
-  );
+  it.each(TEST_DEFAULT_ENODES)("accepts the test default node %s", (enode) => {
+    expect(parseEnode(enode)).not.toBeNull();
+  });
 
-  it("ships three distinct campus nodes", () => {
-    const hosts = FALLBACK_BOOTNODE_ENODES.map(
-      (enode) => parseEnode(enode)?.host,
-    );
-    const ids = new Set(
-      FALLBACK_BOOTNODE_ENODES.map((enode) => parseEnode(enode)?.nodeId),
-    );
+  it("ships no built-in bootnodes: the build sets them", () => {
+    expect(FALLBACK_BOOTNODE_ENODES).toEqual([]);
+  });
 
-    expect(hosts).toEqual(["10.64.24.101", "10.64.24.106", "10.64.24.113"]);
-    expect(ids.size).toBe(3);
+  it("gives the test default nodes three distinct hosts and keys", () => {
+    const parsed = TEST_DEFAULT_ENODES.map((enode) => parseEnode(enode));
+
+    expect(new Set(parsed.map((node) => node?.host)).size).toBe(3);
+    expect(new Set(parsed.map((node) => node?.nodeId)).size).toBe(3);
   });
 
   it("parses an IP enode", () => {
     expect(parseEnode(ENODE)).toEqual({
       nodeId: NODE_ID,
-      host: "10.0.0.5",
+      host: "192.0.2.5",
       port: 30303,
       isIp: true,
       query: "",
@@ -65,17 +62,17 @@ describe("parseEnode", () => {
 
   it.each([
     ["empty", ""],
-    ["not a URL", "10.0.0.5:30303"],
-    ["wrong scheme", `enr://${NODE_ID}@10.0.0.5:30303`],
+    ["not a URL", "192.0.2.5:30303"],
+    ["wrong scheme", `enr://${NODE_ID}@192.0.2.5:30303`],
     ["placeholder key", "enode://PLACEHOLDER_PUBLIC_KEY@BOOTNODE_IP:30303"],
-    ["short key", `enode://${NODE_ID.slice(2)}@10.0.0.5:30303`],
-    ["non-hex key", `enode://${"zz".repeat(64)}@10.0.0.5:30303`],
-    ["key not on the curve", `enode://${OFF_CURVE_NODE_ID}@10.0.0.5:30303`],
-    ["point at infinity", `enode://${"00".repeat(64)}@10.0.0.5:30303`],
-    ["missing key", "enode://10.0.0.5:30303"],
-    ["missing port", `enode://${NODE_ID}@10.0.0.5`],
-    ["port 0", `enode://${NODE_ID}@10.0.0.5:0`],
-    ["port too large", `enode://${NODE_ID}@10.0.0.5:65536`],
+    ["short key", `enode://${NODE_ID.slice(2)}@192.0.2.5:30303`],
+    ["non-hex key", `enode://${"zz".repeat(64)}@192.0.2.5:30303`],
+    ["key not on the curve", `enode://${OFF_CURVE_NODE_ID}@192.0.2.5:30303`],
+    ["point at infinity", `enode://${"00".repeat(64)}@192.0.2.5:30303`],
+    ["missing key", "enode://192.0.2.5:30303"],
+    ["missing port", `enode://${NODE_ID}@192.0.2.5`],
+    ["port 0", `enode://${NODE_ID}@192.0.2.5:0`],
+    ["port too large", `enode://${NODE_ID}@192.0.2.5:65536`],
     ["path", `${ENODE}/x`],
     ["unknown query", `${ENODE}?foo=1`],
     ["bad discport", `${ENODE}?discport=abc`],
@@ -89,8 +86,8 @@ describe("formatEnode", () => {
     const parsed = parseEnode(`enode://${NODE_ID}@boot.lan:30303?discport=1`);
     if (!parsed) throw new Error("fixture enode did not parse");
 
-    expect(formatEnode(parsed, "10.0.0.9")).toBe(
-      `enode://${NODE_ID}@10.0.0.9:30303?discport=1`,
+    expect(formatEnode(parsed, "192.0.2.9")).toBe(
+      `enode://${NODE_ID}@192.0.2.9:30303?discport=1`,
     );
     expect(formatEnode(parsed, "fd00::9")).toBe(
       `enode://${NODE_ID}@[fd00::9]:30303?discport=1`,
@@ -115,12 +112,12 @@ describe("parseBootnodeList", () => {
   });
 
   it("reports every invalid entry with its 1-based position", () => {
-    const text = `${ENODE}\nenode://stale@10.0.0.5:30303,${OFF_CURVE_ENODE}`;
+    const text = `${ENODE}\nenode://stale@192.0.2.5:30303,${OFF_CURVE_ENODE}`;
 
     expect(parseBootnodeList(text)).toEqual({
       enodes: [ENODE],
       invalid: [
-        { position: 2, value: "enode://stale@10.0.0.5:30303" },
+        { position: 2, value: "enode://stale@192.0.2.5:30303" },
         { position: 3, value: OFF_CURVE_ENODE },
       ],
     });
@@ -160,8 +157,8 @@ describe("resolveBuildBootnodes", () => {
 
   it.each([
     ["a key off the curve", OFF_CURVE_ENODE],
-    ["a malformed enode", "enode://stale@10.0.0.5:30303"],
-    ["one bad entry in a list", `${ENODE},enode://stale@10.0.0.5:30303`],
+    ["a malformed enode", "enode://stale@192.0.2.5:30303"],
+    ["one bad entry in a list", `${ENODE},enode://stale@192.0.2.5:30303`],
   ])("falls back and reports a build value with %s", (_, buildValue) => {
     expect(resolveBuildBootnodes(buildValue)).toEqual({
       enodes: FALLBACK_BOOTNODE_ENODES,

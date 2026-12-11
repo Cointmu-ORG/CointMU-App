@@ -11,8 +11,8 @@ function nodeIdFor(seed: number): string {
 
 const PEER_ID = nodeIdFor(1);
 const OTHER_ID = nodeIdFor(2);
-const PEER_ENODE = `enode://${PEER_ID}@10.0.0.1:30303`;
-const OTHER_ENODE = `enode://${OTHER_ID}@10.0.0.2:30303`;
+const PEER_ENODE = `enode://${PEER_ID}@192.0.2.1:30303`;
+const OTHER_ENODE = `enode://${OTHER_ID}@192.0.2.2:30303`;
 const CHECKED_AT_MS = 1_700_000_000_000;
 const LATENCY_MS = 12;
 
@@ -20,8 +20,8 @@ const LATENCY_MS = 12;
 const ADMIN_PEERS = [
   {
     id: "f".repeat(64),
-    enode: `enode://${PEER_ID.toUpperCase()}@10.0.0.1:41234?discport=0`,
-    network: { remoteAddress: "10.0.0.1:41234" },
+    enode: `enode://${PEER_ID.toUpperCase()}@192.0.2.1:41234?discport=0`,
+    network: { remoteAddress: "192.0.2.1:41234" },
   },
   { id: "e".repeat(64) },
   "garbage",
@@ -40,7 +40,7 @@ describe("toConnectedNodeIds", () => {
 describe("probeBootnodes", () => {
   it("reports latency, peer status and the check time per node", async () => {
     const probe = vi.fn(async (host: string) =>
-      host === "10.0.0.1" ? LATENCY_MS : null,
+      host === "192.0.2.1" ? LATENCY_MS : null,
     );
 
     const statuses = await probeBootnodes([PEER_ENODE, OTHER_ENODE], {
@@ -49,7 +49,7 @@ describe("probeBootnodes", () => {
       nowMs: () => CHECKED_AT_MS,
     });
 
-    expect(probe).toHaveBeenCalledWith("10.0.0.1", 30303);
+    expect(probe).toHaveBeenCalledWith("192.0.2.1", 30303);
     expect(statuses).toEqual([
       {
         enode: PEER_ENODE,

@@ -1,7 +1,6 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { CrossCheckMismatch } from "@bridge/types";
-import { useGatewayStatus } from "@/shared/model";
 import { dismissMismatch } from "../api/gateway.service";
 import { formatMismatchValue } from "../model/mismatch-value";
 import { ACTION_BUTTON, TONE_WARNING } from "./banner-styles";
@@ -18,17 +17,16 @@ export function MismatchBanner({
   readonly mismatch: CrossCheckMismatch;
 }): JSX.Element {
   const { t } = useTranslation(["node"]);
-  const setStatus = useGatewayStatus((state) => state.setStatus);
   const [isDismissing, setIsDismissing] = useState(false);
   const selected = formatMismatchValue(mismatch.kind, mismatch.selectedValue);
   const other = formatMismatchValue(mismatch.kind, mismatch.otherValue);
 
+  // Main clears the quarantine and pushes the new status; writing the
+  // mismatch here could hide a newer one main reported meanwhile.
   const dismiss = async (): Promise<void> => {
     setIsDismissing(true);
     try {
       await dismissMismatch();
-      const current = useGatewayStatus.getState().status;
-      if (current !== null) setStatus({ ...current, mismatch: null });
     } catch (err) {
       console.error("[gateway] Dismiss failed", err);
     } finally {

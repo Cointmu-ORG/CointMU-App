@@ -102,6 +102,18 @@ const PANELS: [string, () => JSX.Element, string, string][] = [
     "settings:advanced.storage",
   ],
   [
+    "Advanced: the local HTTP RPC row",
+    () => <AdvancedSettings />,
+    "settings:advanced.httpRpcTitle",
+    "settings:advanced.storage",
+  ],
+  [
+    "Advanced: the chain data size row",
+    () => <AdvancedSettings />,
+    "settings:advanced.dbSizeTitle",
+    "settings:advanced.datadirTitle",
+  ],
+  [
     "General: move chain data",
     () => <GeneralSettings config={{} as never} onUpdate={vi.fn()} />,
     "ChainDataSettings",
@@ -120,6 +132,20 @@ afterEach(() => {
   act(() => root.unmount());
   container.remove();
   window.systemInfo = undefined;
+});
+
+describe("Advanced: the local RPC port read", () => {
+  it("is not asked in light mode", async () => {
+    await renderIn("light", <AdvancedSettings />);
+
+    expect(window.api.getRpcPort).not.toHaveBeenCalled();
+  });
+
+  it("is asked in full mode", async () => {
+    await renderIn("full", <AdvancedSettings />);
+
+    expect(window.api.getRpcPort).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe.each(PANELS)("%s", (_, render, gethOnly, kept) => {

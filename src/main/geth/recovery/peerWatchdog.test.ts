@@ -216,9 +216,9 @@ describe("isAnyBootnodeReachable", () => {
   const NODE_ID =
     "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798" +
     "483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8";
-  const DOWN = `enode://${NODE_ID}@10.0.0.5:30303`;
-  const UP = `enode://${NODE_ID}@10.0.0.6:30304`;
-  const probe = vi.fn(async (host: string) => host === "10.0.0.6");
+  const DOWN = `enode://${NODE_ID}@192.0.2.5:30303`;
+  const UP = `enode://${NODE_ID}@192.0.2.6:30304`;
+  const probe = vi.fn(async (host: string) => host === "192.0.2.6");
 
   beforeEach(() => {
     probe.mockClear();
@@ -226,8 +226,8 @@ describe("isAnyBootnodeReachable", () => {
 
   it("probes every active bootnode, custom ones included", async () => {
     await expect(isAnyBootnodeReachable([DOWN, UP], probe)).resolves.toBe(true);
-    expect(probe).toHaveBeenCalledWith("10.0.0.5", 30303);
-    expect(probe).toHaveBeenCalledWith("10.0.0.6", 30304);
+    expect(probe).toHaveBeenCalledWith("192.0.2.5", 30303);
+    expect(probe).toHaveBeenCalledWith("192.0.2.6", 30304);
   });
 
   it("is unreachable when no bootnode answers", async () => {

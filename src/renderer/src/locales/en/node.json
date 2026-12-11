@@ -24,6 +24,7 @@
       "PORT_RESERVED": "Windows has reserved port {{port}}, which the node needs (Hyper-V and WSL reserve whole port ranges). Change the Listen port in Settings → Network, or restart CointMU so it picks other ports, then click Retry.",
       "PORT_IN_USE": "Another program is using the node's network port. Close it or change the Listen port in Settings → Network, then retry.",
       "DB_LOCKED": "The node database is in use by another process, such as another CointMU or geth instance. Close it, then retry.",
+      "NO_BOOTNODES": "The node was not started because this build has no bootnodes, so it could not find the network. Add a bootnode you received from the CointMU admins in Settings → Network, then click Retry.",
       "failed": "Your wallet keystore was not touched. Retry, or restart the app; if it keeps failing, report an issue with the logs."
     },
     "cause": "Last node error ({{kind}}):",
@@ -68,6 +69,14 @@
       "wrong-chain": "Wrong network"
     },
     "balanceReadAt": "Read at {{time}}",
-    "balanceNotRead": "Not read yet"
+    "balanceNotRead": "Not read yet",
+    "card": {
+      "connecting": "Connecting to the CointMU servers...",
+      "server": "CointMU server",
+      "headBlock": "Head block",
+      "lagBlocks": "Blocks behind the best server",
+      "noneTitle": "No CointMU server answers",
+      "noneHint": "The app keeps trying. Balances and sends wait until a server answers."
+    }
   }
 }

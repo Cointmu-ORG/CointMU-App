@@ -33,6 +33,7 @@ const run = promisify(execFile);
 const BINARY = Buffer.from("#!/bin/sh\necho fake geth\n");
 const MEMBER = "pkg/geth";
 const NO_ACCESS_MODE = 0o000;
+const PARTIAL_DIR = ".partial";
 const VERSIONS: Record<NodeClient, string> = {
   geth: "1.17.11",
   nimbus: "26.11.2",
@@ -157,7 +158,12 @@ describe("ensureNodeBinary", () => {
       healthy
         ? new Response(new Uint8Array(archiveBytes), { status: 200 })
         : new Response("down", { status: 503 });
-    const deps = { binRoot, confirmDownload: async () => true, fetchImpl };
+    const deps = {
+      binRoot,
+      confirmDownload: async () => true,
+      fetchImpl,
+      retryDelayMs: 0,
+    };
     await expect(ensureNodeBinary("geth", deps)).rejects.toMatchObject({
       code: NodeBinaryErrorCode.DOWNLOAD_FAILED,
     });
@@ -165,6 +171,41 @@ describe("ensureNodeBinary", () => {
     await expect(ensureNodeBinary("geth", deps)).resolves.toContain(
       "geth-1.17.11",
     );
+  });
+
+  it("asks only for the bytes a kept partial still misses", async () => {
+    const kept = Math.floor(archiveBytes.length / 2);
+    await mkdir(join(binRoot, PARTIAL_DIR), { recursive: true });
+    await writeFile(
+      join(binRoot, PARTIAL_DIR, "geth.tar.gz"),
+      archiveBytes.subarray(0, kept),
+    );
+    const confirmDownload = vi.fn(async () => false);
+    await expect(
+      ensureNodeBinary("geth", {
+        binRoot,
+        confirmDownload,
+        fetchImpl: servingArchive().fetchImpl,
+      }),
+    ).rejects.toMatchObject({ code: NodeBinaryErrorCode.DECLINED });
+    expect(confirmDownload).toHaveBeenCalledWith(archiveBytes.length - kept);
+  });
+
+  it("runs separately for calls with another binRoot", async () => {
+    const server = servingArchive();
+    const confirmDownload = async () => true;
+    const otherRoot = nodeBinRoot(join(dir, "other"));
+    const [first, second] = await Promise.all([
+      ensureNodeBinary("geth", { binRoot, confirmDownload, ...server }),
+      ensureNodeBinary("geth", {
+        binRoot: otherRoot,
+        confirmDownload,
+        ...server,
+      }),
+    ]);
+    expect(first.startsWith(binRoot)).toBe(true);
+    expect(second.startsWith(otherRoot)).toBe(true);
+    expect(server.calls()).toBe(2);
   });
 });
 
@@ -184,6 +225,16 @@ describe("pruneOldVersions", () => {
       "geth-1.17.11",
       "nimbus-26.11.2",
     ]);
+  });
+
+  it("removes kept archives except another client's pinned one", async () => {
+    const partialDir = join(binRoot, PARTIAL_DIR);
+    await mkdir(partialDir, { recursive: true });
+    for (const name of ["geth.tar.gz", "geth-old.tar.gz", "nimbus.tar.gz"]) {
+      await writeFile(join(partialDir, name), "bytes");
+    }
+    await pruneOldVersions("geth", binRoot);
+    expect(await readdir(partialDir)).toEqual(["nimbus.tar.gz"]);
   });
 
   it("does nothing when no binary was ever downloaded", async () => {
