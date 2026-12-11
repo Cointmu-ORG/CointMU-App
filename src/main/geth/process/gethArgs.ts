@@ -68,3 +68,49 @@ export function buildGethHttpArgs(port: number): string[] {
 export function buildGethIpcArgs(ipcPath: string | null): string[] {
   return ipcPath === null ? ["--ipcdisable"] : ["--ipcpath", ipcPath];
 }
+
+export interface GethPosArgsOptions {
+  readonly chainId: number;
+  readonly dataDir: string;
+  readonly p2pPort: number;
+  /** null leaves the HTTP endpoint off (advanced.httpRpc). */
+  readonly httpPort: number | null;
+  readonly authRpcPort: number;
+  readonly jwtPath: string;
+  readonly ipcPath: string | null;
+  readonly maxPeers: unknown;
+  readonly verbosity: string;
+}
+
+/**
+ * geth's arguments in full mode (design 2.3): snap sync, NAT off (N16), and
+ * the engine API on loopback with the JWT Nimbus shares. Bootnode arguments
+ * come from prepareBootnodeArgs.
+ * @param opts - See GethPosArgsOptions.
+ * @returns The argument list, without the binary.
+ */
+export function buildGethPosArgs(opts: GethPosArgsOptions): string[] {
+  return [
+    "--networkid",
+    String(opts.chainId),
+    "--datadir",
+    opts.dataDir,
+    "--port",
+    String(opts.p2pPort),
+    "--verbosity",
+    opts.verbosity,
+    ...buildGethPeerArgs(opts.maxPeers),
+    "--syncmode",
+    "snap",
+    "--nat",
+    "none",
+    "--authrpc.addr",
+    LOCALHOST_ADDR,
+    "--authrpc.port",
+    String(opts.authRpcPort),
+    "--authrpc.jwtsecret",
+    opts.jwtPath,
+    ...buildGethIpcArgs(opts.ipcPath),
+    ...(opts.httpPort === null ? [] : buildGethHttpArgs(opts.httpPort)),
+  ];
+}
