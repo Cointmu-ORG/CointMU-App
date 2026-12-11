@@ -51,7 +51,7 @@ import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
 import { createQuitConfirmation } from "./quitConfirmation";
-import { getNodeMode, NodeMode } from "../network/nodeMode";
+import { getNodeMode, loadNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
@@ -100,6 +100,7 @@ app.whenReady().then(async () => {
   registerNodeStatusHandlers();
 
   const store = await createAppStore();
+  loadNodeMode(store);
   syncLoginItemFromOs(store);
   // Before anything resolves the datadir: orphan check, init, spawn.
   setDataRoot(storedDataRoot(store.get(CHAIN_DATA_ROOT_KEY)));

@@ -6,6 +6,7 @@ import {
   CLIPBOARD_CLEAR_SECOND_OPTIONS,
 } from "../../bridge/setting-values";
 import { ADDRESS_NAMES_KEY, isAddressNames } from "../../bridge/address-names";
+import { NodeMode } from "../../bridge/types";
 
 /** Where the chain data lives; "" is the default folder. Only the move writes it. */
 export const CHAIN_DATA_ROOT_KEY = "chainDataRoot";
@@ -44,6 +45,11 @@ export const SETTING_RULES: Readonly<Record<string, SettingRule>> = {
   // Runs geth at low OS priority (full mode; design 1.5 row A18). Moved from
   // 1.x's mining.lowPriority by settingsMigration.
   "node.lowPriority": { fallback: false, isValid: isBoolean },
+  // light (default) or full; read once at launch by nodeMode.loadNodeMode.
+  "node.mode": {
+    fallback: NodeMode.LIGHT,
+    isValid: isOneOf(Object.values(NodeMode)),
+  },
   "security.confirmPasswordOnSend": { fallback: true, isValid: isBoolean },
   "security.clipboardClearSeconds": {
     fallback: 30,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { NodeMode } from "../../bridge/types";
 import {
   applySettingRules,
   migrateAutoLock,
@@ -210,7 +211,7 @@ describe("upgrade to 2.0 (PoS only)", () => {
 
       const after = upgrade(before);
 
-      expect(after.node).toEqual({ lowPriority: true });
+      expect(after.node).toEqual({ lowPriority: true, mode: NodeMode.LIGHT });
       expect(after).not.toHaveProperty("mining");
       expect(after.notifications).not.toHaveProperty("mining");
       for (const key of WALLET_KEYS) {
@@ -224,7 +225,7 @@ describe("upgrade to 2.0 (PoS only)", () => {
     (version) => {
       const after = upgrade(snapshot(version));
 
-      expect(after.node).toEqual({ lowPriority: false });
+      expect(after.node).toEqual({ lowPriority: false, mode: NodeMode.LIGHT });
       expect(after).not.toHaveProperty("mining");
     },
   );
@@ -251,7 +252,8 @@ describe("upgrade to 2.0 (PoS only)", () => {
       notificationHistory: before.notificationHistory,
       announcements: before.announcements,
     }).toEqual(before);
-    expect(after.node).toEqual({ lowPriority: true });
+    // A 1.x store becomes an explicit light-mode store.
+    expect(after.node).toEqual({ lowPriority: true, mode: NodeMode.LIGHT });
     expect(after.notifications).toEqual({
       ...(before.notifications as Section),
       mining: undefined,
