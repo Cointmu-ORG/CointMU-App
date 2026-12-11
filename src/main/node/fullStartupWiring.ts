@@ -1,0 +1,212 @@
+import { execFile, spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import { app } from "electron";
+import { NodeBlockReason } from "../../bridge/types";
+import { nimbusLog } from "../diagnostics/logging";
+import { getBootnodeConfig } from "../geth/bootnode/bootnodeWatcher";
+import {
+  getNodeRecovery,
+  killGethProcess,
+  spawnGethProcess,
+  whenGethReady,
+} from "../geth/process/gethProcess";
+import { prepareGethIpcEndpoint } from "../geth/process/ipcEndpointLifecycle";
+import { ensureGethGenesis } from "../geth/process/gethGenesis";
+import { gethDataDir, nodeRoot } from "../geth/process/networkConfig";
+import {
+  resolveNodeLaunch,
+  resolveSupervisorPath,
+} from "../geth/process/nodeLaunch";
+import {
+  getAuthRpcPort,
+  getNimbusPorts,
+  resolveNimbusPorts,
+} from "../geth/process/ports";
+import { getActiveProfile } from "../network/activeNetwork";
+import { buildNimbusArgs } from "../nimbus/nimbusArgs";
+import { nimbusBootstrapEnrs } from "../nimbus/nimbusBootnodes";
+import {
+  hasValidatorKeys,
+  moveValidatorKeysToHold,
+} from "../nimbus/nimbusExit";
+import { type NimbusHandle, spawnNimbus } from "../nimbus/nimbusProcess";
+import { waitForNimbusHealth } from "../nimbus/nimbusReadiness";
+import { superviseNimbus } from "../nimbus/nimbusSupervision";
+import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
+import type { AppStore } from "../store/appStore";
+import { stopNodeOrphansAtStart } from "../network/lightSession";
+import { checkFullModePreflight } from "./fullModePreflight";
+import { NIMBUS_READY_TIMEOUT_MS, type FullStartupDeps } from "./fullStartup";
+import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
+
+const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const LOCALHOST_ADDR = "127.0.0.1";
+
+const execFileAsync = promisify(execFile);
+
+/** The running full-mode Nimbus, for the stop (Task A9). */
+let runningNimbus: NimbusHandle | null = null;
+let isFullStopping = false;
+
+/** @returns The supervised Nimbus, or null when none runs. */
+export function getRunningNimbus(): NimbusHandle | null {
+  return runningNimbus;
+}
+
+/** Ends supervision restarts: the app is stopping full mode. */
+export function markFullStopping(): void {
+  isFullStopping = true;
+}
+
+/**
+ * @param profileId - The network profile's id.
+ * @returns The profile's pinned chain config as shipped (extraResources),
+ *   or in the source tree during development.
+ */
+function chainConfigSourceDir(profileId: string): string {
+  const base = app.isPackaged
+    ? join(process.resourcesPath, "chain-config")
+    : join(app.getAppPath(), "src", "main", "network", "chain-config");
+  return join(base, profileId);
+}
+
+/** R6: the wallet selected at start; none leaves the option out. */
+function feeRecipient(store: AppStore): string | null {
+  const address: unknown = store.get("activeWalletAddress");
+  return typeof address === "string" && ADDRESS.test(address) ? address : null;
+}
+
+async function prepareFiles(store: AppStore): Promise<void> {
+  const binRoot = nodeBinRoot(app.getPath("userData"));
+  // shortcut: no download at launch; 10c's mode switch asks with the size.
+  const confirmDownload = async (): Promise<boolean> => false;
+  const gethPath = await ensureNodeBinary("geth", { binRoot, confirmDownload });
+  await ensureNodeBinary("nimbus", { binRoot, confirmDownload });
+  const profile = getActiveProfile();
+  const files = await prepareNodeFiles(
+    nodeRoot(),
+    profile,
+    chainConfigSourceDir(profile.id),
+  );
+  await prepareGethIpcEndpoint(store);
+  await resolveNimbusPorts();
+  await ensureGethGenesis({
+    binaryPath: gethPath,
+    dataDir: gethDataDir(),
+    genesisPath: files.genesisJsonPath,
+    run: async (file, args) => {
+      await execFileAsync(file, [...args], { windowsHide: true });
+    },
+  });
+}
+
+function startNimbus(
+  store: AppStore,
+  enrs: readonly string[],
+): Promise<NimbusHandle | null> {
+  const files = nodeFilePaths(nodeRoot(), getActiveProfile().id);
+  return spawnNimbus({
+    args: buildNimbusArgs({
+      files,
+      authRpcPort: getAuthRpcPort(),
+      ports: getNimbusPorts(),
+      bootstrapEnrs: enrs,
+      feeRecipient: feeRecipient(store),
+      checkpoint: null,
+    }),
+    nodeRoot: nodeRoot(),
+    resolveLaunch: () => resolveNodeLaunch("nimbus"),
+    spawn,
+    platform: process.platform,
+    supervisor: resolveSupervisorPath(),
+    onLine: (line) => nimbusLog.info(line),
+  });
+}
+
+function block(reason: NodeBlockReason): void {
+  getNodeRecovery()?.blockStart(reason);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function supervise(
+  store: AppStore,
+  enrs: readonly string[],
+  first: NimbusHandle,
+): void {
+  runningNimbus = first;
+  superviseNimbus({
+    first,
+    nodeRoot: nodeRoot(),
+    start: () => startNimbus(store, enrs),
+    rescanPorts: resolveNimbusPorts,
+    store,
+    sleep,
+    now: Date.now,
+    isStopping: () => isFullStopping,
+    onHandle: (handle) => {
+      runningNimbus = handle;
+    },
+    onGiveUp: (cause) => {
+      console.error("[nimbus:exit] Full mode paused:", cause);
+      runningNimbus = null;
+      block(NodeBlockReason.NIMBUS_CRASHED);
+    },
+  });
+}
+
+/**
+ * The real full-mode start steps (doc 2.3) for fullStartupSteps.
+ * @param store - The settings store.
+ * @returns The deps.
+ */
+export function createFullStartupDeps(store: AppStore): FullStartupDeps {
+  isFullStopping = false;
+  let enrs: readonly string[] = [];
+  return {
+    stopOrphans: stopNodeOrphansAtStart,
+    preflight: async () => {
+      const profile = getActiveProfile();
+      if (profile.chainParams !== null) {
+        const yaml = await readFile(
+          join(chainConfigSourceDir(profile.id), "boot_enr.yaml"),
+          "utf8",
+        );
+        enrs = nimbusBootstrapEnrs(
+          yaml,
+          import.meta.env.MAIN_VITE_BOOTNODE_ENR,
+        );
+      }
+      return checkFullModePreflight({
+        profile,
+        gethEnodes: getBootnodeConfig(store).enodes,
+        nimbusEnrs: enrs,
+      });
+    },
+    prepare: () => prepareFiles(store),
+    spawnGeth: () => spawnGethProcess(store),
+    waitGethReady: whenGethReady,
+    stopGeth: killGethProcess,
+    hasKeys: () => hasValidatorKeys(nodeRoot()),
+    holdKeys: async () => {
+      // R8: no guard checks before phase 14, so no key runs unchecked.
+      const moved = await moveValidatorKeysToHold(nodeRoot(), Date.now());
+      console.warn(`[full:start] Guard placeholder held ${moved.length} keys`);
+    },
+    startNimbus: () => startNimbus(store, enrs),
+    waitNimbusReady: () =>
+      waitForNimbusHealth({
+        url: `http://${LOCALHOST_ADDR}:${getNimbusPorts().rest}`,
+        timeoutMs: NIMBUS_READY_TIMEOUT_MS,
+        fetch,
+        sleep,
+        now: Date.now,
+      }),
+    onNimbusStarted: (handle) => supervise(store, enrs, handle),
+    block,
+  };
+}

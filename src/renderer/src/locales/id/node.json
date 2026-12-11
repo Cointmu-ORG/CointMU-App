@@ -27,6 +27,7 @@
       "NO_BOOTSTRAP_ENRS": "Mode full node tidak dijalankan karena build ini tidak memiliki bootnode konsensus (ENR), sehingga klien konsensus tidak dapat menemukan jaringan. Mode light tetap berjalan. Gunakan build dari admin CointMU yang menyertakannya.",
       "CHAIN_CONFIG_PENDING": "Mode full node belum tersedia di jaringan ini. Mode light tetap berjalan.",
       "NIMBUS_CRASHED": "Klien konsensus berhenti beberapa kali. Mode full node dijeda. Klik Coba lagi untuk menjalankannya kembali; jika terus berhenti, laporkan masalah beserta log Anda.",
+      "FULL_START_FAILED": "Mode full node tidak dapat dimulai, dan proses yang sudah berjalan dihentikan kembali. Klik Coba lagi; jika terus gagal, laporkan masalah beserta log Anda.",
       "NO_BOOTNODES": "Node tidak dijalankan karena build ini tidak memiliki bootnode, sehingga node tidak dapat menemukan jaringan. Tambahkan bootnode yang Anda terima dari admin CointMU di Pengaturan → Jaringan, lalu klik Coba lagi.",
       "failed": "Keystore dompet Anda tidak disentuh. Coba lagi atau mulai ulang aplikasi; jika tetap gagal, laporkan masalah beserta log-nya."
     },

@@ -20,6 +20,8 @@ import { createWindow } from "./window";
 import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
 import { runNodeStartup } from "../geth/process/nodeStartup";
+import { fullStartupSteps } from "../node/fullStartup";
+import { createFullStartupDeps } from "../node/fullStartupWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
 import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
@@ -172,10 +174,12 @@ app.whenReady().then(async () => {
   // Restarts, moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
     await runNodeStartup(
-      lightStartupSteps({
-        stopOrphan: stopNodeOrphansAtStart,
-        firstRound: gateways.firstRound,
-      }),
+      getNodeMode() === NodeMode.FULL
+        ? fullStartupSteps(createFullStartupDeps(store))
+        : lightStartupSteps({
+            stopOrphan: stopNodeOrphansAtStart,
+            firstRound: gateways.firstRound,
+          }),
     );
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);

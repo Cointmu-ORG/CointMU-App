@@ -72,6 +72,7 @@ export function lightStartupSteps(deps: LightStartupDeps): NodeStartupSteps {
       await deps.firstRound;
       startExplorerIndex();
     },
+    spawnNimbus: () => Promise.resolve(),
   };
 }
 

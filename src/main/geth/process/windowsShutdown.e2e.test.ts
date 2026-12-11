@@ -178,6 +178,7 @@ async function openStartupGate(): Promise<void> {
     stopOrphan: skip,
     prepareIpc: skip,
     spawn: skip,
+    spawnNimbus: skip,
   });
 }
 

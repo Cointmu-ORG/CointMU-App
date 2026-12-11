@@ -40,6 +40,8 @@ export interface NodeStartupSteps {
   readonly stopOrphan: () => Promise<void>;
   readonly prepareIpc: () => Promise<void>;
   readonly spawn: () => Promise<void>;
+  /** Full mode: Nimbus after a ready geth (doc 2.3); light mode: nothing. */
+  readonly spawnNimbus: () => Promise<void>;
 }
 
 /**
@@ -57,6 +59,7 @@ export async function runNodeStartup(steps: NodeStartupSteps): Promise<void> {
     }
     await steps.prepareIpc();
     await steps.spawn();
+    await steps.spawnNimbus();
   } finally {
     markStartupDone();
   }

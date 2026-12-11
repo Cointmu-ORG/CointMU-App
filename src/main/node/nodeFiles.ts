@@ -99,6 +99,24 @@ async function copyChainConfig(
 }
 
 /**
+ * @param root - The node root, `<userData>/node`.
+ * @param profileId - The active network profile's id.
+ * @returns Where prepareNodeFiles puts each file; nothing is created.
+ */
+export function nodeFilePaths(root: string, profileId: string): NodeFiles {
+  const networkDir = join(root, "chain-config", profileId);
+  return {
+    networkDir,
+    genesisJsonPath: join(networkDir, "genesis.json"),
+    bootEnrPath: join(networkDir, "boot_enr.yaml"),
+    jwtPath: join(root, "jwt.hex"),
+    keymanagerTokenPath: join(root, "keymanager.token"),
+    nimbusDataDir: join(root, "nimbus"),
+    holdDir: join(root, "hold"),
+  };
+}
+
+/**
  * Prepares the files of a full-mode start (doc 2.3 step 2): the profile's
  * chain config copied and checked against its sha256 pins (N12), jwt.hex and
  * keymanager.token (32 random bytes, 0600, kept across runs), and the owner-only
@@ -114,17 +132,8 @@ export async function prepareNodeFiles(
   profile: NetworkProfile,
   sourceDir: string,
 ): Promise<NodeFiles> {
-  const networkDir = join(root, "chain-config", profile.id);
-  const nimbusDataDir = join(root, "nimbus");
-  const files: NodeFiles = {
-    networkDir,
-    genesisJsonPath: join(networkDir, "genesis.json"),
-    bootEnrPath: join(networkDir, "boot_enr.yaml"),
-    jwtPath: join(root, "jwt.hex"),
-    keymanagerTokenPath: join(root, "keymanager.token"),
-    nimbusDataDir,
-    holdDir: join(root, "hold"),
-  };
+  const files = nodeFilePaths(root, profile.id);
+  const { networkDir, nimbusDataDir } = files;
   await mkdir(root, { recursive: true });
   await copyChainConfig(profile, sourceDir, networkDir);
   await ensureSecret(files.jwtPath);

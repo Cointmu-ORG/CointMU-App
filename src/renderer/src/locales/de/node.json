@@ -27,6 +27,7 @@
       "NO_BOOTSTRAP_ENRS": "Der Full-Node-Modus wurde nicht gestartet, weil dieser Build keine Konsens-Bootnodes (ENRs) enthält und der Konsens-Client das Netzwerk so nicht finden kann. Der Light-Modus funktioniert weiter. Verwenden Sie einen Build der CointMU-Admins, der sie enthält.",
       "CHAIN_CONFIG_PENDING": "Der Full-Node-Modus ist in diesem Netzwerk noch nicht verfügbar. Der Light-Modus funktioniert weiter.",
       "NIMBUS_CRASHED": "Der Konsens-Client wurde mehrmals beendet. Der Full-Node-Modus ist pausiert. Klicken Sie auf Erneut versuchen, um ihn neu zu starten; wenn er weiter abbricht, melden Sie ein Problem mit den Logs.",
+      "FULL_START_FAILED": "Der Full-Node-Modus konnte nicht starten; was schon lief, wurde wieder beendet. Klicken Sie auf Erneut versuchen; wenn es weiter fehlschlägt, melden Sie ein Problem mit den Logs.",
       "NO_BOOTNODES": "Der Knoten wurde nicht gestartet, weil dieser Build keine Bootnodes enthält und er das Netzwerk so nicht finden kann. Fügen Sie unter Einstellungen → Netzwerk einen Bootnode hinzu, den Sie von den CointMU-Admins erhalten haben, und klicken Sie dann auf Erneut versuchen.",
       "failed": "Ihr Wallet-Keystore wurde nicht verändert. Versuchen Sie es erneut oder starten Sie die App neu; tritt der Fehler weiter auf, melden Sie ein Problem mit den Logs."
     },

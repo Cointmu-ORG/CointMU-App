@@ -25,6 +25,8 @@ export const NodeBlockReason = {
   CHAIN_CONFIG_PENDING: "CHAIN_CONFIG_PENDING",
   /** Nimbus exited too often in a short time; full mode is paused. */
   NIMBUS_CRASHED: "NIMBUS_CRASHED",
+  /** Full mode: a start step failed; what started was stopped again. */
+  FULL_START_FAILED: "FULL_START_FAILED",
 } as const;
 
 export type NodeBlockReason =
