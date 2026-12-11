@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly MAIN_VITE_TELEMETRY_PINS?: string;
   /** Bootnode enode baked in at build time; empty uses the built-in one. */
   readonly MAIN_VITE_BOOTNODE_ENODE?: string;
+  /** Nimbus boot ENRs baked in at build time, comma-separated; empty: full mode refuses. */
+  readonly MAIN_VITE_BOOTNODE_ENR?: string;
   /** "true" only for a notarized macOS build: enables macOS auto-update. */
   readonly MAIN_VITE_MAC_NOTARIZED?: string;
   /** https URL of the bot's GET /v1/announcements; empty turns announcements off. */

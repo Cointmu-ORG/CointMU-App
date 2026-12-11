@@ -24,6 +24,9 @@
       "PORT_RESERVED": "Windows ha reservado el puerto {{port}}, que el nodo necesita (Hyper-V y WSL reservan rangos de puertos completos). Cambia el Puerto de escucha en Ajustes → Red o reinicia CointMU para que elija otros puertos y pulsa Reintentar.",
       "PORT_IN_USE": "Otro programa está usando el puerto de red del nodo. Ciérralo o cambia el Puerto de escucha en Ajustes → Red y vuelve a intentarlo.",
       "DB_LOCKED": "Otro proceso está usando la base de datos del nodo, por ejemplo otra instancia de CointMU o geth. Ciérralo y vuelve a intentarlo.",
+      "NO_BOOTSTRAP_ENRS": "El modo nodo completo no se inició porque esta compilación no incluye bootnodes de consenso (ENR), así que el cliente de consenso no podría encontrar la red. El modo ligero sigue funcionando. Usa una compilación de los administradores de CointMU que los incluya.",
+      "CHAIN_CONFIG_PENDING": "El modo nodo completo aún no está disponible en esta red. El modo ligero sigue funcionando.",
+      "NIMBUS_CRASHED": "El cliente de consenso se detuvo varias veces. El modo nodo completo está en pausa. Pulsa Reintentar para iniciarlo de nuevo; si sigue deteniéndose, informa del problema con los registros.",
       "NO_BOOTNODES": "El nodo no se inició porque esta compilación no incluye bootnodes, así que no podría encontrar la red. Añade en Ajustes → Red un bootnode que te hayan dado los administradores de CointMU y pulsa Reintentar.",
       "failed": "El almacén de claves de tu billetera no se modificó. Vuelve a intentarlo o reinicia la aplicación; si sigue fallando, reporta un problema con los registros."
     },
