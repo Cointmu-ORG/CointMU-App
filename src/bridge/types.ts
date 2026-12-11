@@ -540,6 +540,14 @@ export interface GatewayStatus {
   readonly lastOkAtMs: number | null;
   /** The last cross-check mismatch until the user dismisses it (design 1.3). */
   readonly mismatch: CrossCheckMismatch | null;
+  /** The selected gateway's head at its last probe; null with none selected. */
+  readonly head: GatewayHead | null;
+}
+
+/** A gateway's head block, and how far it is behind the best gateway's. */
+export interface GatewayHead {
+  readonly block: number;
+  readonly lagBlocks: number;
 }
 
 /** What two gateways were compared on (design 1.3). */

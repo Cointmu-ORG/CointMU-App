@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GatewayState } from "./endpointSelector";
-import { fail, harness } from "./endpointSelector.fixtures";
+import { fail, harness, ok } from "./endpointSelector.fixtures";
 import { ProbeFailure } from "./gatewayProbe";
 
 describe("endpoint selector", () => {
@@ -22,7 +22,33 @@ describe("endpoint selector", () => {
         endpointId: "gw1",
         lastOkAtMs: 5_000,
         mismatch: null,
+        head: { block: 1000, lagBlocks: 0 },
       });
+    });
+
+    it("gives the selected gateway's head and how far it lags the best one", async () => {
+      const h = harness(["gw1", "gw2"]);
+      h.execution.set("gw1", ok(995, 5));
+      h.execution.set("gw2", ok(1000, 50));
+      await h.selector.probeAll();
+
+      expect(h.selector.status().head).toEqual({ block: 995, lagBlocks: 5 });
+    });
+
+    it("tells listeners when the selected gateway's head moves", async () => {
+      const h = harness(["gw1"]);
+      const heads: unknown[] = [];
+      h.selector.onStatusChange((status) => heads.push(status.head));
+      await h.selector.probeAll();
+      h.execution.set("gw1", ok(1001, 10));
+      h.advance(60_000);
+
+      await h.selector.probeAll();
+
+      expect(heads).toEqual([
+        { block: 1000, lagBlocks: 0 },
+        { block: 1001, lagBlocks: 0 },
+      ]);
     });
 
     it("is unreachable when every endpoint fails at the network level and none ever answered", async () => {
@@ -49,6 +75,7 @@ describe("endpoint selector", () => {
         endpointId: null,
         lastOkAtMs: 7_000,
         mismatch: null,
+        head: null,
       });
     });
 

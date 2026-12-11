@@ -68,6 +68,14 @@
       "wrong-chain": "Falsches Netzwerk"
     },
     "balanceReadAt": "Gelesen am {{time}}",
-    "balanceNotRead": "Noch nicht gelesen"
+    "balanceNotRead": "Noch nicht gelesen",
+    "card": {
+      "connecting": "Verbinde mit den CointMU-Servern...",
+      "server": "CointMU-Server",
+      "headBlock": "Neuester Block",
+      "lagBlocks": "Blöcke hinter dem besten Server",
+      "noneTitle": "Kein CointMU-Server antwortet",
+      "noneHint": "Die App versucht es weiter. Guthaben und Sendungen warten, bis ein Server antwortet."
+    }
   }
 }

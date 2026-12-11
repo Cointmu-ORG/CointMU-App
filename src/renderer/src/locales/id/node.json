@@ -68,6 +68,14 @@
       "wrong-chain": "Jaringan salah"
     },
     "balanceReadAt": "Dibaca pada {{time}}",
-    "balanceNotRead": "Belum dibaca"
+    "balanceNotRead": "Belum dibaca",
+    "card": {
+      "connecting": "Menghubungkan ke server CointMU...",
+      "server": "Server CointMU",
+      "headBlock": "Blok teratas",
+      "lagBlocks": "Blok tertinggal dari server terbaik",
+      "noneTitle": "Tidak ada server CointMU yang menjawab",
+      "noneHint": "Aplikasi terus mencoba. Saldo dan pengiriman Anda menunggu sampai ada server yang menjawab."
+    }
   }
 }

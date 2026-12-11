@@ -68,6 +68,14 @@
       "wrong-chain": "Red incorrecta"
     },
     "balanceReadAt": "Leído el {{time}}",
-    "balanceNotRead": "Aún sin leer"
+    "balanceNotRead": "Aún sin leer",
+    "card": {
+      "connecting": "Conectando con los servidores de CointMU...",
+      "server": "Servidor de CointMU",
+      "headBlock": "Último bloque",
+      "lagBlocks": "Bloques por detrás del mejor servidor",
+      "noneTitle": "Ningún servidor de CointMU responde",
+      "noneHint": "La aplicación sigue intentándolo. Los saldos y los envíos esperan hasta que un servidor responda."
+    }
   }
 }

@@ -68,6 +68,14 @@
       "wrong-chain": "Wrong network"
     },
     "balanceReadAt": "Read at {{time}}",
-    "balanceNotRead": "Not read yet"
+    "balanceNotRead": "Not read yet",
+    "card": {
+      "connecting": "Connecting to the CointMU servers...",
+      "server": "CointMU server",
+      "headBlock": "Head block",
+      "lagBlocks": "Blocks behind the best server",
+      "noneTitle": "No CointMU server answers",
+      "noneHint": "The app keeps trying. Balances and sends wait until a server answers."
+    }
   }
 }

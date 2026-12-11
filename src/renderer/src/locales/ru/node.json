@@ -68,6 +68,14 @@
       "wrong-chain": "Не та сеть"
     },
     "balanceReadAt": "Получено {{time}}",
-    "balanceNotRead": "Ещё не получено"
+    "balanceNotRead": "Ещё не получено",
+    "card": {
+      "connecting": "Подключение к серверам CointMU...",
+      "server": "Сервер CointMU",
+      "headBlock": "Последний блок",
+      "lagBlocks": "Отставание от лучшего сервера, блоков",
+      "noneTitle": "Ни один сервер CointMU не отвечает",
+      "noneHint": "Приложение продолжает попытки. Балансы и отправки ждут, пока сервер не ответит."
+    }
   }
 }

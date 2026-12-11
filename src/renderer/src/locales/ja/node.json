@@ -68,6 +68,14 @@
       "wrong-chain": "ネットワークが違います"
     },
     "balanceReadAt": "{{time}} に取得",
-    "balanceNotRead": "未取得"
+    "balanceNotRead": "未取得",
+    "card": {
+      "connecting": "CointMU サーバーに接続中...",
+      "server": "CointMU サーバー",
+      "headBlock": "最新ブロック",
+      "lagBlocks": "最良のサーバーからの遅れ (ブロック)",
+      "noneTitle": "応答する CointMU サーバーがありません",
+      "noneHint": "アプリは再試行を続けます。残高と送金はサーバーが応答するまで待機します。"
+    }
   }
 }

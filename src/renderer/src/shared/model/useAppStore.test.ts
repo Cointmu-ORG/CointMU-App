@@ -34,6 +34,7 @@ describe("fetchGlobalStats when the node stops answering", () => {
       endpointId: null,
       lastOkAtMs: 1,
       mismatch: null,
+      head: null,
     });
 
     await pollOnce();

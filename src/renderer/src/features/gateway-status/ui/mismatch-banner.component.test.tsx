@@ -43,6 +43,7 @@ const status = (state: GatewayState): GatewayStatus => ({
   endpointId: "gw-2",
   lastOkAtMs: 1,
   mismatch: MISMATCH,
+  head: null,
 });
 
 function mount(value: GatewayStatus) {

@@ -46,15 +46,14 @@ export function createHealthPool(
 export const healthById = (pool: HealthPool, id: string) =>
   pool.health.find((h) => h.endpoint.id === id);
 
-const bestHead = (pool: HealthPool) =>
-  Math.max(
-    ...pool.health.map((h) => (h.execution?.isOk ? h.execution.head : 0)),
-  );
+/** The highest head any endpoint's last probe reported. */
+export const bestHead = (health: readonly Health[]) =>
+  Math.max(...health.map((h) => (h.execution?.isOk ? h.execution.head : 0)));
 
 export const isUsable = (pool: HealthPool, h: Health) =>
   !pool.suspects.has(h.endpoint.id) &&
   h.execution?.isOk === true &&
-  h.execution.head >= bestHead(pool) - MAX_HEAD_LAG_BLOCKS;
+  h.execution.head >= bestHead(pool.health) - MAX_HEAD_LAG_BLOCKS;
 
 const latency = (h: Health) =>
   h.execution?.isOk ? h.execution.latencyMs : Infinity;
