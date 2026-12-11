@@ -8,6 +8,7 @@ import {
   parseEnode,
   resolveBuildBootnodes,
 } from "./bootnode";
+import { TEST_DEFAULT_ENODES } from "./bootnode.fixtures";
 
 // The secp256k1 generator point G: the public key of private key 1.
 const NODE_ID =
@@ -20,23 +21,19 @@ const SECOND_ENODE = `enode://${NODE_ID}@192.0.2.6:30303`;
 const OFF_CURVE_ENODE = `enode://${OFF_CURVE_NODE_ID}@192.0.2.5:30303`;
 
 describe("parseEnode", () => {
-  it.each(FALLBACK_BOOTNODE_ENODES)(
-    "accepts the built-in fallback bootnode %s",
-    (enode) => {
-      expect(parseEnode(enode)).not.toBeNull();
-    },
-  );
+  it.each(TEST_DEFAULT_ENODES)("accepts the test default node %s", (enode) => {
+    expect(parseEnode(enode)).not.toBeNull();
+  });
 
-  it("ships three distinct campus nodes", () => {
-    const hosts = FALLBACK_BOOTNODE_ENODES.map(
-      (enode) => parseEnode(enode)?.host,
-    );
-    const ids = new Set(
-      FALLBACK_BOOTNODE_ENODES.map((enode) => parseEnode(enode)?.nodeId),
-    );
+  it("ships no built-in bootnodes: the build sets them", () => {
+    expect(FALLBACK_BOOTNODE_ENODES).toEqual([]);
+  });
 
-    expect(hosts).toEqual(["10.64.24.101", "10.64.24.106", "10.64.24.113"]);
-    expect(ids.size).toBe(3);
+  it("gives the test default nodes three distinct hosts and keys", () => {
+    const parsed = TEST_DEFAULT_ENODES.map((enode) => parseEnode(enode));
+
+    expect(new Set(parsed.map((node) => node?.host)).size).toBe(3);
+    expect(new Set(parsed.map((node) => node?.nodeId)).size).toBe(3);
   });
 
   it("parses an IP enode", () => {

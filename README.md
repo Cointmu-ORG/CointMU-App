@@ -165,9 +165,10 @@ and macOS artifacts on macOS.
 | macOS    | `npm run build:mac`   | Apple Silicon (arm64) app, DMG and zip, signed ad hoc |
 
 The bootnode is baked in at build time from `MAIN_VITE_BOOTNODE_ENODE` (see `.env.example`;
-the release workflow reads the `BOOTNODE_ENODE` repository variable). When it is empty the
-built-in bootnode in `src/main/geth/bootnode/bootnode.ts` is used. An invalid value is logged and
-reported at startup, and the built-in bootnode is used.
+the release workflow reads the `BOOTNODE_ENODE` repository variable). The app ships no built-in
+bootnode, so a 2.0 release build fails when the variable is empty, and full mode refuses to start
+the node, with a message, until a bootnode is set in the build or in Settings → Network. An
+invalid value is logged and reported at startup, and is ignored.
 
 <details>
 <summary><b>Windows notes</b>: the node supervisor</summary>

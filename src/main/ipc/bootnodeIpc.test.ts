@@ -4,9 +4,9 @@ import { SigningKey, toBeHex } from "ethers";
 import { BOOTNODE_CHANNELS } from "../../bridge/ipc-channels";
 import { BootnodeSaveError, BootnodeSource } from "../../bridge/types";
 import {
-  FALLBACK_BOOTNODE_ENODES,
-  resolveBuildBootnodes,
-} from "../geth/bootnode/bootnode";
+  TEST_DEFAULT_CONFIG,
+  TEST_DEFAULT_ENODES,
+} from "../geth/bootnode/bootnode.fixtures";
 import {
   BOOTNODES_SETTING_KEY,
   EMPTY_BOOTNODE_SETTINGS,
@@ -31,12 +31,12 @@ vi.mock("../geth/bootnode/bootnodeStatus", () => ({
   probeBootnodes: vi.fn(async () => []),
 }));
 vi.mock("../geth/bootnode/bootnodeWatcher", async () => {
-  const { resolveBuildBootnodes } = await import("../geth/bootnode/bootnode");
+  const { TEST_DEFAULT_CONFIG: defaults } =
+    await import("../geth/bootnode/bootnode.fixtures");
   const { BOOTNODES_SETTING_KEY } =
     await import("../geth/bootnode/bootnodeSettings");
   const { resolveBootnodeConfig } =
     await import("../geth/bootnode/bootnodeState");
-  const defaults = resolveBuildBootnodes(undefined);
   return {
     DEFAULT_BOOTNODE_CONFIG: defaults,
     getActiveBootnodeConfig: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock("../geth/bootnode/bootnodeWatcher", async () => {
   };
 });
 
-const DEFAULTS = FALLBACK_BOOTNODE_ENODES;
+const DEFAULTS = TEST_DEFAULT_ENODES;
 const CUSTOM = `enode://${new SigningKey(toBeHex(1, 32)).publicKey.slice(4)}@192.0.2.5:30303`;
 const WITH_CUSTOM = { custom: [{ enode: CUSTOM, label: "Lab" }], disabled: [] };
 
@@ -81,9 +81,7 @@ describe("bootnode IPC", () => {
     vi.clearAllMocks();
     mode.current = "full";
     vi.mocked(restartNodeByUser).mockReturnValue(true);
-    vi.mocked(getActiveBootnodeConfig).mockReturnValue(
-      resolveBuildBootnodes(undefined),
-    );
+    vi.mocked(getActiveBootnodeConfig).mockReturnValue(TEST_DEFAULT_CONFIG);
   });
 
   it("migrates a #70 list when the handlers are registered", () => {
@@ -191,7 +189,7 @@ describe("bootnode IPC", () => {
     expect(restartNodeByUser).not.toHaveBeenCalled();
     expect(syncStaticPeers).toHaveBeenCalledWith(DEFAULTS);
     expect(state).toMatchObject({
-      source: BootnodeSource.FALLBACK,
+      source: BootnodeSource.BUILD,
       isRestartPending: false,
     });
   });

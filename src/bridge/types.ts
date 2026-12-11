@@ -17,6 +17,8 @@ export const NodeBlockReason = {
   PORT_RESERVED: "PORT_RESERVED",
   PORT_IN_USE: "PORT_IN_USE",
   DB_LOCKED: "DB_LOCKED",
+  /** No bootnode in the build or the settings: geth was not started. */
+  NO_BOOTNODES: "NO_BOOTNODES",
 } as const;
 
 export type NodeBlockReason =

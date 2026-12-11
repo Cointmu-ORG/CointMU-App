@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { lookup } from "node:dns/promises";
 import { SigningKey, toBeHex } from "ethers";
 import { BootnodeSource } from "../../../bridge/types";
-import { FALLBACK_BOOTNODE_ENODES } from "./bootnode";
+import { TEST_DEFAULT_ENODES } from "./bootnode.fixtures";
 import { BOOTNODES_SETTING_KEY } from "./bootnodeSettings";
 import { startStaticPeers, stopStaticPeers } from "./staticPeers";
 import {
@@ -11,6 +11,14 @@ import {
   prepareBootnodeArgs,
 } from "./bootnodeWatcher";
 
+// The app ships no bootnodes; the watcher reads the build's list on import.
+await vi.hoisted(async () => {
+  const fixtures = await import("./bootnode.fixtures");
+  vi.stubEnv(
+    "MAIN_VITE_BOOTNODE_ENODE",
+    fixtures.TEST_DEFAULT_ENODES.join(","),
+  );
+});
 vi.mock("node:dns/promises", () => ({ lookup: vi.fn() }));
 vi.mock("../../diagnostics/gethReporting", () => ({
   reportBootnodeConfigProblem: vi.fn(),
@@ -37,7 +45,7 @@ function storeWith(custom: readonly string[]): {
 } {
   const saved = {
     custom: custom.map((enode) => ({ enode, label: "" })),
-    disabled: [...FALLBACK_BOOTNODE_ENODES],
+    disabled: [...TEST_DEFAULT_ENODES],
   };
   return { get: (key) => (key === BOOTNODES_SETTING_KEY ? saved : undefined) };
 }
@@ -61,10 +69,10 @@ describe("prepareBootnodeArgs", () => {
     expect(startStaticPeers).toHaveBeenCalledWith([IP_ENODE, SECOND_IP_ENODE]);
   });
 
-  it("uses the three campus nodes when nothing is saved", async () => {
+  it("uses the build's nodes when nothing is saved", async () => {
     const args = await prepareBootnodeArgs({ get: () => undefined });
 
-    expect(args).toEqual(["--bootnodes", FALLBACK_BOOTNODE_ENODES.join(",")]);
+    expect(args).toEqual(["--bootnodes", TEST_DEFAULT_ENODES.join(",")]);
   });
 
   it("leaves an unresolved hostname out of --bootnodes but still queues it", async () => {

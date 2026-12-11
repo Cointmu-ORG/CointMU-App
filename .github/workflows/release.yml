@@ -60,6 +60,26 @@ jobs:
           # npm 11, which devEngines rejects.
           package-manager-cache: false
 
+      # 2.0 ships no built-in bootnodes (FALLBACK_BOOTNODE_ENODES is empty),
+      # so a 2.0 build without the variable would have no default peers.
+      # The 2.0 line is version 2 or later, or any run from MainPoS; builds of
+      # the 1.10.x line on main skip this check.
+      - name: Require BOOTNODE_ENODE for 2.0
+        shell: bash
+        env:
+          BOOTNODE_ENODE: ${{ vars.BOOTNODE_ENODE }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          major=$(node -p "require('./package.json').version.split('.')[0]")
+          if [ "$major" -lt 2 ] && [ "$REF_NAME" != "MainPoS" ]; then
+            echo "Version $major.x outside MainPoS: BOOTNODE_ENODE not required"
+            exit 0
+          fi
+          if [ -z "${BOOTNODE_ENODE//[[:space:]]/}" ]; then
+            echo "::error::The BOOTNODE_ENODE repository variable is not set. 2.0 builds have no built-in bootnodes: set BOOTNODE_ENODE (comma-separated enode URLs) in the repository variables, then run the release again."
+            exit 1
+          fi
+
       # Same npm as Dependabot and local: package.json "packageManager".
       # bash so the same script runs on the Windows runner. Must run before
       # any other npm command in the repo: Node 24 bundles npm 11, which
@@ -118,8 +138,8 @@ jobs:
           # never installs them (#164). "true" restores auto-update there.
           MAIN_VITE_MAC_NOTARIZED: "false"
           # Only MAIN_VITE_* reaches the app (baked in by electron-vite).
-          # The enode is public, so a repository variable; empty uses the
-          # built-in bootnode.
+          # The enode is public, so a repository variable. 2.0 has no
+          # built-in bootnode, so a 2.0 build stops above when it is empty.
           MAIN_VITE_BOOTNODE_ENODE: ${{ vars.BOOTNODE_ENODE }}
           # Not secret (the DSN key is public, the pin is a public-key hash),
           # so repository variables; empty disables error reporting.

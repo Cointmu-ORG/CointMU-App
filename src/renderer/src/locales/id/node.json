@@ -24,6 +24,7 @@
       "PORT_RESERVED": "Windows mereservasi port {{port}} yang dibutuhkan node (Hyper-V dan WSL mereservasi rentang port sekaligus). Ganti Port dengar di Pengaturan → Jaringan, atau restart CointMU agar memilih port lain, lalu klik Coba lagi.",
       "PORT_IN_USE": "Port jaringan node sedang dipakai program lain. Tutup program tersebut atau ubah Port dengar di Pengaturan → Jaringan, lalu coba lagi.",
       "DB_LOCKED": "Database node sedang dipakai proses lain, misalnya instance CointMU atau geth lain. Tutup proses tersebut, lalu coba lagi.",
+      "NO_BOOTNODES": "Node tidak dijalankan karena build ini tidak memiliki bootnode, sehingga node tidak dapat menemukan jaringan. Tambahkan bootnode yang Anda terima dari admin CointMU di Pengaturan → Jaringan, lalu klik Coba lagi.",
       "failed": "Keystore dompet Anda tidak disentuh. Coba lagi atau mulai ulang aplikasi; jika tetap gagal, laporkan masalah beserta log-nya."
     },
     "cause": "Error node terakhir ({{kind}}):",

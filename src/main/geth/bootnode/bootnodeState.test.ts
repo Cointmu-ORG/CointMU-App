@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SigningKey, toBeHex } from "ethers";
 import { BootnodeSource } from "../../../bridge/types";
-import {
-  BootnodeConfigProblem,
-  FALLBACK_BOOTNODE_ENODES,
-  resolveBuildBootnodes,
-} from "./bootnode";
+import { BootnodeConfigProblem, resolveBuildBootnodes } from "./bootnode";
+import { TEST_DEFAULT_CONFIG, TEST_DEFAULT_ENODES } from "./bootnode.fixtures";
 import {
   BOOTNODES_SETTING_KEY,
   EMPTY_BOOTNODE_SETTINGS,
@@ -18,8 +15,7 @@ function enodeFor(seed: number): string {
   return `enode://${nodeId}@198.51.100.${seed}:30303`;
 }
 
-const DEFAULTS = FALLBACK_BOOTNODE_ENODES;
-const FALLBACK_DEFAULTS = resolveBuildBootnodes(undefined);
+const DEFAULTS = TEST_DEFAULT_ENODES;
 const CUSTOM = enodeFor(1);
 const OTHER_CUSTOM = enodeFor(2);
 
@@ -30,8 +26,8 @@ function storeWith(saved: unknown): { get: (key: string) => unknown } {
 describe("resolveBootnodeConfig", () => {
   it("uses the defaults unchanged when the user changed nothing", () => {
     expect(
-      resolveBootnodeConfig(EMPTY_BOOTNODE_SETTINGS, FALLBACK_DEFAULTS),
-    ).toBe(FALLBACK_DEFAULTS);
+      resolveBootnodeConfig(EMPTY_BOOTNODE_SETTINGS, TEST_DEFAULT_CONFIG),
+    ).toBe(TEST_DEFAULT_CONFIG);
   });
 
   it("lists the enabled defaults, then the custom nodes", () => {
@@ -43,7 +39,7 @@ describe("resolveBootnodeConfig", () => {
       disabled: [DEFAULTS[1]],
     };
 
-    expect(resolveBootnodeConfig(saved, FALLBACK_DEFAULTS)).toEqual({
+    expect(resolveBootnodeConfig(saved, TEST_DEFAULT_CONFIG)).toEqual({
       enodes: [DEFAULTS[0], DEFAULTS[2], CUSTOM, OTHER_CUSTOM],
       source: BootnodeSource.USER,
       problem: null,
@@ -67,7 +63,11 @@ describe("buildBootnodeState", () => {
   };
 
   it("lists every default, enabled or not, then the custom nodes", () => {
-    const state = buildBootnodeState(storeWith(SAVED), FALLBACK_DEFAULTS, null);
+    const state = buildBootnodeState(
+      storeWith(SAVED),
+      TEST_DEFAULT_CONFIG,
+      null,
+    );
 
     expect(
       state.nodes.map(({ host, label, isDefault, isEnabled }) => ({
@@ -77,9 +77,9 @@ describe("buildBootnodeState", () => {
         isEnabled,
       })),
     ).toEqual([
-      { host: "10.64.24.101", label: "", isDefault: true, isEnabled: true },
-      { host: "10.64.24.106", label: "", isDefault: true, isEnabled: true },
-      { host: "10.64.24.113", label: "", isDefault: true, isEnabled: false },
+      { host: "192.0.2.101", label: "", isDefault: true, isEnabled: true },
+      { host: "192.0.2.106", label: "", isDefault: true, isEnabled: true },
+      { host: "192.0.2.113", label: "", isDefault: true, isEnabled: false },
       { host: "198.51.100.1", label: "Lab", isDefault: false, isEnabled: true },
     ]);
     expect(state.nodes.map((node) => node.enode)).toEqual([
@@ -96,15 +96,21 @@ describe("buildBootnodeState", () => {
     const added = { custom: [{ enode: CUSTOM, label: "" }], disabled: [] };
 
     expect(
-      buildBootnodeState(storeWith(added), FALLBACK_DEFAULTS, FALLBACK_DEFAULTS)
-        .isRestartPending,
+      buildBootnodeState(
+        storeWith(added),
+        TEST_DEFAULT_CONFIG,
+        TEST_DEFAULT_CONFIG,
+      ).isRestartPending,
     ).toBe(false);
   });
 
   it("reports a restart as pending while a disabled node is still a running bootnode", () => {
     expect(
-      buildBootnodeState(storeWith(SAVED), FALLBACK_DEFAULTS, FALLBACK_DEFAULTS)
-        .isRestartPending,
+      buildBootnodeState(
+        storeWith(SAVED),
+        TEST_DEFAULT_CONFIG,
+        TEST_DEFAULT_CONFIG,
+      ).isRestartPending,
     ).toBe(true);
   });
 });
