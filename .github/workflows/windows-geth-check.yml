@@ -9,10 +9,19 @@ name: Windows geth check
 # same test on Linux; it replaces the 1.x AppImage signal matrix, which 2.0
 # no longer needs since geth runs from the userData cache, not the mount
 # (docs/node-architecture-2.0.md 1.5 row D).
+#
+# windows-nimbus-check and linux-nimbus-check run full mode's pair, the pinned
+# geth and Nimbus, with the devnet chain config and no peers (phase 10a, R12):
+# readiness, loopback-only API ports, the keymanager token, Nimbus stopped
+# before geth with its graceful log, the orphan stop, and on Windows the
+# CTRL_BREAK control that shows Nimbus needs CTRL_C.
 on:
   pull_request:
     paths:
       - "src/main/geth/**"
+      - "src/main/nimbus/**"
+      - "src/main/node/**"
+      - "src/main/network/chain-config/**"
       - "src/main/nodeBinaries/**"
       - "resources/node-binaries/**"
       - "src/main/app/updater.ts"
@@ -163,4 +172,113 @@ jobs:
         with:
           name: linux-geth-shutdown
           path: ${{ runner.temp }}/geth-shutdown
+          if-no-files-found: warn
+
+  windows-nimbus-check:
+    name: windows-nimbus-check
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        id: npm
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+          echo "cache=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm.outputs.cache }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - run: npm ci --ignore-scripts
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/node-supervisor/go.mod
+          cache: false
+
+      - run: npm run build:node-supervisor
+
+      # No peers by design (dead loopback bootnode, no ENR); the rules make it
+      # certain. Loopback is not affected.
+      - name: Block the clients' outbound traffic
+        id: nodes
+        shell: pwsh
+        run: |
+          $userData = Join-Path $env:RUNNER_TEMP "nimbus-userdata"
+          $pins = Get-Content resources/node-binaries/pins.json | ConvertFrom-Json
+          foreach ($name in "geth", "nimbus") {
+            $pin = $pins.$name
+            $exe = Split-Path -Leaf $pin.platforms.'win32-x64'.binaryPath
+            $path = Join-Path $userData "node\bin\$name-$($pin.version)\$exe"
+            New-NetFirewallRule -DisplayName "test $name outbound" -Direction Outbound -Action Block -Program $path
+          }
+          "userdata=$userData" >> $env:GITHUB_OUTPUT
+
+      - name: Full-mode lifecycle check
+        env:
+          NIMBUS_E2E: "1"
+          NIMBUS_E2E_USER_DATA: ${{ steps.nodes.outputs.userdata }}
+          NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
+        run: npx vitest run src/main/nimbus/nimbusShutdown.e2e.test.ts
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-nimbus-check
+          path: ${{ runner.temp }}/nimbus-e2e
+          if-no-files-found: warn
+
+  linux-nimbus-check:
+    name: linux-nimbus-check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        id: npm
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+          echo "cache=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm.outputs.cache }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - run: npm ci --ignore-scripts
+
+      # Isolation: the dead loopback bootnode for geth and no ENR for Nimbus.
+      - name: Full-mode lifecycle check
+        env:
+          NIMBUS_E2E: "1"
+          NIMBUS_E2E_USER_DATA: ${{ runner.temp }}/nimbus-userdata
+          NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
+        run: npx vitest run src/main/nimbus/nimbusShutdown.e2e.test.ts
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-nimbus-check
+          path: ${{ runner.temp }}/nimbus-e2e
           if-no-files-found: warn
