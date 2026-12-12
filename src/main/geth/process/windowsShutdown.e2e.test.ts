@@ -91,6 +91,8 @@ const EVIDENCE_DIR =
   process.env.GETH_SHUTDOWN_EVIDENCE_DIR || join(sink.root, "evidence");
 const TEST_CHAIN_BASE = 19129;
 const READY_LINE = "Started P2P networking";
+// geth logs this and READY_LINE in either order; admin_* needs the pipe open.
+const IPC_READY_LINE = "IPC endpoint opened";
 const INTERRUPT_LINE = "Got interrupt, shutting down";
 // geth's last shutdown step: the chain database closed after an interrupt.
 const STOPPED_LINE = "Blockchain stopped";
@@ -167,6 +169,7 @@ async function waitForLine(from: number, text: string): Promise<void> {
 /** geth is up with its IPC endpoint and, as required, has no peers. */
 async function expectReadyAndIsolated(from: number): Promise<void> {
   await waitForLine(from, READY_LINE);
+  await waitForLine(from, IPC_READY_LINE);
   const peers = await callGethRpc(getRpcPort(), "admin_peers");
   expect(peers).toEqual([]);
 }
