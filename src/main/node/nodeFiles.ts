@@ -8,7 +8,6 @@ import {
   rename,
   writeFile,
 } from "node:fs/promises";
-import { userInfo } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { findChainConfigMismatches } from "../network/chainConfigFiles";
@@ -23,6 +22,24 @@ const ERROR_NOT_FOUND = "ENOENT";
 const TEMP_SUFFIX = ".tmp";
 
 const runFile = promisify(execFile);
+// The folders, joined with a character no Windows path contains.
+const OWNER_ONLY_DIRS_ENV = "COINTMU_OWNER_ONLY_DIRS";
+const PATH_SEPARATOR = "|";
+// Nimbus accepts exactly one ACE: the process's own user (token SID), full
+// control, OI|CI (nim-stew checkCurrentUserOnlyACL). A fresh protected DACL
+// drops the explicit BUILTIN\Administrators ACE an elevated process's new
+// folders get, which icacls /inheritance:r /grant:r keeps.
+const OWNER_ONLY_ACL_SCRIPT = [
+  "$ErrorActionPreference = 'Stop'",
+  "$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User",
+  "$rule = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')",
+  `foreach ($dir in $env:${OWNER_ONLY_DIRS_ENV}.Split('${PATH_SEPARATOR}')) {`,
+  "  $acl = New-Object Security.AccessControl.DirectorySecurity",
+  "  $acl.SetAccessRuleProtection($true, $false)",
+  "  $acl.AddAccessRule($rule)",
+  "  Set-Acl -LiteralPath $dir -AclObject $acl",
+  "}",
+].join("\n");
 
 export class ChainConfigMismatchError extends Error {
   override name = "ChainConfigMismatchError";
@@ -63,19 +80,21 @@ async function ensureSecret(path: string): Promise<void> {
   await rename(temp, path);
 }
 
-/** 0700 on POSIX; on Windows a user-only ACL, as Nimbus documents it [S24]. */
-async function makeOwnerOnlyDir(dir: string): Promise<void> {
-  await mkdir(dir, { recursive: true, mode: OWNER_ONLY_DIR });
-  if (process.platform !== "win32") {
-    await chmod(dir, OWNER_ONLY_DIR);
-    return;
+/** 0700 on POSIX; on Windows the one-ACE user-only ACL Nimbus checks [S24]. */
+async function makeOwnerOnlyDirs(dirs: readonly string[]): Promise<void> {
+  for (const dir of dirs) {
+    await mkdir(dir, { recursive: true, mode: OWNER_ONLY_DIR });
+    if (process.platform !== "win32") await chmod(dir, OWNER_ONLY_DIR);
   }
-  await runFile("icacls", [
-    dir,
-    "/inheritance:r",
-    "/grant:r",
-    `${userInfo().username}:(OI)(CI)F`,
-  ]);
+  if (process.platform !== "win32") return;
+  await runFile(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-Command", OWNER_ONLY_ACL_SCRIPT],
+    {
+      windowsHide: true,
+      env: { ...process.env, [OWNER_ONLY_DIRS_ENV]: dirs.join(PATH_SEPARATOR) },
+    },
+  );
 }
 
 async function copyChainConfig(
@@ -138,13 +157,11 @@ export async function prepareNodeFiles(
   await copyChainConfig(profile, sourceDir, networkDir);
   await ensureSecret(files.jwtPath);
   await ensureSecret(files.keymanagerTokenPath);
-  for (const dir of [
+  await makeOwnerOnlyDirs([
     nimbusDataDir,
     join(nimbusDataDir, "validators"),
     join(nimbusDataDir, "secrets"),
     files.holdDir,
-  ]) {
-    await makeOwnerOnlyDir(dir);
-  }
+  ]);
   return files;
 }
