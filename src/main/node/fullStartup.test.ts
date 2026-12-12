@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NodeBlockReason } from "../../bridge/types";
+import type { RoutedEndpoint } from "../network/gatewayHttp";
+import type { NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import type { NimbusHandle } from "../nimbus/nimbusProcess";
 import type { FullStartupDeps } from "./fullStartup";
 
@@ -52,8 +54,55 @@ function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
     onNimbusStarted: () => calls.push("supervise"),
     block: (reason) => calls.push(`block ${reason}`),
     isStopping: () => false,
+    isNimbusDbEmpty: async () => false,
+    readAgreedCheckpoint: async () => ({ kind: "too-few-gateways" }),
+    openCheckpointProxy: async () => ({
+      url: PROXY_URL,
+      close: async () => undefined,
+    }),
     ...over,
   };
+}
+
+const PROXY_URL = "http://127.0.0.1:40123";
+const ROOT = `0x${"ab".repeat(32)}`;
+const GATEWAY: RoutedEndpoint = {
+  id: "a",
+  rpcUrl: "https://a.test:8545",
+  beaconUrl: "https://a.test:5052",
+  fetch: async () => new Response(null),
+};
+
+/** An empty database, two agreeing gateways and a proxy that records. */
+function checkpointDeps(over: Partial<FullStartupDeps> = {}) {
+  const seen: { checkpoint: NimbusCheckpoint | null | undefined } = {
+    checkpoint: undefined,
+  };
+  const deps = okDeps({
+    isNimbusDbEmpty: async () => true,
+    readAgreedCheckpoint: async () => ({
+      kind: "agreed",
+      epoch: 12,
+      blockRoot: ROOT,
+      gateway: GATEWAY,
+    }),
+    openCheckpointProxy: async (gateway) => {
+      calls.push(`proxy open ${gateway.id}`);
+      return {
+        url: PROXY_URL,
+        close: async () => {
+          calls.push("proxy close");
+        },
+      };
+    },
+    startNimbus: async (checkpoint) => {
+      seen.checkpoint = checkpoint;
+      calls.push("nimbus");
+      return runningNimbus();
+    },
+    ...over,
+  });
+  return { deps, seen };
 }
 
 async function run(deps: FullStartupDeps): Promise<void> {
@@ -185,5 +234,52 @@ describe("fullStartupSteps", () => {
       `block ${NodeBlockReason.FULL_START_FAILED}`,
       "gate",
     ]);
+  });
+});
+
+describe("fullStartupSteps checkpoint", () => {
+  it("checkpoint-syncs Nimbus through the proxy on an empty database", async () => {
+    const { deps, seen } = checkpointDeps();
+
+    await run(deps);
+
+    expect(seen.checkpoint).toEqual({ url: PROXY_URL, blockRoot: ROOT });
+    expect(calls.slice(-6)).toEqual([
+      "proxy open a",
+      "nimbus",
+      "nimbus ready",
+      "proxy close",
+      "supervise",
+      "gate",
+    ]);
+  });
+
+  it("closes the proxy when Nimbus is not ready", async () => {
+    const waitNimbusReady = async (): Promise<void> => {
+      throw new Error("not healthy");
+    };
+    const { deps } = checkpointDeps({ waitNimbusReady });
+
+    await run(deps);
+
+    expect(calls).toContain("proxy close");
+    expect(calls.at(-2)).toBe(`block ${NodeBlockReason.FULL_START_FAILED}`);
+  });
+
+  it("starts without a checkpoint when the database is not empty and no gateway answers", async () => {
+    const readAgreedCheckpoint = vi.fn(async () => ({
+      kind: "too-few-gateways" as const,
+    }));
+    const { deps, seen } = checkpointDeps({
+      isNimbusDbEmpty: async () => false,
+      readAgreedCheckpoint,
+    });
+
+    await run(deps);
+
+    expect(seen.checkpoint).toBeNull();
+    expect(readAgreedCheckpoint).not.toHaveBeenCalled();
+    expect(calls).not.toContain("proxy open a");
+    expect(calls.at(-2)).toBe("supervise");
   });
 });

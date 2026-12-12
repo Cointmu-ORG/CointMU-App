@@ -1,6 +1,10 @@
 import { NodeBlockReason } from "../../bridge/types";
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
+import type { RoutedEndpoint } from "../network/gatewayHttp";
+import type { NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import type { NimbusHandle } from "../nimbus/nimbusProcess";
+import type { CheckpointResult } from "./checkpoint";
+import type { CheckpointProxy } from "./checkpointProxy";
 
 /** How long Nimbus may take to answer its health endpoint (design 2.3). */
 export const NIMBUS_READY_TIMEOUT_MS = 120_000;
@@ -21,7 +25,9 @@ export interface FullStartupDeps {
   /** The R8 guard placeholder: every key to hold/. */
   readonly holdKeys: () => Promise<void>;
   /** @returns null when the Nimbus binary failed its check. */
-  readonly startNimbus: () => Promise<NimbusHandle | null>;
+  readonly startNimbus: (
+    checkpoint: NimbusCheckpoint | null,
+  ) => Promise<NimbusHandle | null>;
   /** @throws When Nimbus is not healthy within NIMBUS_READY_TIMEOUT_MS. */
   readonly waitNimbusReady: () => Promise<void>;
   /** Supervises the ready Nimbus and keeps it for the stop. */
@@ -29,7 +35,17 @@ export interface FullStartupDeps {
   readonly block: (reason: NodeBlockReason) => void;
   /** isFullStopping: a quit or restart began; spawn nothing more. */
   readonly isStopping: () => boolean;
+  /** R13: only an empty Nimbus database needs a checkpoint. */
+  readonly isNimbusDbEmpty: () => Promise<boolean>;
+  /** The finalized checkpoint of the selector's beacon pair (B1). */
+  readonly readAgreedCheckpoint: () => Promise<CheckpointResult>;
+  /** R14: the loopback proxy to the gateway that gave the checkpoint. */
+  readonly openCheckpointProxy: (
+    gateway: RoutedEndpoint,
+  ) => Promise<CheckpointProxy>;
 }
+
+type AgreedCheckpoint = Extract<CheckpointResult, { kind: "agreed" }>;
 
 class FullStartError extends Error {
   override name = "FullStartError";
@@ -39,6 +55,54 @@ class FullStartError extends Error {
 async function exitBeforeReady(handle: NimbusHandle): Promise<never> {
   const code = await handle.exited;
   throw new FullStartError(`Nimbus exited with ${code} before it was ready`);
+}
+
+/** @returns The agreed checkpoint, or null when the database is not empty. */
+async function checkpointFor(
+  deps: FullStartupDeps,
+): Promise<AgreedCheckpoint | null> {
+  if (!(await deps.isNimbusDbEmpty())) return null;
+  const result = await deps.readAgreedCheckpoint();
+  if (result.kind !== "agreed") {
+    throw new FullStartError(`No checkpoint: ${result.kind}`);
+  }
+  return result;
+}
+
+/** Starts Nimbus and waits for it; a Nimbus that is not ready is stopped. */
+async function startReadyNimbus(
+  deps: FullStartupDeps,
+  checkpoint: NimbusCheckpoint | null,
+): Promise<NimbusHandle> {
+  const handle = await deps.startNimbus(checkpoint).catch((err: unknown) => {
+    console.error("[full:start] Nimbus spawn threw:", err);
+    return null;
+  });
+  if (handle === null) throw new FullStartError("Nimbus not started");
+  try {
+    await Promise.race([deps.waitNimbusReady(), exitBeforeReady(handle)]);
+    return handle;
+  } catch (err) {
+    await handle.stop();
+    throw err;
+  }
+}
+
+/** R14: the proxy lives from just before the spawn until Nimbus is ready. */
+async function launchNimbus(
+  deps: FullStartupDeps,
+  agreed: AgreedCheckpoint | null,
+): Promise<NimbusHandle> {
+  if (agreed === null) return startReadyNimbus(deps, null);
+  const proxy = await deps.openCheckpointProxy(agreed.gateway);
+  try {
+    return await startReadyNimbus(deps, {
+      url: proxy.url,
+      blockRoot: agreed.blockRoot,
+    });
+  } finally {
+    await proxy.close();
+  }
 }
 
 /**
@@ -52,6 +116,7 @@ async function exitBeforeReady(handle: NimbusHandle): Promise<never> {
 export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
   let isHalted = false;
   let orphanError: unknown = null;
+  let agreed: AgreedCheckpoint | null = null;
 
   const fail = (stage: string, err: unknown): void => {
     console.error(`[full:start] ${stage} failed; full mode not started:`, err);
@@ -77,6 +142,7 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
         return;
       }
       try {
+        agreed = await checkpointFor(deps);
         await deps.prepare();
       } catch (err) {
         fail("Prepare", err);
@@ -97,15 +163,10 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
     },
     spawnNimbus: async () => {
       if (isHalted || deps.isStopping()) return;
-      const handle = await deps.startNimbus().catch((err: unknown) => {
-        console.error("[full:start] Nimbus spawn threw:", err);
-        return null;
-      });
+      let handle: NimbusHandle;
       try {
-        if (handle === null) throw new FullStartError("Nimbus not started");
-        await Promise.race([deps.waitNimbusReady(), exitBeforeReady(handle)]);
+        handle = await launchNimbus(deps, agreed);
       } catch (err) {
-        await handle?.stop();
         await deps.stopGeth();
         return fail("Nimbus start", err);
       }

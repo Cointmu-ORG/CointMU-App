@@ -25,7 +25,9 @@ import {
   resolveNimbusPorts,
 } from "../geth/process/ports";
 import { getActiveProfile } from "../network/activeNetwork";
-import { buildNimbusArgs } from "../nimbus/nimbusArgs";
+import { checkedPair } from "../network/finalizedCrossCheck";
+import { getGatewaySelector } from "../network/gatewayRpc";
+import { buildNimbusArgs, type NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import { nimbusBootstrapEnrs } from "../nimbus/nimbusBootnodes";
 import {
   hasValidatorKeys,
@@ -37,6 +39,8 @@ import { superviseNimbus } from "../nimbus/nimbusSupervision";
 import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
 import { stopNodeOrphansAtStart } from "../network/lightSession";
+import { isNimbusDbEmpty, readAgreedCheckpoint } from "./checkpoint";
+import { CHECKPOINT_PATHS, startCheckpointProxy } from "./checkpointProxy";
 import { checkFullModePreflight } from "./fullModePreflight";
 import {
   fullStartupSteps,
@@ -101,6 +105,7 @@ async function prepareFiles(store: AppStore): Promise<void> {
 async function startNimbus(
   store: AppStore,
   enrs: readonly string[],
+  checkpoint: NimbusCheckpoint | null,
 ): Promise<NimbusHandle | null> {
   const files = nodeFilePaths(nodeRoot(), getActiveProfile().id);
   const handle = await spawnNimbus({
@@ -110,7 +115,7 @@ async function startNimbus(
       ports: getNimbusPorts(),
       bootstrapEnrs: enrs,
       feeRecipient: feeRecipient(store),
-      checkpoint: null,
+      checkpoint,
     }),
     nodeRoot: nodeRoot(),
     resolveLaunch: () => resolveNodeLaunch("nimbus"),
@@ -140,7 +145,8 @@ function supervise(
   superviseNimbus({
     first,
     nodeRoot: nodeRoot(),
-    start: () => startNimbus(store, enrs),
+    // A restart follows a ready Nimbus, whose database exists (R13).
+    start: () => startNimbus(store, enrs, null),
     rescanPorts: resolveNimbusPorts,
     store,
     sleep,
@@ -193,7 +199,7 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
       const moved = await moveValidatorKeysToHold(nodeRoot(), Date.now());
       console.warn(`[full:start] Guard placeholder held ${moved.length} keys`);
     },
-    startNimbus: () => startNimbus(store, enrs),
+    startNimbus: (checkpoint) => startNimbus(store, enrs, checkpoint),
     waitNimbusReady: () =>
       waitForNimbusHealth({
         url: `http://${LOCALHOST_ADDR}:${getNimbusPorts().rest}`,
@@ -205,6 +211,20 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
     onNimbusStarted: (handle) => supervise(store, enrs, handle),
     block,
     isStopping: isFullStopping,
+    isNimbusDbEmpty: () =>
+      isNimbusDbEmpty(
+        nodeFilePaths(nodeRoot(), getActiveProfile().id).nimbusDataDir,
+      ),
+    readAgreedCheckpoint: async () =>
+      readAgreedCheckpoint(
+        checkedPair((await getGatewaySelector()?.beaconPair()) ?? null),
+      ),
+    openCheckpointProxy: (gateway) =>
+      startCheckpointProxy({
+        fetch: (path, init) =>
+          gateway.fetch(`${gateway.beaconUrl}${String(path)}`, init),
+        allowedPaths: CHECKPOINT_PATHS,
+      }),
   };
 }
 
