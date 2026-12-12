@@ -37,7 +37,8 @@ const OWNER_ONLY_ACL_SCRIPT = [
   "  $acl = New-Object Security.AccessControl.DirectorySecurity",
   "  $acl.SetAccessRuleProtection($true, $false)",
   "  $acl.AddAccessRule($rule)",
-  "  Set-Acl -LiteralPath $dir -AclObject $acl",
+  // .NET, not Set-Acl: a PSModulePath inherited from pwsh 7 breaks autoload.
+  "  (New-Object IO.DirectoryInfo $dir).SetAccessControl($acl)",
   "}",
 ].join("\n");
 
