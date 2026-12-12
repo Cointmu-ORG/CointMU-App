@@ -23,7 +23,7 @@ interface BlockRef {
   readonly hash: string;
 }
 
-interface Checkpoint {
+export interface Checkpoint {
   readonly epoch: string;
   readonly root: string;
 }
@@ -123,7 +123,13 @@ export function compareFinalizedBlocks(
   });
 }
 
-async function readCheckpoint(
+/**
+ * @param endpoint - A beacon gateway.
+ * @returns Its finalized checkpoint (root in lower case), or null when the
+ *   answer has no epoch or root.
+ * @throws {GatewayUnreachableError} When the gateway does not answer.
+ */
+export async function readCheckpoint(
   endpoint: RoutedEndpoint,
 ): Promise<Checkpoint | null> {
   const data = await getBeaconData(endpoint, FINALITY_ROUTE, PROBE_TIMEOUT_MS);
