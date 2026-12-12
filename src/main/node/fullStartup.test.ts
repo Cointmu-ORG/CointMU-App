@@ -266,6 +266,36 @@ describe("fullStartupSteps checkpoint", () => {
     expect(calls.at(-2)).toBe(`block ${NodeBlockReason.FULL_START_FAILED}`);
   });
 
+  it("refuses OFF_CAMPUS_NO_GATEWAY on an empty database with too few gateways", async () => {
+    const { deps } = checkpointDeps({
+      readAgreedCheckpoint: async () => ({ kind: "too-few-gateways" }),
+    });
+
+    await run(deps);
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      `block ${NodeBlockReason.OFF_CAMPUS_NO_GATEWAY}`,
+      "gate",
+    ]);
+  });
+
+  it("refuses CHECKPOINT_MISMATCH on a mismatch", async () => {
+    const { deps } = checkpointDeps({
+      readAgreedCheckpoint: async () => ({ kind: "mismatch" }),
+    });
+
+    await run(deps);
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      `block ${NodeBlockReason.CHECKPOINT_MISMATCH}`,
+      "gate",
+    ]);
+  });
+
   it("starts without a checkpoint when the database is not empty and no gateway answers", async () => {
     const readAgreedCheckpoint = vi.fn(async () => ({
       kind: "too-few-gateways" as const,

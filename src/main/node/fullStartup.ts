@@ -57,16 +57,22 @@ async function exitBeforeReady(handle: NimbusHandle): Promise<never> {
   throw new FullStartError(`Nimbus exited with ${code} before it was ready`);
 }
 
-/** @returns The agreed checkpoint, or null when the database is not empty. */
+/** R15: no slow sync from genesis; both refusals leave full mode off. */
+const REFUSAL_BY_RESULT = {
+  "too-few-gateways": NodeBlockReason.OFF_CAMPUS_NO_GATEWAY,
+  mismatch: NodeBlockReason.CHECKPOINT_MISMATCH,
+} as const;
+
+/**
+ * @returns The agreed checkpoint, null when the database is not empty, or
+ *   the refusal when an empty database gets no agreed checkpoint.
+ */
 async function checkpointFor(
   deps: FullStartupDeps,
-): Promise<AgreedCheckpoint | null> {
+): Promise<AgreedCheckpoint | NodeBlockReason | null> {
   if (!(await deps.isNimbusDbEmpty())) return null;
   const result = await deps.readAgreedCheckpoint();
-  if (result.kind !== "agreed") {
-    throw new FullStartError(`No checkpoint: ${result.kind}`);
-  }
-  return result;
+  return result.kind === "agreed" ? result : REFUSAL_BY_RESULT[result.kind];
 }
 
 /** Starts Nimbus and waits for it; a Nimbus that is not ready is stopped. */
@@ -124,6 +130,11 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
     deps.block(NodeBlockReason.FULL_START_FAILED);
   };
 
+  const refuse = (reason: NodeBlockReason): void => {
+    isHalted = true;
+    deps.block(reason);
+  };
+
   return {
     stopOrphan: async () => {
       try {
@@ -136,13 +147,11 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
     prepareIpc: async () => {
       if (orphanError !== null) return fail("Orphan stop", orphanError);
       const reason = await deps.preflight();
-      if (reason !== null) {
-        isHalted = true;
-        deps.block(reason);
-        return;
-      }
+      if (reason !== null) return refuse(reason);
       try {
-        agreed = await checkpointFor(deps);
+        const checkpoint = await checkpointFor(deps);
+        if (typeof checkpoint === "string") return refuse(checkpoint);
+        agreed = checkpoint;
         await deps.prepare();
       } catch (err) {
         fail("Prepare", err);

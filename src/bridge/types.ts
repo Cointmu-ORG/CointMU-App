@@ -27,6 +27,10 @@ export const NodeBlockReason = {
   NIMBUS_CRASHED: "NIMBUS_CRASHED",
   /** Full mode: a start step failed; what started was stopped again. */
   FULL_START_FAILED: "FULL_START_FAILED",
+  /** Full mode, empty database: fewer than two gateways gave a checkpoint. */
+  OFF_CAMPUS_NO_GATEWAY: "OFF_CAMPUS_NO_GATEWAY",
+  /** Full mode, empty database: two gateways gave different checkpoints. */
+  CHECKPOINT_MISMATCH: "CHECKPOINT_MISMATCH",
 } as const;
 
 export type NodeBlockReason =
