@@ -230,6 +230,15 @@ async function saveLog(name: string, lines: readonly string[]) {
   await writeFile(join(EVIDENCE_DIR, name), lines.join("\n"));
 }
 
+/** The token user and the ACLs Nimbus checks (one ACE: that user, OI|CI, F). */
+async function saveAcls(prepared: NodeFiles) {
+  const run = async (file: string, args: string[]) =>
+    (await execFileAsync(file, args, { windowsHide: true })).stdout;
+  const dirs = [prepared.nimbusDataDir, prepared.holdDir];
+  const acls = await Promise.all(dirs.map((dir) => run("icacls", [dir])));
+  await saveLog("acl.txt", [await run("whoami", ["/user"]), ...acls]);
+}
+
 describe.runIf(IS_ENABLED)("Nimbus and geth lifecycle", () => {
   beforeAll(async () => {
     await mkdir(EVIDENCE_DIR, { recursive: true });
@@ -245,6 +254,7 @@ describe.runIf(IS_ENABLED)("Nimbus and geth lifecycle", () => {
       { ...DEVNET, endpoints: [] },
       CHAIN_CONFIG,
     );
+    if (IS_WINDOWS) await saveAcls(files);
     await ensureGethGenesis({
       binaryPath: gethBinary,
       dataDir: join(NODE_ROOT, "geth"),
@@ -268,7 +278,15 @@ describe.runIf(IS_ENABLED)("Nimbus and geth lifecycle", () => {
     async () => {
       const startedAt = Date.now();
       const stack = await startStack();
-      await waitHealthy();
+      try {
+        await waitHealthy();
+      } catch (error) {
+        // A running geth would hold the datadir for the next scenario.
+        await stopFullNode({ nimbus: stack.nimbus, stopGeth: stack.stopGeth });
+        await saveLog("nimbus-main.log", stack.nimbusLines);
+        await saveLog("geth-main.log", stack.gethLines);
+        throw error;
+      }
       results.readyMs = Date.now() - startedAt;
 
       const ports = getNimbusPorts();
