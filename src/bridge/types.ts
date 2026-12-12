@@ -19,6 +19,14 @@ export const NodeBlockReason = {
   DB_LOCKED: "DB_LOCKED",
   /** No bootnode in the build or the settings: geth was not started. */
   NO_BOOTNODES: "NO_BOOTNODES",
+  /** Full mode: no Nimbus boot ENR in the profile or the build. */
+  NO_BOOTSTRAP_ENRS: "NO_BOOTSTRAP_ENRS",
+  /** Full mode on a profile whose chain config is still a placeholder. */
+  CHAIN_CONFIG_PENDING: "CHAIN_CONFIG_PENDING",
+  /** Nimbus exited too often in a short time; full mode is paused. */
+  NIMBUS_CRASHED: "NIMBUS_CRASHED",
+  /** Full mode: a start step failed; what started was stopped again. */
+  FULL_START_FAILED: "FULL_START_FAILED",
 } as const;
 
 export type NodeBlockReason =

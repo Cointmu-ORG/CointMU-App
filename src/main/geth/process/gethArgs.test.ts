@@ -3,10 +3,57 @@ import {
   buildGethHttpArgs,
   buildGethIpcArgs,
   buildGethPeerArgs,
+  buildGethPosArgs,
+  type GethPosArgsOptions,
   resolveGethVerbosity,
 } from "./gethArgs";
 
 const RPC_PORT = 8585;
+
+const POS_OPTIONS: GethPosArgsOptions = {
+  chainId: 19129,
+  dataDir: "/data/node/geth",
+  p2pPort: 30303,
+  httpPort: RPC_PORT,
+  authRpcPort: 8551,
+  jwtPath: "/data/node/jwt.hex",
+  ipcPath: "/data/node/geth.ipc",
+  maxPeers: 14,
+  verbosity: "3",
+};
+
+describe("buildGethPosArgs", () => {
+  it("snap-syncs with NAT off and the engine API on loopback with the JWT", () => {
+    const args = buildGethPosArgs(POS_OPTIONS);
+
+    expect(flagValue(args, "--syncmode")).toBe("snap");
+    expect(flagValue(args, "--nat")).toBe("none");
+    expect(flagValue(args, "--authrpc.addr")).toBe("127.0.0.1");
+    expect(flagValue(args, "--authrpc.port")).toBe("8551");
+    expect(flagValue(args, "--authrpc.jwtsecret")).toBe("/data/node/jwt.hex");
+  });
+
+  it("uses the profile chain ID and the 2.0 datadir", () => {
+    const args = buildGethPosArgs(POS_OPTIONS);
+
+    expect(flagValue(args, "--networkid")).toBe("19129");
+    expect(flagValue(args, "--datadir")).toBe("/data/node/geth");
+    expect(flagValue(args, "--port")).toBe("30303");
+  });
+
+  it("keeps HTTP on loopback", () => {
+    const args = buildGethPosArgs(POS_OPTIONS);
+
+    expect(flagValue(args, "--http.addr")).toBe("127.0.0.1");
+    expect(args.join(" ")).not.toContain("0.0.0.0");
+  });
+
+  it("leaves HTTP off when no HTTP port is given", () => {
+    const args = buildGethPosArgs({ ...POS_OPTIONS, httpPort: null });
+
+    expect(args).not.toContain("--http");
+  });
+});
 
 function flagValue(args: string[], flag: string): string | undefined {
   const index = args.indexOf(flag);

@@ -8,6 +8,7 @@ function okSteps(): Parameters<NodeStartup["runNodeStartup"]>[0] {
     stopOrphan: vi.fn(async () => undefined),
     prepareIpc: vi.fn(async () => undefined),
     spawn: vi.fn(async () => undefined),
+    spawnNimbus: vi.fn(async () => undefined),
   };
 }
 

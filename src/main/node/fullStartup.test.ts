@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NodeBlockReason } from "../../bridge/types";
+import type { NimbusHandle } from "../nimbus/nimbusProcess";
+import type { FullStartupDeps } from "./fullStartup";
+
+type NodeStartup = typeof import("../geth/process/nodeStartup");
+type FullStartup = typeof import("./fullStartup");
+
+let startup: NodeStartup;
+let full: FullStartup;
+let calls: string[];
+
+beforeEach(async () => {
+  vi.resetModules();
+  startup = await import("../geth/process/nodeStartup");
+  full = await import("./fullStartup");
+  calls = [];
+});
+
+/** A Nimbus that keeps running; its stop is recorded. */
+function runningNimbus(): NimbusHandle {
+  return {
+    pid: 7,
+    exited: new Promise(() => undefined),
+    stop: async () => {
+      calls.push("stop nimbus");
+    },
+  };
+}
+
+function record<T>(name: string, value: T): () => Promise<T> {
+  return async () => {
+    calls.push(name);
+    return value;
+  };
+}
+
+/** Every step succeeds; a test overrides the one it breaks. */
+function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
+  const nimbus = runningNimbus();
+  return {
+    stopOrphans: record("orphans", undefined),
+    preflight: record("preflight", null),
+    prepare: record("prepare", undefined),
+    spawnGeth: record("geth", undefined),
+    waitGethReady: record("geth ready", true),
+    stopGeth: record("stop geth", undefined),
+    hasKeys: record("guard", false),
+    holdKeys: record("hold", undefined),
+    startNimbus: record("nimbus", nimbus),
+    waitNimbusReady: record("nimbus ready", undefined),
+    onNimbusStarted: () => calls.push("supervise"),
+    block: (reason) => calls.push(`block ${reason}`),
+    isStopping: () => false,
+    ...over,
+  };
+}
+
+async function run(deps: FullStartupDeps): Promise<void> {
+  await startup.runNodeStartup(full.fullStartupSteps(deps));
+  calls.push("gate");
+}
+
+describe("fullStartupSteps", () => {
+  it("runs orphans, prepare, geth, geth ready, guard, Nimbus, Nimbus ready, then opens the gate", async () => {
+    await run(okDeps());
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      "prepare",
+      "geth",
+      "geth ready",
+      "guard",
+      "nimbus",
+      "nimbus ready",
+      "supervise",
+      "gate",
+    ]);
+    expect(startup.isStartupInProgress()).toBe(false);
+  });
+
+  it("does not spawn anything when the Nimbus orphan survives the kill", async () => {
+    const stopOrphans = async (): Promise<void> => {
+      calls.push("orphans");
+      throw new Error("nimbus 4242 still running");
+    };
+
+    await run(okDeps({ stopOrphans }));
+
+    expect(calls).toEqual([
+      "orphans",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+
+  it("does not spawn Nimbus when geth is not ready, and stops geth", async () => {
+    await run(okDeps({ waitGethReady: record("geth ready", false) }));
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      "prepare",
+      "geth",
+      "geth ready",
+      "stop geth",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+
+  it("stops geth when Nimbus is not ready in time", async () => {
+    const waitNimbusReady = async (): Promise<void> => {
+      calls.push("nimbus ready");
+      throw new Error("not healthy within 120000 ms");
+    };
+
+    await run(okDeps({ waitNimbusReady }));
+
+    expect(calls.slice(-5)).toEqual([
+      "nimbus ready",
+      "stop nimbus",
+      "stop geth",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+
+  it("stops geth when Nimbus exits before it is ready", async () => {
+    const exiting: NimbusHandle = {
+      pid: 8,
+      exited: Promise.resolve(1),
+      stop: async () => {
+        calls.push("stop nimbus");
+      },
+    };
+    const waitNimbusReady = (): Promise<void> => new Promise(() => undefined);
+
+    await run(
+      okDeps({ startNimbus: record("nimbus", exiting), waitNimbusReady }),
+    );
+
+    expect(calls.slice(-4)).toEqual([
+      "stop nimbus",
+      "stop geth",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+
+  it("moves keys to hold before Nimbus when validators is not empty", async () => {
+    await run(okDeps({ hasKeys: record("guard", true) }));
+
+    expect(calls.slice(5, 8)).toEqual(["guard", "hold", "nimbus"]);
+  });
+
+  it("opens the gate when the preflight refuses, and reports the block reason", async () => {
+    await run(
+      okDeps({
+        preflight: record("preflight", NodeBlockReason.NO_BOOTSTRAP_ENRS),
+      }),
+    );
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      `block ${NodeBlockReason.NO_BOOTSTRAP_ENRS}`,
+      "gate",
+    ]);
+  });
+
+  it("does not start Nimbus once a full stop has begun", async () => {
+    await run(okDeps({ isStopping: () => true }));
+
+    expect(calls).not.toContain("nimbus");
+    expect(calls.at(-1)).toBe("gate");
+  });
+
+  it("stops geth when the binary of Nimbus fails its check", async () => {
+    await run(okDeps({ startNimbus: record("nimbus", null) }));
+
+    expect(calls.slice(-3)).toEqual([
+      "stop geth",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+});

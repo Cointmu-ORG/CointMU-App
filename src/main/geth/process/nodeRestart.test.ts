@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { killGethProcess, spawnGethProcess } from "./gethProcess";
 import { restartNodeByUser } from "./nodeRestart";
+import { restartFullNode } from "../../node/fullStartupWiring";
 
 // The launch-time startup is over unless a test says otherwise.
 const startup = vi.hoisted(() => ({ isInProgress: false }));
@@ -16,6 +17,15 @@ vi.mock("./gethProcess", () => ({
   getNodeRecovery: () => null,
   killGethProcess: vi.fn(() => Promise.resolve()),
   spawnGethProcess: vi.fn(() => Promise.resolve()),
+}));
+
+const mode = vi.hoisted(() => ({ current: "light" }));
+vi.mock("../../network/nodeMode", () => ({
+  NodeMode: { LIGHT: "light", FULL: "full" },
+  getNodeMode: () => mode.current,
+}));
+vi.mock("../../node/fullStartupWiring", () => ({
+  restartFullNode: vi.fn(() => Promise.resolve()),
 }));
 
 const store = {};
@@ -58,5 +68,17 @@ describe("restartNodeByUser", () => {
     await vi.runAllTimersAsync();
 
     expect(spawnGethProcess).toHaveBeenCalledTimes(2);
+  });
+
+  it("restarts geth and Nimbus together in full mode", async () => {
+    mode.current = "full";
+
+    restartNodeByUser(store);
+    await vi.runAllTimersAsync();
+    mode.current = "light";
+
+    expect(restartFullNode).toHaveBeenCalledWith(store);
+    expect(killGethProcess).not.toHaveBeenCalled();
+    expect(spawnGethProcess).not.toHaveBeenCalled();
   });
 });

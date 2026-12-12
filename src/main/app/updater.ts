@@ -4,7 +4,7 @@ import {
   type UpdateInfo,
   type ProgressInfo,
 } from "electron-updater";
-import { killGethProcess } from "../geth/process/gethProcess";
+import { stopNode } from "../node/nodeStop";
 import { UpdateInstallMode } from "../../bridge/setting-values";
 import type { AppStore } from "../store/appStore";
 import { QuitReason, markQuitReason, setQuitFinisher } from "./appQuit";
@@ -49,7 +49,7 @@ interface UpdaterStatePayload {
 async function stopGethAndInstall(): Promise<void> {
   // The install must not wait on the quit confirmation.
   markQuitReason(QuitReason.UPDATER);
-  await killGethProcess();
+  await stopNode();
   autoUpdater.quitAndInstall();
 }
 

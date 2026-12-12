@@ -1,5 +1,5 @@
 import { app, powerMonitor } from "electron";
-import { killGethProcess } from "../geth/process/gethProcess";
+import { stopNode } from "../node/nodeStop";
 import { removeTemporaryIpcDir } from "../geth/process/ipcEndpointLifecycle";
 
 /** Why the app is quitting; only a user's quit may be questioned. */
@@ -62,7 +62,7 @@ export function setQuitFinisher(finish: () => void): void {
 
 function stopGethAndExit(): void {
   isQuitting = true;
-  killGethProcess()
+  stopNode()
     .then(removeTemporaryIpcDir)
     .then(() => {
       finishQuit();

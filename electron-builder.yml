@@ -11,6 +11,11 @@ files:
   - "!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}"
 asarUnpack:
   - resources/**
+# The profiles' pinned chain config (N12), copied into <userData>/node by full
+# mode. Platform extraResources lists are added to this one.
+extraResources:
+  - from: src/main/network/chain-config/
+    to: chain-config/
 win:
   artifactName: windows-cointmu-desktop-${version}-installer.${ext}
   executableName: CointMU

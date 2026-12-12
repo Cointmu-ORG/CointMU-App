@@ -1,1 +1,4 @@
 graphify-out/graph.json merge=graphify
+# Pinned by sha256 (networkProfiles.ts): a CRLF checkout on Windows would
+# change the bytes, and full mode would refuse its own chain config.
+src/main/network/chain-config/** -text

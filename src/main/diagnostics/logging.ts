@@ -8,6 +8,7 @@ import { sanitizeLocal } from "./localSanitizer";
 const LOGS_DIR_NAME = "logs";
 const MAIN_LOG_FILE = "main.log";
 const GETH_LOG_FILE = "geth.log";
+const NIMBUS_LOG_FILE = "nimbus.log";
 const MAIN_LOG_MAX_BYTES = 1024 * 1024;
 const GETH_LOG_MAX_BYTES = 5 * 1024 * 1024;
 const FILE_LOG_LEVEL = "info";
@@ -17,6 +18,8 @@ const INSPECT_DEPTH = 3;
 
 /** geth stdout/stderr, one line per entry, in its own rotating file. */
 export const gethLog = log.create({ logId: "geth" });
+/** Nimbus stdout/stderr (full mode), like gethLog. */
+export const nimbusLog = log.create({ logId: "nimbus" });
 
 type FileLogger = typeof gethLog;
 type LogMessage = Parameters<FileLogger["hooks"][number]>[0];
@@ -61,6 +64,9 @@ export function initLogging(): void {
   gethLog.transports.file.format = "{text}";
   // geth is chatty; async writes keep it off the main thread.
   gethLog.transports.file.sync = false;
+  configureFile(nimbusLog, NIMBUS_LOG_FILE, GETH_LOG_MAX_BYTES);
+  nimbusLog.transports.file.format = "{text}";
+  nimbusLog.transports.file.sync = false;
   Object.assign(console, log.functions);
 }
 

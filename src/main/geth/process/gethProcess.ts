@@ -1,11 +1,8 @@
 import { spawn, ChildProcess } from "child_process";
 import { isListenPort } from "../../../bridge/network";
-import {
-  buildGethHttpArgs,
-  buildGethIpcArgs,
-  buildGethPeerArgs,
-  resolveGethVerbosity,
-} from "./gethArgs";
+import { buildGethPosArgs, resolveGethVerbosity } from "./gethArgs";
+import { nodeFilePaths } from "../../node/nodeFiles";
+import { getActiveProfile } from "../../network/activeNetwork";
 import { getNetworkId, gethDataDir, nodeRoot } from "./networkConfig";
 import { findAvailableP2pPort, getAuthRpcPort, getRpcPort } from "./ports";
 import {
@@ -40,7 +37,6 @@ import {
 export const NODE_RESTART_DELAY_MS = 1_000;
 const GETH_RESTART_DELAY_MS = 2_000;
 const DEFAULT_P2P_PORT = 30303;
-const LOCALHOST_ADDR = "127.0.0.1";
 
 let intentionalGethShutdown = false;
 let gethRestartTimer: NodeJS.Timeout | null = null;
@@ -124,32 +120,22 @@ export async function spawnGethProcess(store: AppStore): Promise<void> {
   }
 
   const args = [
-    "--networkid",
-    getNetworkId(),
-    "--datadir",
-    gethDataDir(),
-    "--port",
-    String(listenPort),
-    "--verbosity",
-    resolveGethVerbosity(
-      store.get("advanced.logLevel"),
-      process.env.GETH_LOG_VERBOSITY,
-    ),
-    ...buildGethPeerArgs(store.get("network.maxPeers")),
-    "--syncmode",
-    "full",
-    "--authrpc.addr",
-    LOCALHOST_ADDR,
-    "--authrpc.port",
-    String(getAuthRpcPort()),
+    ...buildGethPosArgs({
+      chainId: Number(getNetworkId()),
+      dataDir: gethDataDir(),
+      p2pPort: listenPort,
+      httpPort: isRpcEnabled ? getRpcPort() : null,
+      authRpcPort: getAuthRpcPort(),
+      jwtPath: nodeFilePaths(nodeRoot(), getActiveProfile().id).jwtPath,
+      ipcPath: getGethIpcPath(),
+      maxPeers: store.get("network.maxPeers"),
+      verbosity: resolveGethVerbosity(
+        store.get("advanced.logLevel"),
+        process.env.GETH_LOG_VERBOSITY,
+      ),
+    }),
+    ...(await prepareBootnodeArgs(store)),
   ];
-
-  args.push(...buildGethIpcArgs(getGethIpcPath()));
-  if (isRpcEnabled) {
-    args.push(...buildGethHttpArgs(getRpcPort()));
-  }
-
-  args.push(...(await prepareBootnodeArgs(store)));
 
   const launch = nodeLaunchCommand({
     child: "geth",
@@ -300,6 +286,19 @@ function stopGethChild(): Promise<void> {
  * never started). Recovery relies on this before touching chaindata on disk.
  * @returns {boolean} True when no geth process can still hold the database.
  */
+/**
+ * Full-mode start (doc 2.3 step 4): waits for the geth just spawned.
+ * @returns True once geth logged its ready line; false when it exited or
+ *   did not log it within GETH_READY_WAIT_MS.
+ */
+export async function whenGethReady(): Promise<boolean> {
+  // A refused spawn leaves an old readiness that would never be released.
+  if (gethProcess === null) return false;
+  const readiness = gethReadiness;
+  await readiness.untilInterruptible();
+  return readiness.isReady() && gethProcess !== null;
+}
+
 export function hasGethExited(): boolean {
   const proc = lastSpawnedGeth;
   return (

@@ -9,8 +9,6 @@ import (
 )
 
 const (
-	ctrlCEvent     = 0
-	ctrlBreakEvent = 1
 	// All processes on the console's process group 0, i.e. the whole console.
 	allConsoleProcesses = 0
 	// Room to see that more than geth and this process are attached.
@@ -74,17 +72,27 @@ func consoleClients() []uint32 {
 	return list[:min(int(count), len(list))]
 }
 
-// sendBreak raises CTRL_BREAK on the console this process has joined, after
-// checking that it holds geth and this process only.
-func sendBreak(gethPid, selfPid uint32) error {
+// sendCtrlEvent raises event (ctrlEventFor) on the console this process has
+// joined, after checking that it holds the child and this process only.
+// CTRL_C cannot target a process group, so both go to the whole console.
+func sendCtrlEvent(event uintptr, childPid, selfPid uint32) error {
 	clients := consoleClients()
-	if !isOnlyConsoleClient(clients, gethPid, selfPid) {
+	if !isOnlyConsoleClient(clients, childPid, selfPid) {
 		return fmt.Errorf("%w: %v", errSharedConsole, clients)
 	}
-	ok, _, err := generateConsoleCtrlEvent.Call(
-		ctrlBreakEvent, allConsoleProcesses)
+	ok, _, err := generateConsoleCtrlEvent.Call(event, allConsoleProcesses)
 	if ok == 0 {
-		return fmt.Errorf("cannot send CTRL_BREAK to %d: %w", gethPid, err)
+		return fmt.Errorf("cannot send console event %d to %d: %w",
+			event, childPid, err)
+	}
+	return nil
+}
+
+// allowCtrlC clears this process's "ignore CTRL_C" flag, which a child
+// inherits; without it Nimbus would never see the CTRL_C that stops it.
+func allowCtrlC() error {
+	if ok, _, err := setConsoleCtrlHandler.Call(0, 0); ok == 0 {
+		return fmt.Errorf("cannot re-enable CTRL_C: %w", err)
 	}
 	return nil
 }

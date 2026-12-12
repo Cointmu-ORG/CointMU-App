@@ -8,10 +8,14 @@ import type { AppStore } from "../../store/appStore";
 import { isChainDataMoveInProgress } from "./chainDataMove";
 import { isResyncInProgress } from "./chainResync";
 import { isStartupInProgress } from "./nodeStartup";
+import { getNodeMode, NodeMode } from "../../network/nodeMode";
+import { restartFullNode } from "../../node/fullStartupWiring";
 
 let isRestarting = false;
 
 async function restartNode(store: AppStore): Promise<void> {
+  // Full mode: Nimbus too, in the doc 2.3 stop and start order.
+  if (getNodeMode() === NodeMode.FULL) return restartFullNode(store);
   await killGethProcess();
   await new Promise((resolve) => setTimeout(resolve, NODE_RESTART_DELAY_MS));
   await spawnGethProcess(store);

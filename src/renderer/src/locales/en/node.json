@@ -24,6 +24,10 @@
       "PORT_RESERVED": "Windows has reserved port {{port}}, which the node needs (Hyper-V and WSL reserve whole port ranges). Change the Listen port in Settings → Network, or restart CointMU so it picks other ports, then click Retry.",
       "PORT_IN_USE": "Another program is using the node's network port. Close it or change the Listen port in Settings → Network, then retry.",
       "DB_LOCKED": "The node database is in use by another process, such as another CointMU or geth instance. Close it, then retry.",
+      "NO_BOOTSTRAP_ENRS": "Full node mode was not started because this build has no consensus bootnodes (ENRs), so the consensus client could not find the network. Light mode keeps working. Use a build from the CointMU admins that includes them.",
+      "CHAIN_CONFIG_PENDING": "Full node mode isn't available on this network yet. Light mode keeps working.",
+      "NIMBUS_CRASHED": "The consensus client stopped several times. Full node mode is paused. Click Retry to start it again; if it keeps stopping, report an issue with the logs.",
+      "FULL_START_FAILED": "Full node mode could not start, and what had started was stopped again. Click Retry to try again; if it keeps failing, report an issue with the logs.",
       "NO_BOOTNODES": "The node was not started because this build has no bootnodes, so it could not find the network. Add a bootnode you received from the CointMU admins in Settings → Network, then click Retry.",
       "failed": "Your wallet keystore was not touched. Retry, or restart the app; if it keeps failing, report an issue with the logs."
     },

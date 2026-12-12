@@ -33,7 +33,11 @@ import { TEST_DEFAULT_ENODES } from "../bootnode/bootnode.fixtures";
 import { GethRecovery, type GethRecoveryDeps } from "../recovery/gethRecovery";
 import type { AppStore } from "../../store/appStore";
 import { resolveNodeLaunch } from "./nodeLaunch";
-import { attachNodeRecovery, spawnGethProcess } from "./gethProcess";
+import {
+  attachNodeRecovery,
+  spawnGethProcess,
+  whenGethReady,
+} from "./gethProcess";
 
 // No MAIN_VITE_BOOTNODE_ENODE in tests, and the app ships no fallback list.
 const NOTHING_SAVED = { get: () => undefined } as unknown as AppStore;
@@ -82,4 +86,13 @@ describe("spawnGethProcess in full mode without bootnodes", () => {
 
     expect(resolveNodeLaunch).toHaveBeenCalledWith("geth");
   });
+});
+
+describe("whenGethReady", () => {
+  it("is false at once when geth was not spawned", async () => {
+    attachNodeRecovery(recoveryWith(vi.fn()));
+    await spawnGethProcess(NOTHING_SAVED);
+
+    await expect(whenGethReady()).resolves.toBe(false);
+  }, 1_000);
 });

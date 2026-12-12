@@ -20,6 +20,8 @@ import { createWindow } from "./window";
 import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
 import { runNodeStartup } from "../geth/process/nodeStartup";
+import { fullStartupSteps } from "../node/fullStartup";
+import { createFullStartupDeps } from "../node/fullStartupWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
 import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
@@ -51,7 +53,7 @@ import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
 import { createQuitConfirmation } from "./quitConfirmation";
-import { getNodeMode, NodeMode } from "../network/nodeMode";
+import { getNodeMode, loadNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
@@ -100,6 +102,7 @@ app.whenReady().then(async () => {
   registerNodeStatusHandlers();
 
   const store = await createAppStore();
+  loadNodeMode(store);
   syncLoginItemFromOs(store);
   // Before anything resolves the datadir: orphan check, init, spawn.
   setDataRoot(storedDataRoot(store.get(CHAIN_DATA_ROOT_KEY)));
@@ -171,10 +174,12 @@ app.whenReady().then(async () => {
   // Restarts, moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
     await runNodeStartup(
-      lightStartupSteps({
-        stopOrphan: stopNodeOrphansAtStart,
-        firstRound: gateways.firstRound,
-      }),
+      getNodeMode() === NodeMode.FULL
+        ? fullStartupSteps(createFullStartupDeps(store))
+        : lightStartupSteps({
+            stopOrphan: stopNodeOrphansAtStart,
+            firstRound: gateways.firstRound,
+          }),
     );
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);

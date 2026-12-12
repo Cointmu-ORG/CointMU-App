@@ -58,6 +58,16 @@ vi.mock("../../network/nodeMode", () => ({
   NodeMode: { LIGHT: "light", FULL: "full" },
   getNodeMode: () => "full",
 }));
+// This check runs geth without Nimbus, so a restart in the mocked full mode
+// is geth's stop and spawn; the real wiring would load Sentry, which needs
+// the real Electron.
+vi.mock("../../node/fullStartupWiring", () => ({
+  restartFullNode: async (store: AppStore) => {
+    const geth = await import("./gethProcess");
+    await geth.killGethProcess();
+    await geth.spawnGethProcess(store);
+  },
+}));
 vi.mock("../../diagnostics/gethReporting", () => ({
   recordGethLine: () => {},
   reportBootnodeConfigProblem: () => {},
@@ -65,6 +75,7 @@ vi.mock("../../diagnostics/gethReporting", () => ({
 }));
 
 import { killGethProcess, spawnGethProcess } from "./gethProcess";
+import type { AppStore } from "../../store/appStore";
 import { watcherCommand } from "./gethWatcherProcess";
 import { getGethIpcPath, prepareGethIpcEndpoint } from "./ipcEndpointLifecycle";
 import { ensureNodeBinary, nodeBinRoot } from "../../nodeBinaries";
@@ -181,6 +192,7 @@ async function openStartupGate(): Promise<void> {
     stopOrphan: skip,
     prepareIpc: skip,
     spawn: skip,
+    spawnNimbus: skip,
   });
 }
 

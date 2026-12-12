@@ -80,6 +80,24 @@ jobs:
             exit 1
           fi
 
+      # The same rule for Nimbus: full mode refuses to start without a boot
+      # ENR, and the profiles ship none (phase 10, R3).
+      - name: Require BOOTNODE_ENR for 2.0
+        shell: bash
+        env:
+          BOOTNODE_ENR: ${{ vars.BOOTNODE_ENR }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          major=$(node -p "require('./package.json').version.split('.')[0]")
+          if [ "$major" -lt 2 ] && [ "$REF_NAME" != "MainPoS" ]; then
+            echo "Version $major.x outside MainPoS: BOOTNODE_ENR not required"
+            exit 0
+          fi
+          if [ -z "${BOOTNODE_ENR//[[:space:]]/}" ]; then
+            echo "::error::The BOOTNODE_ENR repository variable is not set. 2.0 builds have no built-in consensus bootnodes: set BOOTNODE_ENR (comma-separated ENRs) in the repository variables, then run the release again."
+            exit 1
+          fi
+
       # Same npm as Dependabot and local: package.json "packageManager".
       # bash so the same script runs on the Windows runner. Must run before
       # any other npm command in the repo: Node 24 bundles npm 11, which
@@ -141,6 +159,8 @@ jobs:
           # The enode is public, so a repository variable. 2.0 has no
           # built-in bootnode, so a 2.0 build stops above when it is empty.
           MAIN_VITE_BOOTNODE_ENODE: ${{ vars.BOOTNODE_ENODE }}
+          # Nimbus's boot ENRs, public for the same reason (phase 10).
+          MAIN_VITE_BOOTNODE_ENR: ${{ vars.BOOTNODE_ENR }}
           # Not secret (the DSN key is public, the pin is a public-key hash),
           # so repository variables; empty disables error reporting.
           MAIN_VITE_TELEMETRY_DSN: ${{ vars.TELEMETRY_DSN }}
