@@ -27,6 +27,14 @@ function buildShellText(t: TFunction): ShellText {
     quitConfirmCancel: t("common:shell.quitConfirmCancel"),
     quitConfirmNeverAsk: t("common:shell.quitConfirmNeverAsk"),
     trayStopWaiting: t("common:shell.trayStopWaiting"),
+    fullDownloadTitle: t("common:shell.fullDownloadTitle"),
+    fullDownloadMessage: t("common:shell.fullDownloadMessage"),
+    fullDownloadDetail: t("common:shell.fullDownloadDetail", {
+      ...keep,
+      size: "{{size}}",
+    }),
+    fullDownloadConfirm: t("common:shell.fullDownloadConfirm"),
+    fullDownloadCancel: t("common:shell.fullDownloadCancel"),
   };
 }
 

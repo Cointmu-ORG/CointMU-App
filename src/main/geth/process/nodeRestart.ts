@@ -9,7 +9,10 @@ import { isChainDataMoveInProgress } from "./chainDataMove";
 import { isResyncInProgress } from "./chainResync";
 import { isStartupInProgress } from "./nodeStartup";
 import { getNodeMode, NodeMode } from "../../network/nodeMode";
-import { restartFullNode } from "../../node/fullStartupWiring";
+import {
+  isFullStackStarting,
+  restartFullNode,
+} from "../../node/fullStartupWiring";
 
 let isRestarting = false;
 
@@ -39,6 +42,9 @@ export function restartNodeByUser(store: AppStore): boolean {
   ) {
     return false;
   }
+  // A switch to full owns the start, and its spawn reads the new settings;
+  // a second start beside it would spawn a second geth and Nimbus.
+  if (!isRestarting && isFullStackStarting()) return false;
   const nodeRecovery = getNodeRecovery();
   if (nodeRecovery && !nodeRecovery.resume()) return false;
   // ponytail: the joined change is picked up because spawn reads the store after

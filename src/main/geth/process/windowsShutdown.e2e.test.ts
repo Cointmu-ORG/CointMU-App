@@ -67,6 +67,8 @@ vi.mock("../../node/fullStartupWiring", () => ({
     await geth.killGethProcess();
     await geth.spawnGethProcess(store);
   },
+  // No switch to full runs in this check.
+  isFullStackStarting: () => false,
 }));
 vi.mock("../../diagnostics/gethReporting", () => ({
   recordGethLine: () => {},

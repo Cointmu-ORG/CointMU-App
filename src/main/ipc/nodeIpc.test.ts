@@ -1,8 +1,13 @@
-import { tmpdir, totalmem } from "node:os";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { IpcErrorCode } from "../../bridge/types";
+import {
+  IpcErrorCode,
+  NodeBlockReason,
+  NodeMode,
+  NodeRecoveryStage,
+} from "../../bridge/types";
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
 const handlers = new Map<string, Handler>();
@@ -14,9 +19,34 @@ vi.mock("electron", () => ({
   },
 }));
 vi.mock("../geth/process/nodeRestart", () => ({ restartNodeByUser: vi.fn() }));
+const recoveryEvent = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock("../geth/process/gethProcess", () => ({
-  getNodeRecovery: () => null,
+  getNodeRecovery: () =>
+    recoveryEvent.current === null
+      ? null
+      : { getActiveEvent: () => recoveryEvent.current },
   isGethRunning: () => false,
+}));
+const startup = vi.hoisted(() => ({ isRunning: false }));
+vi.mock("../geth/process/nodeStartup", () => ({
+  isStartupInProgress: () => startup.isRunning,
+  assertNodeStarted: () => {
+    if (startup.isRunning) throw new Error("NODE_STARTING");
+  },
+}));
+const AVAILABILITY = vi.hoisted(() => ({
+  resources: {
+    isEnough: true,
+    freeDiskBytes: 1,
+    totalRamBytes: 1,
+    shortfall: [],
+  },
+  refusal: { reason: "CHAIN_CONFIG_PENDING" },
+}));
+vi.mock("../node/nodeModeWiring", () => ({
+  switchNodeMode: vi.fn(async () => ({ ok: true })),
+  retryFullStart: vi.fn(async () => undefined),
+  checkFullModeAvailability: vi.fn(async () => AVAILABILITY),
 }));
 vi.mock("../geth/recovery/nodeRecovery", () => ({
   getSyncStallStep: () => null,
@@ -31,13 +61,18 @@ vi.mock("../geth/process/networkConfig", () => ({
 }));
 
 const { restartNodeByUser } = await import("../geth/process/nodeRestart");
-const { registerNodeControlHandlers, registerNodeStatusHandlers } =
-  await import("./nodeIpc");
+const { switchNodeMode, retryFullStart } =
+  await import("../node/nodeModeWiring");
+const { registerNodeControlHandlers } = await import("./nodeIpc");
+
+const STORE = { id: "store" } as never;
 
 beforeEach(() => {
   handlers.clear();
-  vi.mocked(restartNodeByUser).mockClear();
-  registerNodeControlHandlers({} as never);
+  vi.clearAllMocks();
+  recoveryEvent.current = null;
+  startup.isRunning = false;
+  registerNodeControlHandlers(STORE);
 });
 
 describe("node control in light mode", () => {
@@ -55,17 +90,75 @@ describe("node control in light mode", () => {
   });
 });
 
+describe("Retry after a failed full start (R19)", () => {
+  it("starts full mode again while light mode runs", async () => {
+    recoveryEvent.current = {
+      stage: NodeRecoveryStage.BLOCKED,
+      reason: NodeBlockReason.FULL_START_FAILED,
+    };
+
+    await handlers.get(NODE_CHANNELS.RETRY)?.({});
+
+    expect(retryFullStart).toHaveBeenCalledWith(STORE);
+    expect(restartNodeByUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("node:setMode", () => {
+  it("switches with the validated request", async () => {
+    const result = await handlers.get(NODE_CHANNELS.SET_MODE)?.(
+      {},
+      { mode: NodeMode.LIGHT, isConfirmed: true },
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(switchNodeMode).toHaveBeenCalledWith(STORE, {
+      target: NodeMode.LIGHT,
+      isConfirmed: true,
+    });
+  });
+
+  it("refuses a value that is not a node mode", () => {
+    expect(() =>
+      handlers.get(NODE_CHANNELS.SET_MODE)?.({}, { mode: "fast" }),
+    ).toThrow(TypeError);
+    expect(switchNodeMode).not.toHaveBeenCalled();
+  });
+
+  it("refuses a confirmation that is not a boolean", () => {
+    expect(() =>
+      handlers.get(NODE_CHANNELS.SET_MODE)?.(
+        {},
+        { mode: NodeMode.LIGHT, isConfirmed: "yes" },
+      ),
+    ).toThrow(TypeError);
+  });
+
+  it("refuses a switch while the launch-time startup runs", () => {
+    startup.isRunning = true;
+
+    expect(() =>
+      handlers.get(NODE_CHANNELS.SET_MODE)?.({}, { mode: NodeMode.FULL }),
+    ).toThrow(IpcErrorCode.NODE_STARTING);
+  });
+});
+
 describe("full mode availability", () => {
-  it("answers the resource check for the node folder and this machine", async () => {
-    registerNodeStatusHandlers();
+  it("answers the resources and the start refusal", async () => {
     const get = handlers.get(NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY);
 
-    const check = (await get?.({})) as { totalRamBytes: number };
+    expect(await get?.({})).toEqual(AVAILABILITY);
+  });
+});
 
-    expect(check).toMatchObject({
-      isEnough: expect.any(Boolean),
-      freeDiskBytes: expect.any(Number),
-      totalRamBytes: totalmem(),
-    });
+describe("node mode", () => {
+  it("answers the mode main runs now, not the launch one", async () => {
+    const { setNodeMode } = await import("../network/nodeMode");
+    setNodeMode(NodeMode.FULL);
+
+    const mode = await handlers.get(NODE_CHANNELS.GET_MODE)?.({});
+    setNodeMode(NodeMode.LIGHT);
+
+    expect(mode).toBe(NodeMode.FULL);
   });
 });

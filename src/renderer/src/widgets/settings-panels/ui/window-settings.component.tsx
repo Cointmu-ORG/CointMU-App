@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { CloseAction } from "@bridge/setting-values";
 import { getShellCapabilities } from "@/shared/api";
-import { isFullNodeMode } from "@/shared/model";
+import { useIsFullNodeMode } from "@/shared/model";
 import {
   SettingChoice,
   SettingRow,
@@ -31,6 +31,7 @@ export function WindowSettings({
 }: WindowSettingsProps): JSX.Element {
   const { t } = useTranslation();
   const [isTraySupported, setIsTraySupported] = useState(false);
+  const isFull = useIsFullNodeMode();
 
   useEffect(() => {
     let isMounted = true;
@@ -73,7 +74,7 @@ export function WindowSettings({
         </SettingRow>
       )}
       {/* A12: light mode neither mines nor syncs, so main never asks. */}
-      {isFullNodeMode() && (
+      {isFull && (
         <SettingRow
           title={confirmTitle}
           description={t("settings:general.confirmQuitDesc")}

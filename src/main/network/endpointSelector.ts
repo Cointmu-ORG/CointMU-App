@@ -18,6 +18,7 @@ import {
   type SelectorState,
 } from "./endpointSelection";
 import { createStatusFeed } from "./endpointStatus";
+import type { RoutedEndpoint } from "./gatewayHttp";
 import { ProbeFailure } from "./gatewayProbe";
 
 export {
@@ -38,6 +39,7 @@ function reportMismatch(
   s: SelectorState,
   found: Omit<CrossCheckMismatch, "atMs">,
 ): CrossCheckMismatch {
+  dropLocal(s, found.selectedId);
   const h = healthById(s.pool, found.selectedId);
   if (h !== undefined) {
     markFailed(s, h, {
@@ -55,6 +57,17 @@ function reportMismatch(
   return stamped;
 }
 
+/** A failed call or cross-check of the local node: the gateways take over. */
+function dropLocal(s: SelectorState, id: string): void {
+  if (s.local?.id === id) s.local = null;
+}
+
+/** A suspect local node stays out until the mismatch is dismissed. */
+function setLocal(s: SelectorState, endpoint: RoutedEndpoint | null): void {
+  s.local =
+    endpoint !== null && s.pool.suspects.has(endpoint.id) ? null : endpoint;
+}
+
 function dismissMismatch(s: SelectorState): void {
   s.mismatch = null;
   s.pool.suspects.clear();
@@ -62,6 +75,7 @@ function dismissMismatch(s: SelectorState): void {
 }
 
 function reportExecutionFailure(s: SelectorState, id: string): void {
+  dropLocal(s, id);
   const h = healthById(s.pool, id);
   if (h === undefined) return;
   markFailed(s, h, {
@@ -73,6 +87,7 @@ function reportExecutionFailure(s: SelectorState, id: string): void {
 }
 
 function reportBeaconFailure(s: SelectorState, id: string): void {
+  dropLocal(s, id);
   const h = healthById(s.pool, id);
   if (h === undefined) return;
   h.isBeaconOk = false;
@@ -97,6 +112,7 @@ export function createEndpointSelector(deps: SelectorDeps) {
     connecting: null,
     round: null,
     mismatch: null,
+    local: null,
   };
   return {
     probeAll: () => probeAll(s),
@@ -120,6 +136,12 @@ export function createEndpointSelector(deps: SelectorDeps) {
     reportExecutionSuccess(id: string): void {
       if (healthById(s.pool, id) !== undefined) s.lastOkAtMs = deps.now();
     },
+    /** The fastest chain-checked beacon gateway, ignoring the local node. */
+    beaconGateway: (): RoutedEndpoint | null =>
+      beaconCandidates(s.pool)[0]?.endpoint ?? null,
+    /** The caught-up local node, or null when it fell behind or stopped (C2). */
+    setLocalEndpoint: (endpoint: RoutedEndpoint | null) =>
+      setLocal(s, endpoint),
     status: () => statusOf(s),
     onStatusChange: feed.onStatusChange,
   };

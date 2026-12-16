@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { findInvalidSetting } from "../store/settingRules";
-import { getNodeMode, loadNodeMode, NodeMode } from "./nodeMode";
+import {
+  getNodeMode,
+  loadNodeMode,
+  NodeMode,
+  onNodeModeChange,
+  setNodeMode,
+} from "./nodeMode";
 
 /** A store holding only `node.mode`, as electron-store returns it. */
 function storeWith(mode: unknown): { get: (key: string) => unknown } {
@@ -32,6 +38,22 @@ describe("getNodeMode", () => {
     loadNodeMode(storeWith("fast"));
 
     expect(getNodeMode()).toBe(NodeMode.LIGHT);
+  });
+});
+
+describe("setNodeMode", () => {
+  it("changes the mode and tells the listeners once per change", () => {
+    const seen: NodeMode[] = [];
+    const off = onNodeModeChange((mode) => seen.push(mode));
+
+    setNodeMode(NodeMode.FULL);
+    setNodeMode(NodeMode.FULL);
+    setNodeMode(NodeMode.LIGHT);
+    off();
+    setNodeMode(NodeMode.FULL);
+
+    expect(seen).toEqual([NodeMode.FULL, NodeMode.LIGHT]);
+    expect(getNodeMode()).toBe(NodeMode.FULL);
   });
 });
 

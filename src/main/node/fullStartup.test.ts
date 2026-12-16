@@ -257,6 +257,56 @@ describe("fullStartupSteps", () => {
     expect(calls.at(-1)).toBe("gate");
   });
 
+  it("spawns no geth once a stop began during the prepare step", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        prepare: async () => {
+          isStopped = true;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).not.toContain("geth");
+    expect(calls.some((call) => call.startsWith("block"))).toBe(false);
+  });
+
+  it("stops geth without a block when the stop came while geth started", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        waitGethReady: async () => {
+          isStopped = true;
+          return false;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).toContain("stop geth");
+    expect(calls.some((call) => call.startsWith("block"))).toBe(false);
+  });
+
+  it("stops a geth that became ready after a stop began", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        waitGethReady: async () => {
+          isStopped = true;
+          return true;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).toContain("stop geth");
+    expect(calls).not.toContain("guard");
+  });
+
   it("stops geth when the binary of Nimbus fails its check", async () => {
     await run(okDeps({ startNimbus: record("nimbus", null) }));
 
@@ -342,5 +392,76 @@ describe("fullStartupSteps checkpoint", () => {
     expect(readAgreedCheckpoint).not.toHaveBeenCalled();
     expect(calls).not.toContain("proxy open a");
     expect(calls.at(-2)).toBe("supervise");
+  });
+
+  it("blocks FULL_START_FAILED when the preflight throws, and opens the gate", async () => {
+    await run(
+      okDeps({
+        preflight: async () => {
+          throw new Error("boot_enr.yaml: ENOENT");
+        },
+      }),
+    );
+
+    expect(calls).toEqual([
+      "orphans",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+});
+
+describe("checkFullStart", () => {
+  it("is ready with the agreed checkpoint on an empty database", async () => {
+    const { deps } = checkpointDeps();
+
+    const check = await full.checkFullStart(deps);
+
+    expect(check).toEqual({
+      kind: "ready",
+      agreed: { kind: "agreed", epoch: 12, blockRoot: ROOT, gateway: GATEWAY },
+    });
+  });
+
+  it("is ready without a checkpoint on an existing database", async () => {
+    expect(await full.checkFullStart(okDeps())).toEqual({
+      kind: "ready",
+      agreed: null,
+    });
+  });
+
+  it("refuses with the preflight reason first", async () => {
+    const check = await full.checkFullStart(
+      okDeps({ preflight: async () => NodeBlockReason.CHAIN_CONFIG_PENDING }),
+    );
+
+    expect(check).toEqual({
+      kind: "refused",
+      refusal: { reason: NodeBlockReason.CHAIN_CONFIG_PENDING },
+    });
+  });
+
+  it("refuses FORK_UNSUPPORTED with the fork", async () => {
+    const fork = { name: "HEZE", epoch: 4096, atMs: 1 };
+
+    const check = await full.checkFullStart(
+      okDeps({ checkForks: async () => fork }),
+    );
+
+    expect(check).toEqual({
+      kind: "refused",
+      refusal: { reason: NodeBlockReason.FORK_UNSUPPORTED, fork },
+    });
+  });
+
+  it("refuses OFF_CAMPUS_NO_GATEWAY on an empty database with too few gateways", async () => {
+    const check = await full.checkFullStart(
+      okDeps({ isNimbusDbEmpty: async () => true }),
+    );
+
+    expect(check).toEqual({
+      kind: "refused",
+      refusal: { reason: NodeBlockReason.OFF_CAMPUS_NO_GATEWAY },
+    });
   });
 });

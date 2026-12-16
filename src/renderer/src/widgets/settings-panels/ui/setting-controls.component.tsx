@@ -99,6 +99,8 @@ export function SettingSwitch({
 export interface ChoiceOption<T extends string | number> {
   value: T;
   label: string;
+  /** Not available now; the row says why. */
+  isDisabled?: boolean;
 }
 
 interface SettingChoiceProps<T extends string | number> {
@@ -131,8 +133,9 @@ export function SettingChoice<T extends string | number>({
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
+          disabled={option.isDisabled === true}
           onClick={() => onChange(option.value)}
-          className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-all ${FOCUS_RING} ${
+          className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING} ${
             option.value === value
               ? "bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-100 shadow-sm"
               : "text-slate-500 dark:text-gray-400 hover:text-slate-700 dark:hover:text-gray-100"

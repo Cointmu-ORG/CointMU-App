@@ -86,7 +86,12 @@
     "quitConfirmQuit": "終了",
     "quitConfirmCancel": "キャンセル",
     "quitConfirmNeverAsk": "今後確認しない",
-    "trayStopWaiting": "ノードがデータを修復中です。安全に停止できるまで待機しています"
+    "trayStopWaiting": "ノードがデータを修復中です。安全に停止できるまで待機しています",
+    "fullDownloadTitle": "フルノードモード",
+    "fullDownloadMessage": "ノードソフトウェアをダウンロードしますか？",
+    "fullDownloadDetail": "フルノードモードでは、このコンピューターで geth と Nimbus を実行します。最初にダウンロードします（約 {{size}}）。",
+    "fullDownloadConfirm": "ダウンロード",
+    "fullDownloadCancel": "キャンセル"
   },
   "update": {
     "readyTitle": "アップデートの準備完了",

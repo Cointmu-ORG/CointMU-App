@@ -2,9 +2,10 @@ import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { GatewayState, type GatewayStatus } from "@bridge/types";
 import { formatDateTime } from "@/shared/lib";
-import { useGatewayStatus } from "@/shared/model";
+import { useGatewayStatus, useIsFullNodeMode } from "@/shared/model";
 import { retryGateways } from "../api/gateway.service";
 import { ACTION_BUTTON, TONE_ATTENTION, TONE_WARNING } from "./banner-styles";
+import { FullNodeModeAction } from "./full-node-mode-action.component";
 import { MismatchBanner } from "./mismatch-banner.component";
 
 // Design 1.4: only these states show a banner; connecting shows none.
@@ -20,12 +21,17 @@ const BANNER_STATES: ReadonlySet<GatewayState> = new Set([
 /**
  * @param status - A banner state's status.
  * @param locale - The UI language.
+ * @param isFull - True in full mode, whose text offers no switch to it.
  * @returns The i18n key and its values for the banner text.
  */
 function messageOf(
   status: GatewayStatus,
   locale: string,
+  isFull: boolean,
 ): { key: string; time?: string } {
+  if (status.state === GatewayState.UNREACHABLE && isFull) {
+    return { key: "node:gateway.banner.unreachableFullMode" };
+  }
   if (status.state === GatewayState.LOST && status.lastOkAtMs !== null) {
     return {
       key: "node:gateway.banner.lost",
@@ -40,15 +46,16 @@ function messageOf(
 
 /**
  * Full-width banner of a devnet session whose gateways fail (design 1.4):
- * unreachable (campus or ZeroTier only), lost, or on another network. The
- * full node mode button waits for phase 10. Otherwise a cross-check
- * mismatch (design 1.3) shows until dismissed.
+ * unreachable (campus network only, R20; light mode offers full node mode),
+ * lost, or on another network. Otherwise a cross-check mismatch (design 1.3)
+ * shows until dismissed.
  * @returns The banner, or null while connected or connecting with no mismatch.
  */
 export function GatewayBanner(): JSX.Element | null {
   const { t, i18n } = useTranslation(["node"]);
   const status = useGatewayStatus((state) => state.status);
   const setStatus = useGatewayStatus((state) => state.setStatus);
+  const isFull = useIsFullNodeMode();
   const [isRetrying, setIsRetrying] = useState(false);
   if (status === null) return null;
   // A failure banner says more than a mismatch; the mismatch waits for it.
@@ -68,7 +75,7 @@ export function GatewayBanner(): JSX.Element | null {
       setIsRetrying(false);
     }
   };
-  const message = messageOf(status, i18n.language);
+  const message = messageOf(status, i18n.language, isFull);
   const tone =
     status.state === GatewayState.WRONG_CHAIN ? TONE_ATTENTION : TONE_WARNING;
 
@@ -89,6 +96,10 @@ export function GatewayBanner(): JSX.Element | null {
         >
           {isRetrying ? t("node:gateway.retrying") : t("node:gateway.retry")}
         </button>
+      )}
+      {/* Doc 1.4 first row: no gateway answered in this run. */}
+      {status.state === GatewayState.UNREACHABLE && !isFull && (
+        <FullNodeModeAction />
       )}
     </div>
   );

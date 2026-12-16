@@ -86,7 +86,12 @@
     "quitConfirmQuit": "Keluar",
     "quitConfirmCancel": "Batal",
     "quitConfirmNeverAsk": "Jangan tanya lagi",
-    "trayStopWaiting": "Node memperbaiki data; menunggu agar bisa berhenti dengan aman"
+    "trayStopWaiting": "Node memperbaiki data; menunggu agar bisa berhenti dengan aman",
+    "fullDownloadTitle": "Mode full node",
+    "fullDownloadMessage": "Unduh perangkat lunak node?",
+    "fullDownloadDetail": "Mode full node menjalankan geth dan Nimbus di komputer Anda. Keduanya diunduh terlebih dahulu: sekitar {{size}}.",
+    "fullDownloadConfirm": "Unduh",
+    "fullDownloadCancel": "Batal"
   },
   "update": {
     "readyTitle": "Pembaruan siap",

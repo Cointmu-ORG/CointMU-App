@@ -87,7 +87,12 @@
     "quitConfirmQuit": "Beenden",
     "quitConfirmCancel": "Abbrechen",
     "quitConfirmNeverAsk": "Nicht mehr fragen",
-    "trayStopWaiting": "Node repariert Daten; wartet auf sicheres Beenden"
+    "trayStopWaiting": "Node repariert Daten; wartet auf sicheres Beenden",
+    "fullDownloadTitle": "Full-Node-Modus",
+    "fullDownloadMessage": "Node-Software herunterladen?",
+    "fullDownloadDetail": "Der Full-Node-Modus führt geth und Nimbus auf diesem Computer aus. Sie werden zuerst heruntergeladen: etwa {{size}}.",
+    "fullDownloadConfirm": "Herunterladen",
+    "fullDownloadCancel": "Abbrechen"
   },
   "update": {
     "readyTitle": "Update bereit",

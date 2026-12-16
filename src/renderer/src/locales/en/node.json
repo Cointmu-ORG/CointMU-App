@@ -54,8 +54,10 @@
     "resync": "Resync from scratch"
   },
   "gateway": {
+    "fullNodeMode": "Full node mode",
     "banner": {
-      "unreachable": "Can't reach the CointMU servers. For now they are only reachable from the campus network or over ZeroTier. Connect to ZeroTier, then try again.",
+      "unreachable": "Can't reach the CointMU servers. For now they are only reachable from the campus network. Connect to the campus Wi-Fi or a VPN, then try again, or switch to full node mode.",
+      "unreachableFullMode": "Can't reach the CointMU servers. For now they are only reachable from the campus network. Connect to the campus Wi-Fi or a VPN, then try again.",
       "lost": "Lost connection to the CointMU servers. Balances below are from {{time}}.",
       "lostNoTime": "Lost connection to the CointMU servers. Balances below may be out of date.",
       "wrong-chain": "The CointMU servers returned data for another network. Nothing was sent.",

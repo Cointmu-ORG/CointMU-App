@@ -1,8 +1,7 @@
 import { app, shell, ipcMain, dialog } from "electron";
-import { join } from "path";
 import { existsSync } from "fs";
 import { copyFile } from "fs/promises";
-import { resolveDataDir } from "../geth/process/networkConfig";
+import { settingsDataFolder } from "../app/dataFolder";
 import { getDirectorySize } from "../app/directorySize";
 import { resolveDialogText } from "./dialogText";
 import { extensionZipPath } from "./extensionZipPath";
@@ -48,17 +47,17 @@ export function registerAppHandlers(): void {
     }
   });
 
-  ipcMain.handle("app:getDatadir", () => resolveDataDir());
+  ipcMain.handle("app:getDatadir", () => settingsDataFolder().folder);
 
   ipcMain.handle("app:getChainDbSize", async () => {
     try {
-      return await getDirectorySize(
-        join(resolveDataDir(), "geth", "chaindata"),
-      );
+      return await getDirectorySize(settingsDataFolder().sizedFolder);
     } catch {
       return 0;
     }
   });
 
-  ipcMain.handle("app:openDataFolder", () => shell.openPath(resolveDataDir()));
+  ipcMain.handle("app:openDataFolder", () =>
+    shell.openPath(settingsDataFolder().folder),
+  );
 }

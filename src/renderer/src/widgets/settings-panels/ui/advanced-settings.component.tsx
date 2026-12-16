@@ -7,7 +7,7 @@ import { purgeSecondaryAccounts } from "@/entities/wallet";
 import { useEffect, useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomDropdown } from "@/shared/ui";
-import { isFullNodeMode } from "@/shared/model";
+import { useIsFullNodeMode } from "@/shared/model";
 import { LOG_LEVEL_LABEL_KEYS } from "@/shared/lib";
 import { LogLevel } from "@bridge/setting-values";
 import { DataMaintenanceSettings } from "./data-maintenance-settings.component";
@@ -42,7 +42,7 @@ export function AdvancedSettings(): JSX.Element {
   const fetchStorageInfo = useAdvancedStore((s) => s.fetchStorageInfo);
   const [rpcPort, setRpcPort] = useState<number | null>(null);
   // The HTTP RPC port and the chain database belong to the local geth.
-  const isFull = isFullNodeMode();
+  const isFull = useIsFullNodeMode();
 
   // A warn or error level (offered up to 1.7.4) runs geth at info (gethArgs.ts).
   const shownLogLevel =
@@ -158,7 +158,7 @@ export function AdvancedSettings(): JSX.Element {
         </section>
 
         {/* Its only row is geth's log level; light mode runs no geth. */}
-        {isFullNodeMode() && (
+        {isFull && (
           <section>
             <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
               {t("settings:advanced.diagnostics")}

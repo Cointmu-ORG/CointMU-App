@@ -40,6 +40,8 @@ export interface SelectorState {
   connecting: Promise<RoutedEndpoint | null> | null;
   round: Promise<void> | null;
   mismatch: CrossCheckMismatch | null;
+  /** The caught-up local node (full mode, C2): preferred over every gateway. */
+  local: RoutedEndpoint | null;
 }
 
 export function markFailed(
@@ -116,6 +118,7 @@ async function connect(s: SelectorState): Promise<RoutedEndpoint | null> {
 export async function executionEndpoint(
   s: SelectorState,
 ): Promise<RoutedEndpoint | null> {
+  if (s.local !== null) return s.local;
   if (isFirstRoundDue(s.pool)) await probeAll(s);
   if (s.selected !== null) return s.selected.endpoint;
   s.connecting ??= connect(s).finally(() => {
@@ -127,6 +130,7 @@ export async function executionEndpoint(
 export async function beaconEndpoint(
   s: SelectorState,
 ): Promise<RoutedEndpoint | null> {
+  if (s.local !== null) return s.local;
   if (isFirstRoundDue(s.pool)) await probeAll(s);
   if (s.selectedBeacon?.isChainOk && s.selectedBeacon.isBeaconOk)
     return s.selectedBeacon.endpoint;

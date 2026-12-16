@@ -16,7 +16,12 @@ export {
   writeBlockKeyOf,
   isStaleStatus,
 } from "./gateway-status";
-export { isFullNodeMode } from "./node-mode";
+export {
+  isFullNodeMode,
+  syncNodeMode,
+  useIsFullNodeMode,
+  useNodeMode,
+} from "./node-mode";
 export {
   isDelegationAvailable,
   isStakingAvailable,
@@ -25,3 +30,4 @@ export {
   useWriteBlockReason,
   useBalanceFreshness,
 } from "./gateway-status.hook";
+export { refusalMessageOf, type RefusalMessage } from "./full-mode-refusal";

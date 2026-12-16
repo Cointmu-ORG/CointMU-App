@@ -226,6 +226,23 @@
   },
   "system": "Sistem",
   "networkSettings": {
+    "nodeMode": {
+      "section": "Mode node",
+      "title": "Cara CointMU terhubung ke chain",
+      "desc": "Light membaca chain melalui server CointMU. Full node menjalankan geth dan Nimbus di komputer Anda.",
+      "light": "Light (bawaan)",
+      "full": "Full node",
+      "starting": "Mode full node sedang dimulai. Data tetap dibaca dari server CointMU sampai node Anda tersinkron.",
+      "checking": "Memeriksa apakah komputer Anda dapat menjalankan full node…",
+      "checkFailed": "Tidak dapat memeriksa apakah komputer Anda dapat menjalankan full node.",
+      "disk": "Mode full node memerlukan ruang disk kosong minimal 20 GB.",
+      "ram": "Mode full node memerlukan RAM sekitar 8 GB.",
+      "LOW_RESOURCES": "Komputer Anda tidak memiliki cukup ruang disk kosong atau memori untuk full node.",
+      "confirmTitle": "Matikan full node?",
+      "confirmBody": "Validator Anda offline selama full node mati. Validator melewatkan tugasnya dan kehilangan sedikit stake; validator tidak terkena slashing.",
+      "confirm": "Beralih ke Light",
+      "switchFailed": "Tidak dapat mengubah mode node."
+    },
     "subtitle": "Jaringan, rekan, sinkronisasi, dan bootnode",
     "activeNetwork": "Jaringan Aktif",
     "networkTitle": "Jaringan",

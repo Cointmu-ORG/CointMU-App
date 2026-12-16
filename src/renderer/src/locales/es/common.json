@@ -88,7 +88,12 @@
     "quitConfirmQuit": "Salir",
     "quitConfirmCancel": "Cancelar",
     "quitConfirmNeverAsk": "No volver a preguntar",
-    "trayStopWaiting": "El nodo está reparando datos; esperando para detenerse con seguridad"
+    "trayStopWaiting": "El nodo está reparando datos; esperando para detenerse con seguridad",
+    "fullDownloadTitle": "Modo nodo completo",
+    "fullDownloadMessage": "¿Descargar el software del nodo?",
+    "fullDownloadDetail": "El modo nodo completo ejecuta geth y Nimbus en este equipo. Primero se descargan: unos {{size}}.",
+    "fullDownloadConfirm": "Descargar",
+    "fullDownloadCancel": "Cancelar"
   },
   "update": {
     "readyTitle": "Actualización lista",

@@ -1,5 +1,6 @@
 import { dialog, type BrowserWindow } from "electron";
 import { readNodeStatus } from "../geth/rpc/nodeStatus";
+import { getNodeMode, NodeMode } from "../network/nodeMode";
 import type { AppStore } from "../store/appStore";
 import { getShellText } from "./shellText";
 
@@ -78,7 +79,10 @@ export function createQuitConfirmation(
 ): () => Promise<boolean> {
   return () =>
     confirmQuitIfBusy({
-      isEnabled: () => store.get(CONFIRM_SETTING_KEY) !== false,
+      // A12: light mode syncs nothing locally; the mode can change live (C1).
+      isEnabled: () =>
+        getNodeMode() === NodeMode.FULL &&
+        store.get(CONFIRM_SETTING_KEY) !== false,
       isBusy: async () => {
         const status = await readNodeStatus(rpcPort());
         return status.syncPercent !== null;

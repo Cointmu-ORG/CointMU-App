@@ -4,7 +4,7 @@ import {
   SyncProgress,
   useSyncStatus,
 } from "@/features/node-status";
-import { isFullNodeMode } from "@/shared/model";
+import { useIsFullNodeMode } from "@/shared/model";
 
 interface NodeSyncCardProps {
   isConnected: boolean;
@@ -21,7 +21,8 @@ const CARD_CLASS =
  * @returns The card, or null.
  */
 function NodeSyncCard({ isConnected }: NodeSyncCardProps): JSX.Element | null {
-  if (isFullNodeMode()) return <LocalSyncCard isConnected={isConnected} />;
+  const isFull = useIsFullNodeMode();
+  if (isFull) return <LocalSyncCard isConnected={isConnected} />;
   return (
     <div className={CARD_CLASS} aria-live="polite">
       <GatewayNodeStatus />
