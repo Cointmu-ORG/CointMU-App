@@ -43,6 +43,18 @@ export interface CheckpointProxy {
   readonly close: () => Promise<void>;
 }
 
+/** The reply headers Nimbus reads; Eth-Consensus-Version names an SSZ body's fork. */
+const PASSED_HEADERS = ["content-type", "eth-consensus-version"] as const;
+
+function passedHeaders(headers: Headers): Record<string, string> {
+  const passed: Record<string, string> = {};
+  for (const name of PASSED_HEADERS) {
+    const value = headers.get(name);
+    if (value !== null) passed[name] = value;
+  }
+  return passed;
+}
+
 function refuse(res: ServerResponse, status: number): void {
   res.writeHead(status).end();
 }
@@ -70,11 +82,7 @@ async function forward(
     console.warn(`[full:checkpoint] ${path} not forwarded:`, err);
     return refuse(res, HttpStatus.BAD_GATEWAY);
   }
-  const contentType = response.headers.get("content-type");
-  res.writeHead(
-    response.status,
-    contentType === null ? {} : { "Content-Type": contentType },
-  );
+  res.writeHead(response.status, passedHeaders(response.headers));
   if (response.body === null) return void res.end();
   // pipeline destroys the reply when the gateway's body fails mid-stream.
   // The DOM and node:stream/web typings of one runtime ReadableStream differ.

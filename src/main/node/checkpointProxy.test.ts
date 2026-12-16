@@ -98,6 +98,31 @@ describe("startCheckpointProxy", () => {
     });
   });
 
+  it("passes on Eth-Consensus-Version, which tells Nimbus the fork of an SSZ body", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response("ssz", {
+          status: 200,
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Eth-Consensus-Version": "fulu",
+            "Set-Cookie": "a=b",
+          },
+        }),
+    );
+    const { url } = await start(fetch);
+
+    const headers = await new Promise<Record<string, unknown>>((resolve) => {
+      request(`${url}${BOOTSTRAP}`, (res) => {
+        res.resume();
+        resolve(res.headers);
+      }).end();
+    });
+
+    expect(headers["eth-consensus-version"]).toBe("fulu");
+    expect(headers["set-cookie"]).toBeUndefined();
+  });
+
   it("passes on a gateway's error status", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(
       async () => new Response("not found", { status: 404 }),
