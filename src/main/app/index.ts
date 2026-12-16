@@ -20,8 +20,10 @@ import { createWindow } from "./window";
 import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
 import { runNodeStartup } from "../geth/process/nodeStartup";
-import { fullStartupSteps } from "../node/fullStartup";
-import { createFullStartupDeps } from "../node/fullStartupWiring";
+import {
+  broadcastNodeModeChanges,
+  startFullAtLaunch,
+} from "../node/nodeModeWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
 import { isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
@@ -115,6 +117,7 @@ app.whenReady().then(async () => {
   registerSystemHandlers();
   registerNetworkHandlers();
   registerNodeControlHandlers(store);
+  broadcastNodeModeChanges();
   registerBootnodeHandlers(store);
   registerWindowHandlers();
   registerChainDataHandlers(store);
@@ -150,10 +153,8 @@ app.whenReady().then(async () => {
     // Devnet mode shows no tray, as before 2.0.
     isDevnetSession() ? Promise.resolve(false) : setupTray(store, win),
   );
-  // A12: no "quit while busy" question in light mode; nothing local syncs.
-  if (getNodeMode() === NodeMode.FULL) {
-    setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
-  }
+  // Asks only in full mode, which can start later in this run (C1).
+  setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
 
@@ -173,14 +174,15 @@ app.whenReady().then(async () => {
   // a 1.x geth still repairing, and the window shows that wait (#158).
   // Restarts, moves, resyncs and cache clears wait for this (nodeStartup.ts).
   try {
-    await runNodeStartup(
-      getNodeMode() === NodeMode.FULL
-        ? fullStartupSteps(createFullStartupDeps(store))
-        : lightStartupSteps({
+    // A failed full start runs light for this session, full stays stored (R19).
+    await (getNodeMode() === NodeMode.FULL
+      ? startFullAtLaunch(store)
+      : runNodeStartup(
+          lightStartupSteps({
             stopOrphan: stopNodeOrphansAtStart,
             firstRound: gateways.firstRound,
           }),
-    );
+        ));
   } finally {
     if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);
   }

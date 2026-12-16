@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useNodeMode } from "@/shared/model";
 import { NodeSyncCard } from "./node-sync-card.component";
 
 vi.mock("@/features/node-status", () => ({
@@ -31,6 +32,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   window.systemInfo = undefined;
+  useNodeMode.setState({ mode: null });
 });
 
 describe("NodeSyncCard", () => {
@@ -50,5 +52,13 @@ describe("NodeSyncCard", () => {
 
     expect(text).toContain("SyncProgress");
     expect(text).not.toContain("GatewayNodeStatus");
+  });
+
+  it("follows a switch to full while the app runs", () => {
+    renderIn("light", true);
+
+    act(() => useNodeMode.setState({ mode: "full" }));
+
+    expect(container.textContent).toContain("SyncProgress");
   });
 });

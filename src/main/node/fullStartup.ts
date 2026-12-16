@@ -1,4 +1,8 @@
-import { NodeBlockReason, type UnsupportedForkInfo } from "../../bridge/types";
+import {
+  NodeBlockReason,
+  type FullModeRefusal,
+  type UnsupportedForkInfo,
+} from "../../bridge/types";
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
 import type { RoutedEndpoint } from "../network/gatewayHttp";
 import type { NimbusCheckpoint } from "../nimbus/nimbusArgs";
@@ -36,7 +40,7 @@ export interface FullStartupDeps {
   readonly block: (reason: NodeBlockReason, fork?: UnsupportedForkInfo) => void;
   /** R17: the first scheduled fork a pinned client cannot run, or null. */
   readonly checkForks: () => Promise<UnsupportedForkInfo | null>;
-  /** isFullStopping: a quit or restart began; spawn nothing more. */
+  /** A quit, restart or newer start began (stopCheckForRun); spawn nothing more. */
   readonly isStopping: () => boolean;
   /** R13: only an empty Nimbus database needs a checkpoint. */
   readonly isNimbusDbEmpty: () => Promise<boolean>;
@@ -71,11 +75,48 @@ const REFUSAL_BY_RESULT = {
  *   the refusal when an empty database gets no agreed checkpoint.
  */
 async function checkpointFor(
-  deps: FullStartupDeps,
+  deps: Pick<FullStartupDeps, "isNimbusDbEmpty" | "readAgreedCheckpoint">,
 ): Promise<AgreedCheckpoint | NodeBlockReason | null> {
   if (!(await deps.isNimbusDbEmpty())) return null;
   const result = await deps.readAgreedCheckpoint();
   return result.kind === "agreed" ? result : REFUSAL_BY_RESULT[result.kind];
+}
+
+/** What full mode needs to start, or why it may not. */
+export type StartCheck =
+  | { readonly kind: "refused"; readonly refusal: FullModeRefusal }
+  | { readonly kind: "ready"; readonly agreed: AgreedCheckpoint | null };
+
+export type StartCheckDeps = Pick<
+  FullStartupDeps,
+  "preflight" | "checkForks" | "isNimbusDbEmpty" | "readAgreedCheckpoint"
+>;
+
+const refused = (
+  reason: NodeBlockReason,
+  fork?: UnsupportedForkInfo,
+): StartCheck => ({
+  kind: "refused",
+  refusal: fork === undefined ? { reason } : { reason, fork },
+});
+
+/**
+ * The refusals before anything downloads or spawns, in order: chain config
+ * and bootnodes (A2), the fork schedule (B5), the checkpoint of an empty
+ * database (B3). The start, the switch and Settings all use it.
+ * @param deps - The checks.
+ * @returns The refusal, or the checkpoint Nimbus starts from.
+ */
+export async function checkFullStart(
+  deps: StartCheckDeps,
+): Promise<StartCheck> {
+  const reason = await deps.preflight();
+  if (reason !== null) return refused(reason);
+  const fork = await deps.checkForks();
+  if (fork !== null) return refused(NodeBlockReason.FORK_UNSUPPORTED, fork);
+  const checkpoint = await checkpointFor(deps);
+  if (typeof checkpoint === "string") return refused(checkpoint);
+  return { kind: "ready", agreed: checkpoint };
 }
 
 /** Starts Nimbus and waits for it; a Nimbus that is not ready is stopped. */
@@ -128,17 +169,19 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
   let agreed: AgreedCheckpoint | null = null;
 
   const fail = (stage: string, err: unknown): void => {
-    console.error(`[full:start] ${stage} failed; full mode not started:`, err);
     isHalted = true;
+    // A stop the user asked for (quit, going light) is no failure to report.
+    if (deps.isStopping()) {
+      console.warn(`[full:start] ${stage} ended by a stop:`, err);
+      return;
+    }
+    console.error(`[full:start] ${stage} failed; full mode not started:`, err);
     deps.block(NodeBlockReason.FULL_START_FAILED);
   };
 
-  const refuse = (
-    reason: NodeBlockReason,
-    fork?: UnsupportedForkInfo,
-  ): void => {
+  const refuse = (refusal: FullModeRefusal): void => {
     isHalted = true;
-    deps.block(reason, fork);
+    deps.block(refusal.reason, refusal.fork);
   };
 
   return {
@@ -152,28 +195,24 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
     },
     prepareIpc: async () => {
       if (orphanError !== null) return fail("Orphan stop", orphanError);
-      const reason = await deps.preflight();
-      if (reason !== null) return refuse(reason);
       try {
-        const fork = await deps.checkForks();
-        if (fork !== null) {
-          return refuse(NodeBlockReason.FORK_UNSUPPORTED, fork);
-        }
-        const checkpoint = await checkpointFor(deps);
-        if (typeof checkpoint === "string") return refuse(checkpoint);
-        agreed = checkpoint;
+        const check = await checkFullStart(deps);
+        if (check.kind === "refused") return refuse(check.refusal);
+        agreed = check.agreed;
         await deps.prepare();
       } catch (err) {
         fail("Prepare", err);
       }
     },
     spawn: async () => {
-      if (isHalted) return;
+      if (isHalted || deps.isStopping()) return;
       try {
         await deps.spawnGeth();
         if (!(await deps.waitGethReady())) {
           throw new FullStartError("geth did not report ready");
         }
+        // The stop may have run before this geth spawned: stop it here.
+        if (deps.isStopping()) throw new FullStartError("stopped");
         if (await deps.hasKeys()) await deps.holdKeys();
       } catch (err) {
         await deps.stopGeth();

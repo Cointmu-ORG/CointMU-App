@@ -24,8 +24,10 @@ vi.mock("../../network/nodeMode", () => ({
   NodeMode: { LIGHT: "light", FULL: "full" },
   getNodeMode: () => mode.current,
 }));
+const fullStack = vi.hoisted(() => ({ isStarting: false }));
 vi.mock("../../node/fullStartupWiring", () => ({
   restartFullNode: vi.fn(() => Promise.resolve()),
+  isFullStackStarting: () => fullStack.isStarting,
 }));
 
 const store = {};
@@ -80,5 +82,18 @@ describe("restartNodeByUser", () => {
     expect(restartFullNode).toHaveBeenCalledWith(store);
     expect(killGethProcess).not.toHaveBeenCalled();
     expect(spawnGethProcess).not.toHaveBeenCalled();
+  });
+
+  it("skips a settings restart while a switch to full starts the stack", async () => {
+    mode.current = "full";
+    fullStack.isStarting = true;
+
+    const isRestarted = restartNodeByUser(store);
+    await vi.runAllTimersAsync();
+    mode.current = "light";
+    fullStack.isStarting = false;
+
+    expect(isRestarted).toBe(false);
+    expect(restartFullNode).not.toHaveBeenCalled();
   });
 });

@@ -56,6 +56,39 @@ export interface ResourceCheck {
   readonly shortfall: readonly ResourceShortfall[];
 }
 
+/** Why full mode would not start now, with the fork for FORK_UNSUPPORTED. */
+export interface FullModeRefusal {
+  readonly reason: NodeBlockReason;
+  readonly fork?: UnsupportedForkInfo;
+}
+
+/** Payload of NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY (R18, Task C3). */
+export interface FullModeAvailability {
+  readonly resources: ResourceCheck;
+  /** The preflight, fork and checkpoint refusal; null when none applies. */
+  readonly refusal: FullModeRefusal | null;
+}
+
+/** Why a mode switch did not happen, beside the start refusals. */
+export const SwitchRefusal = {
+  /** Full to light while a validator runs: the user must confirm. */
+  NEEDS_CONFIRMATION: "NEEDS_CONFIRMATION",
+  DOWNLOAD_DECLINED: "DOWNLOAD_DECLINED",
+  /** Free disk or total RAM below the R18 minimums. */
+  LOW_RESOURCES: "LOW_RESOURCES",
+} as const;
+
+export type SwitchRefusal = (typeof SwitchRefusal)[keyof typeof SwitchRefusal];
+
+/** Payload of NODE_CHANNELS.SET_MODE (Task C1). */
+export type SwitchResult =
+  | { readonly ok: true }
+  | {
+      readonly ok: false;
+      readonly reason: NodeBlockReason | SwitchRefusal;
+      readonly fork?: UnsupportedForkInfo;
+    };
+
 /**
  * Payload of NODE_CHANNELS.RECOVERY. Carries codes only; the renderer maps
  * them to localized strings.
@@ -382,6 +415,13 @@ export interface ShellText {
   readonly quitConfirmNeverAsk: string;
   /** The tray status while a stop waits for geth (NodeStopWait). */
   readonly trayStopWaiting: string;
+  /** The question before the switch to full mode downloads geth and Nimbus. */
+  readonly fullDownloadTitle: string;
+  readonly fullDownloadMessage: string;
+  /** `{{size}}` */
+  readonly fullDownloadDetail: string;
+  readonly fullDownloadConfirm: string;
+  readonly fullDownloadCancel: string;
 }
 
 /**

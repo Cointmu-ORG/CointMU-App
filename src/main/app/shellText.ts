@@ -18,6 +18,12 @@ const DEFAULT_SHELL_TEXT: ShellText = {
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
   trayStopWaiting: "Node is repairing data; waiting to stop safely",
+  fullDownloadTitle: "Full node mode",
+  fullDownloadMessage: "Download the node software?",
+  fullDownloadDetail:
+    "Full node mode runs geth and Nimbus on this computer. They are downloaded first: about {{size}}.",
+  fullDownloadConfirm: "Download",
+  fullDownloadCancel: "Cancel",
 };
 
 let current: ShellText = DEFAULT_SHELL_TEXT;

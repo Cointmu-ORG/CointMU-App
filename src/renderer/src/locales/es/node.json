@@ -54,8 +54,10 @@
     "resync": "Resincronizar desde cero"
   },
   "gateway": {
+    "fullNodeMode": "Modo nodo completo",
     "banner": {
-      "unreachable": "No se puede conectar con los servidores de CointMU. Por ahora solo son accesibles desde la red del campus o mediante ZeroTier. Conéctate a ZeroTier y vuelve a intentarlo.",
+      "unreachable": "No se puede conectar con los servidores de CointMU. Por ahora solo son accesibles desde la red del campus. Conéctate al wifi del campus o a una VPN y vuelve a intentarlo, o cambia al modo nodo completo.",
+      "unreachableFullMode": "No se puede conectar con los servidores de CointMU. Por ahora solo son accesibles desde la red del campus. Conéctate al wifi del campus o a una VPN y vuelve a intentarlo.",
       "lost": "Se perdió la conexión con los servidores de CointMU. Los saldos de abajo son del {{time}}.",
       "lostNoTime": "Se perdió la conexión con los servidores de CointMU. Puede que los saldos de abajo no estén actualizados.",
       "wrong-chain": "Los servidores de CointMU devolvieron datos de otra red. No se envió nada.",

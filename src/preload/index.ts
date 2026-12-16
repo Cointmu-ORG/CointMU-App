@@ -48,7 +48,9 @@ import type {
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
-  ResourceCheck,
+  FullModeAvailability,
+  NodeMode,
+  SwitchResult,
   NodeRecoveryEvent,
   QueuedReport,
   ShellCapabilities,
@@ -387,8 +389,21 @@ const api = {
       ipcRenderer.invoke(NODE_CHANNELS.GET_STOP_WAIT),
     isStarting: (): Promise<boolean> =>
       ipcRenderer.invoke(NODE_CHANNELS.IS_STARTING),
-    getFullModeAvailability: (): Promise<ResourceCheck> =>
+    getFullModeAvailability: (): Promise<FullModeAvailability> =>
       ipcRenderer.invoke(NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY),
+    setMode: (request: {
+      mode: NodeMode;
+      isConfirmed?: boolean;
+    }): Promise<SwitchResult> =>
+      ipcRenderer.invoke(NODE_CHANNELS.SET_MODE, request),
+    getMode: (): Promise<NodeMode> =>
+      ipcRenderer.invoke(NODE_CHANNELS.GET_MODE),
+    onModeChanged: (callback: (mode: NodeMode) => void) => {
+      const handler = (_: unknown, mode: NodeMode): void => callback(mode);
+      ipcRenderer.on(NODE_CHANNELS.MODE_CHANGED, handler);
+      return () =>
+        ipcRenderer.removeListener(NODE_CHANNELS.MODE_CHANGED, handler);
+    },
     onStartupDone: (callback: () => void) => {
       const handler = (): void => callback();
       ipcRenderer.on(NODE_CHANNELS.STARTUP_DONE, handler);

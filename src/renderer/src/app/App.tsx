@@ -14,6 +14,7 @@ import { useUpdater } from "@/shared/lib";
 import {
   isStakingAvailable,
   syncGatewayStatus,
+  syncNodeMode,
   useAppStore,
 } from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
@@ -84,6 +85,7 @@ function App(): JSX.Element {
     void useAdvancedStore.getState().hydrate();
 
     const offGateway = syncGatewayStatus();
+    const offNodeMode = syncNodeMode();
     let offLinked = (): void => {};
     let offStatus = (): void => {};
     let offSite = (): void => {};
@@ -106,6 +108,7 @@ function App(): JSX.Element {
 
     return () => {
       offGateway();
+      offNodeMode();
       offLinked();
       offStatus();
       offSite();

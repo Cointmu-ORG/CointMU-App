@@ -61,12 +61,11 @@ afterEach(() => {
 });
 
 describe("SettingsPage node mode", () => {
-  it("has no Network category in light mode, even when asked for", async () => {
+  it("shows the Network category in light mode, for the node mode (C3)", async () => {
     await renderIn("light");
 
-    expect(categoryLabels()).not.toContain("settings:network.title");
-    expect(container.textContent).not.toContain("NetworkSettings");
-    expect(container.textContent).toContain("GeneralSettings");
+    expect(categoryLabels()).toContain("settings:network.title");
+    expect(container.textContent).toContain("NetworkSettings");
   });
 
   it("shows the Network category in full mode", async () => {

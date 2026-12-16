@@ -14,6 +14,8 @@ import {
 import { callGethRpc } from "../rpc/rpcUtils";
 import { getActiveBootnodeConfig } from "../bootnode/bootnodeWatcher";
 import {
+  attachNodeRecovery,
+  getNodeRecovery,
   hasGethExited,
   isGethRunning,
   killGethProcess,
@@ -59,6 +61,23 @@ export function createNodeRecovery(store: AppStore): GethRecovery {
   });
   syncStallWatchdog = createSyncStallWatchdog(store, recovery);
   syncStallWatchdog.start();
+  return recovery;
+}
+
+/**
+ * Attaches the recovery once, when full mode is first entered (launch or
+ * switch). Light mode runs no geth and needs none; without it, full-mode
+ * blocks (no bootnodes, off campus, Nimbus crashed) would show nowhere.
+ * Its watchdogs idle while geth does not run, so it stays after a switch
+ * back to light.
+ * @param store - The settings store.
+ * @returns The attached recovery.
+ */
+export function ensureNodeRecovery(store: AppStore): GethRecovery {
+  const attached = getNodeRecovery();
+  if (attached !== null) return attached;
+  const recovery = createNodeRecovery(store);
+  attachNodeRecovery(recovery);
   return recovery;
 }
 

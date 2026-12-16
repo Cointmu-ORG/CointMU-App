@@ -21,6 +21,11 @@ const TEXT: ShellText = {
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
   trayStopWaiting: "Waiting to stop",
+  fullDownloadTitle: "Full node mode",
+  fullDownloadMessage: "Download?",
+  fullDownloadDetail: "About {{size}}.",
+  fullDownloadConfirm: "Download",
+  fullDownloadCancel: "Cancel",
 };
 
 describe("describeTrayStatus", () => {

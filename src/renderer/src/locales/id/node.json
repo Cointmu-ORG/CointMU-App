@@ -54,8 +54,10 @@
     "resync": "Sinkron ulang dari awal"
   },
   "gateway": {
+    "fullNodeMode": "Mode full node",
     "banner": {
-      "unreachable": "Server CointMU tidak dapat dihubungi. Untuk saat ini server hanya dapat diakses dari jaringan kampus atau melalui ZeroTier. Hubungkan perangkat Anda ke ZeroTier, lalu coba lagi.",
+      "unreachable": "Server CointMU tidak dapat dihubungi. Untuk saat ini server hanya dapat diakses dari jaringan kampus. Hubungkan perangkat Anda ke Wi-Fi kampus atau VPN, lalu coba lagi, atau beralih ke mode full node.",
+      "unreachableFullMode": "Server CointMU tidak dapat dihubungi. Untuk saat ini server hanya dapat diakses dari jaringan kampus. Hubungkan perangkat Anda ke Wi-Fi kampus atau VPN, lalu coba lagi.",
       "lost": "Koneksi ke server CointMU terputus. Saldo di bawah ini adalah data pada {{time}}.",
       "lostNoTime": "Koneksi ke server CointMU terputus. Saldo di bawah ini mungkin sudah tidak terbaru.",
       "wrong-chain": "Server CointMU mengirim data dari jaringan lain. Tidak ada yang dikirim dari akun Anda.",

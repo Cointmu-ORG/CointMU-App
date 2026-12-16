@@ -86,7 +86,12 @@
     "quitConfirmQuit": "退出",
     "quitConfirmCancel": "取消",
     "quitConfirmNeverAsk": "不再询问",
-    "trayStopWaiting": "节点正在修复数据，等待安全停止"
+    "trayStopWaiting": "节点正在修复数据，等待安全停止",
+    "fullDownloadTitle": "完整节点模式",
+    "fullDownloadMessage": "下载节点软件？",
+    "fullDownloadDetail": "完整节点模式会在这台电脑上运行 geth 和 Nimbus。需要先下载，约 {{size}}。",
+    "fullDownloadConfirm": "下载",
+    "fullDownloadCancel": "取消"
   },
   "update": {
     "readyTitle": "更新已就绪",

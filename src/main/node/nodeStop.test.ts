@@ -37,6 +37,20 @@ describe("stopNode", () => {
     expect(calls).toEqual(["nimbus stopped", "geth stopped"]);
   });
 
+  it("in light mode still stops a Nimbus a switch to light is stopping, before geth", async () => {
+    trackNimbus({
+      pid: 4,
+      exited: new Promise(() => undefined),
+      stop: async () => {
+        calls.push("nimbus stopped");
+      },
+    });
+
+    await stopNode();
+
+    expect(calls).toEqual(["nimbus stopped", "geth stopped"]);
+  });
+
   it("stops geth only in light mode", async () => {
     await stopNode();
 

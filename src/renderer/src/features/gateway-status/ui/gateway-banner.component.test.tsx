@@ -2,8 +2,13 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GatewayState, type GatewayStatus } from "@bridge/types";
-import { useGatewayStatus } from "@/shared/model";
+import {
+  GatewayState,
+  NodeBlockReason,
+  type GatewayStatus,
+  type SwitchResult,
+} from "@bridge/types";
+import { useGatewayStatus, useNodeMode } from "@/shared/model";
 import { GatewayBanner } from "./gateway-banner.component";
 
 vi.mock("react-i18next", () => ({
@@ -16,6 +21,11 @@ vi.mock("react-i18next", () => ({
 
 const retry = vi.hoisted(() => vi.fn());
 vi.mock("../api/gateway.service", () => ({ retryGateways: retry }));
+const setMode = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/api")>()),
+  setNodeMode: setMode,
+}));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -44,7 +54,10 @@ const render = (value: GatewayStatus | null): string => {
 };
 
 describe("GatewayBanner", () => {
-  afterEach(() => useGatewayStatus.getState().setStatus(null));
+  afterEach(() => {
+    useGatewayStatus.getState().setStatus(null);
+    useNodeMode.setState({ mode: null });
+  });
 
   it.each([
     null,
@@ -54,7 +67,7 @@ describe("GatewayBanner", () => {
     expect(render(value)).toBe("");
   });
 
-  it("explains that the servers are campus or ZeroTier only, with Retry", () => {
+  it("explains that the servers are campus only, with Retry", () => {
     const html = render(status(GatewayState.UNREACHABLE));
 
     expect(html).toContain('role="alert"');
@@ -62,8 +75,47 @@ describe("GatewayBanner", () => {
     expect(html).toContain("node:gateway.retry");
   });
 
-  it("has no full node mode button until phase 10", () => {
-    expect(render(status(GatewayState.UNREACHABLE))).not.toContain("fullNode");
+  it("shows Full node mode when no gateway ever answered", () => {
+    expect(render(status(GatewayState.UNREACHABLE))).toContain(
+      "node:gateway.fullNodeMode",
+    );
+  });
+
+  it("hides it when gateways answered earlier in this run", () => {
+    expect(render(status(GatewayState.LOST, 1))).not.toContain(
+      "node:gateway.fullNodeMode",
+    );
+  });
+
+  it("hides it in full mode, where the text offers no switch", () => {
+    useNodeMode.setState({ mode: "full" });
+
+    const html = render(status(GatewayState.UNREACHABLE));
+
+    expect(html).not.toContain("node:gateway.fullNodeMode");
+    expect(html).toContain("node:gateway.banner.unreachableFullMode");
+  });
+
+  it("shows the off-campus message when the switch is refused", async () => {
+    setMode.mockResolvedValue({
+      ok: false,
+      reason: NodeBlockReason.OFF_CAMPUS_NO_GATEWAY,
+    } satisfies SwitchResult);
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    useGatewayStatus.getState().setStatus(status(GatewayState.UNREACHABLE));
+    await act(async () => root.render(<GatewayBanner />));
+    const button = [...container.querySelectorAll("button")].find(
+      (b) => b.textContent === "node:gateway.fullNodeMode",
+    );
+
+    await act(async () => button?.click());
+
+    expect(setMode).toHaveBeenCalledWith({ mode: "full" });
+    expect(container.textContent).toContain(
+      "node:recovery.hint.OFF_CAMPUS_NO_GATEWAY",
+    );
+    act(() => root.unmount());
   });
 
   it("says since when balances are out of date after a lost connection", () => {

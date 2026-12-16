@@ -226,6 +226,23 @@
   },
   "system": "Sistema",
   "networkSettings": {
+    "nodeMode": {
+      "section": "Modo del nodo",
+      "title": "Cómo llega CointMU a la cadena",
+      "desc": "Light lee la cadena a través de los servidores de CointMU. Nodo completo ejecuta geth y Nimbus en este equipo.",
+      "light": "Light (predeterminado)",
+      "full": "Nodo completo",
+      "starting": "El modo nodo completo se está iniciando. Las lecturas siguen en los servidores de CointMU hasta que tu nodo se ponga al día.",
+      "checking": "Comprobando si este equipo puede ejecutar un nodo completo…",
+      "checkFailed": "No se pudo comprobar si este equipo puede ejecutar un nodo completo.",
+      "disk": "El modo nodo completo necesita al menos 20 GB de espacio libre en disco.",
+      "ram": "El modo nodo completo necesita unos 8 GB de RAM.",
+      "LOW_RESOURCES": "Este equipo no tiene suficiente espacio libre en disco o memoria para un nodo completo.",
+      "confirmTitle": "¿Apagar el nodo completo?",
+      "confirmBody": "Tu validador queda fuera de línea mientras el nodo completo está apagado. Pierde sus tareas y un poco de stake; no recibe slashing.",
+      "confirm": "Cambiar a Light",
+      "switchFailed": "No se pudo cambiar el modo del nodo."
+    },
     "subtitle": "Red, pares, sincronización y bootnodes",
     "activeNetwork": "Red Activa",
     "networkTitle": "Red",

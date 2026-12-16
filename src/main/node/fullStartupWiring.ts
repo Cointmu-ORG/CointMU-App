@@ -6,8 +6,8 @@ import { app } from "electron";
 import { NodeBlockReason, type UnsupportedForkInfo } from "../../bridge/types";
 import { nimbusLog } from "../diagnostics/logging";
 import { getBootnodeConfig } from "../geth/bootnode/bootnodeWatcher";
+import { ensureNodeRecovery } from "../geth/recovery/nodeRecovery";
 import {
-  getNodeRecovery,
   killGethProcess,
   spawnGethProcess,
   whenGethReady,
@@ -56,10 +56,11 @@ import {
   type FullStartupDeps,
 } from "./fullStartup";
 import {
-  isFullStopping,
   resetFullStop,
+  stopCheckForRun,
   stopFullNodeNow,
   trackNimbus,
+  whenFullStopped,
 } from "./fullStop";
 import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
 
@@ -87,10 +88,23 @@ function feeRecipient(store: AppStore): string | null {
   return typeof address === "string" && ADDRESS.test(address) ? address : null;
 }
 
-async function prepareFiles(store: AppStore): Promise<void> {
+/** How a start may get a missing binary: the switch asked first, launch and Retry never download. */
+export interface FullStartOptions {
+  readonly confirmDownload: (sizeBytes: number) => Promise<boolean>;
+  /** Hears the block reason of a refused or failed start. */
+  readonly onBlock?: (reason: NodeBlockReason) => void;
+}
+
+/** Launch and Retry: a missing binary fails the start; the switch downloads. */
+export const NO_DOWNLOAD: FullStartOptions = {
+  confirmDownload: async () => false,
+};
+
+async function prepareFiles(
+  store: AppStore,
+  confirmDownload: FullStartOptions["confirmDownload"],
+): Promise<void> {
   const binRoot = nodeBinRoot(app.getPath("userData"));
-  // shortcut: no download at launch; 10c's mode switch asks with the size.
-  const confirmDownload = async (): Promise<boolean> => false;
   const gethPath = await ensureNodeBinary("geth", { binRoot, confirmDownload });
   await ensureNodeBinary("nimbus", { binRoot, confirmDownload });
   const profile = getActiveProfile();
@@ -138,8 +152,14 @@ async function startNimbus(
   return handle;
 }
 
-function block(reason: NodeBlockReason, fork?: UnsupportedForkInfo): void {
-  getNodeRecovery()?.blockStart(reason, fork);
+function blockWith(
+  store: AppStore,
+  onBlock: FullStartOptions["onBlock"],
+): (reason: NodeBlockReason, fork?: UnsupportedForkInfo) => void {
+  return (reason, fork) => {
+    onBlock?.(reason);
+    ensureNodeRecovery(store).blockStart(reason, fork);
+  };
 }
 
 /** R17: no gateway or an odd answer leaves the pinned config to decide. */
@@ -182,10 +202,14 @@ function sleep(ms: number): Promise<void> {
 }
 
 function supervise(
-  store: AppStore,
-  enrs: readonly string[],
+  run: {
+    readonly store: AppStore;
+    readonly enrs: readonly string[];
+    readonly isStopped: () => boolean;
+  },
   first: NimbusHandle,
 ): void {
+  const { store, enrs } = run;
   superviseNimbus({
     first,
     nodeRoot: nodeRoot(),
@@ -195,24 +219,30 @@ function supervise(
     store,
     sleep,
     now: Date.now,
-    isStopping: isFullStopping,
+    isStopping: run.isStopped,
     onHandle: trackNimbus,
     onGiveUp: (cause) => {
       console.error("[nimbus:exit] Full mode paused:", cause);
       trackNimbus(null);
-      block(NodeBlockReason.NIMBUS_CRASHED);
+      blockWith(store, undefined)(NodeBlockReason.NIMBUS_CRASHED);
     },
   });
 }
 
 /**
- * The real full-mode start steps (doc 2.3) for fullStartupSteps.
+ * The real full-mode start steps (doc 2.3) for fullStartupSteps. Building
+ * them starts nothing: Settings and the switch use the checks alone.
  * @param store - The settings store.
+ * @param options - Download consent and the block listener.
  * @returns The deps.
  */
-export function createFullStartupDeps(store: AppStore): FullStartupDeps {
-  resetFullStop();
+export function createFullStartupDeps(
+  store: AppStore,
+  options: FullStartOptions = NO_DOWNLOAD,
+): FullStartupDeps {
   let enrs: readonly string[] = [];
+  // This start's own check: a newer start ends its steps and restarts too.
+  const isStopped = stopCheckForRun();
   return {
     stopOrphans: stopNodeOrphansAtStart,
     preflight: async () => {
@@ -233,7 +263,7 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
         nimbusEnrs: enrs,
       });
     },
-    prepare: () => prepareFiles(store),
+    prepare: () => prepareFiles(store, options.confirmDownload),
     spawnGeth: () => spawnGethProcess(store),
     waitGethReady: whenGethReady,
     stopGeth: killGethProcess,
@@ -252,10 +282,10 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
         sleep,
         now: Date.now,
       }),
-    onNimbusStarted: (handle) => supervise(store, enrs, handle),
-    block,
+    onNimbusStarted: (handle) => supervise({ store, enrs, isStopped }, handle),
+    block: blockWith(store, options.onBlock),
     checkForks,
-    isStopping: isFullStopping,
+    isStopping: isStopped,
     isNimbusDbEmpty: () =>
       isNimbusDbEmpty(
         nodeFilePaths(nodeRoot(), getActiveProfile().id).nimbusDataDir,
@@ -273,6 +303,48 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
   };
 }
 
+let fullStackStarts = 0;
+
+/** @returns True while startFullStack runs (a switch, Retry or restart). */
+export function isFullStackStarting(): boolean {
+  return fullStackStarts > 0;
+}
+
+/**
+ * Starts the full stack without the launch gate, after any full stop still
+ * running (a switch back from light).
+ * @param store - The settings store.
+ * @param options - Download consent and the block listener.
+ * @returns null once Nimbus is ready, else the reason the start blocked.
+ */
+export async function startFullStack(
+  store: AppStore,
+  options: FullStartOptions,
+): Promise<NodeBlockReason | null> {
+  fullStackStarts += 1;
+  try {
+    await whenFullStopped();
+    resetFullStop();
+    let reason: NodeBlockReason | null = null;
+    const steps = fullStartupSteps(
+      createFullStartupDeps(store, {
+        ...options,
+        onBlock: (blocked) => {
+          reason = blocked;
+          options.onBlock?.(blocked);
+        },
+      }),
+    );
+    await steps.stopOrphan();
+    await steps.prepareIpc();
+    await steps.spawn();
+    await steps.spawnNimbus();
+    return reason;
+  } finally {
+    fullStackStarts -= 1;
+  }
+}
+
 /**
  * Retry or a settings restart in full mode: the full stop, then the whole
  * start sequence again, without the launch gate.
@@ -280,9 +352,5 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
  */
 export async function restartFullNode(store: AppStore): Promise<void> {
   await stopFullNodeNow(killGethProcess);
-  const steps = fullStartupSteps(createFullStartupDeps(store));
-  await steps.stopOrphan();
-  await steps.prepareIpc();
-  await steps.spawn();
-  await steps.spawnNimbus();
+  await startFullStack(store, NO_DOWNLOAD);
 }

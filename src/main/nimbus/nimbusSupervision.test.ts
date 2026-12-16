@@ -146,6 +146,23 @@ describe("superviseNimbus", () => {
     expect(d.onGiveUp).not.toHaveBeenCalled();
   });
 
+  it("stops a Nimbus whose restart ends after a stop began", async () => {
+    let isStopped = false;
+    const late = { ...RUNNING, stop: vi.fn(async () => undefined) };
+    const d = deps({
+      isStopping: () => isStopped,
+      start: vi.fn(async () => {
+        isStopped = true;
+        return late;
+      }),
+    });
+
+    superviseNimbus(d);
+
+    await vi.waitFor(() => expect(late.stop).toHaveBeenCalled());
+    expect(d.onHandle).not.toHaveBeenCalled();
+  });
+
   it("holds the key after a real process exits 129", async () => {
     writeFixtureKey(join(root, "nimbus"));
     const fake = fakeNimbusExiting(DOPPELGANGER_EXIT_CODE);
