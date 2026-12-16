@@ -54,8 +54,10 @@
     "resync": "从头重新同步"
   },
   "gateway": {
+    "fullNodeMode": "完整节点模式",
     "banner": {
-      "unreachable": "无法连接 CointMU 服务器。目前只能从校园网络或通过 ZeroTier 访问这些服务器。请连接 ZeroTier 后重试。",
+      "unreachable": "无法连接 CointMU 服务器。目前只能从校园网络访问这些服务器。请连接校园 Wi-Fi 或 VPN 后重试，或切换到完整节点模式。",
+      "unreachableFullMode": "无法连接 CointMU 服务器。目前只能从校园网络访问这些服务器。请连接校园 Wi-Fi 或 VPN 后重试。",
       "lost": "与 CointMU 服务器的连接已断开。下方余额为 {{time}} 的数据。",
       "lostNoTime": "与 CointMU 服务器的连接已断开。下方余额可能不是最新的。",
       "wrong-chain": "CointMU 服务器返回了其他网络的数据。没有发送任何内容。",

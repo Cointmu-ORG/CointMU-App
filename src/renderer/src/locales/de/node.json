@@ -54,8 +54,10 @@
     "resync": "Neu synchronisieren"
   },
   "gateway": {
+    "fullNodeMode": "Full-Node-Modus",
     "banner": {
-      "unreachable": "Die CointMU-Server sind nicht erreichbar. Vorerst sind sie nur aus dem Campusnetz oder über ZeroTier erreichbar. Verbinden Sie sich mit ZeroTier und versuchen Sie es dann erneut.",
+      "unreachable": "Die CointMU-Server sind nicht erreichbar. Vorerst sind sie nur aus dem Campusnetz erreichbar. Verbinden Sie sich mit dem Campus-WLAN oder einem VPN und versuchen Sie es dann erneut, oder wechseln Sie in den Full-Node-Modus.",
+      "unreachableFullMode": "Die CointMU-Server sind nicht erreichbar. Vorerst sind sie nur aus dem Campusnetz erreichbar. Verbinden Sie sich mit dem Campus-WLAN oder einem VPN und versuchen Sie es dann erneut.",
       "lost": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind vom {{time}}.",
       "lostNoTime": "Verbindung zu den CointMU-Servern verloren. Die Guthaben unten sind eventuell veraltet.",
       "wrong-chain": "Die CointMU-Server haben Daten eines anderen Netzwerks geliefert. Es wurde nichts gesendet.",
