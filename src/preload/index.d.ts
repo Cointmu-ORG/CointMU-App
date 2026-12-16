@@ -26,6 +26,7 @@ import type {
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
+  ResourceCheck,
   NodeRecoveryEvent,
   QueuedReport,
   ShellCapabilities,
@@ -230,6 +231,8 @@ interface CointmuAPI {
     /** True while the launch-time node startup runs (stop a leftover geth, spawn). */
     isStarting: () => Promise<boolean>;
     onStartupDone: (callback: () => void) => () => void;
+    /** Free disk and total RAM against the full-mode minimums (R18). */
+    getFullModeAvailability: () => Promise<ResourceCheck>;
   };
   maintenance: {
     clearCache: () => Promise<void>;

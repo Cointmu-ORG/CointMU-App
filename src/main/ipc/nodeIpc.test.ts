@@ -1,3 +1,5 @@
+import { tmpdir, totalmem } from "node:os";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
 import { IpcErrorCode } from "../../bridge/types";
@@ -24,10 +26,13 @@ vi.mock("../app/session", () => ({ isSessionValid: () => true }));
 vi.mock("../geth/process/ports", () => ({ getRpcPort: () => 8545 }));
 vi.mock("../geth/process/networkConfig", () => ({
   getNetworkId: () => "1912",
+  // Not created: the check measures the closest existing folder.
+  nodeRoot: () => join(tmpdir(), "cointmu-node-ipc-test", "node"),
 }));
 
 const { restartNodeByUser } = await import("../geth/process/nodeRestart");
-const { registerNodeControlHandlers } = await import("./nodeIpc");
+const { registerNodeControlHandlers, registerNodeStatusHandlers } =
+  await import("./nodeIpc");
 
 beforeEach(() => {
   handlers.clear();
@@ -47,5 +52,20 @@ describe("node control in light mode", () => {
     handlers.get("network:restartNode")?.({});
 
     expect(restartNodeByUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("full mode availability", () => {
+  it("answers the resource check for the node folder and this machine", async () => {
+    registerNodeStatusHandlers();
+    const get = handlers.get(NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY);
+
+    const check = (await get?.({})) as { totalRamBytes: number };
+
+    expect(check).toMatchObject({
+      isEnough: expect.any(Boolean),
+      freeDiskBytes: expect.any(Number),
+      totalRamBytes: totalmem(),
+    });
   });
 });

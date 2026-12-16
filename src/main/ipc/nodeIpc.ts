@@ -1,7 +1,10 @@
+import { statfs } from "node:fs/promises";
+import { totalmem } from "node:os";
 import { ipcMain } from "electron";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
 import { getRpcPort } from "../geth/process/ports";
-import { getNetworkId } from "../geth/process/networkConfig";
+import { getNetworkId, nodeRoot } from "../geth/process/networkConfig";
+import { checkFullModeResources } from "../node/fullModeResources";
 import { getNodeRecovery, isGethRunning } from "../geth/process/gethProcess";
 import { restartNodeByUser } from "../geth/process/nodeRestart";
 import { isSessionValid } from "../app/session";
@@ -28,6 +31,13 @@ export function registerNodeStatusHandlers(): void {
   ipcMain.handle(NODE_CHANNELS.GET_SYNC_STALL, () => getSyncStallStep());
   ipcMain.handle(NODE_CHANNELS.GET_STOP_WAIT, () => getGethStopWait());
   ipcMain.handle(NODE_CHANNELS.IS_STARTING, () => isStartupInProgress());
+  ipcMain.handle(NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY, () =>
+    checkFullModeResources({
+      nodeRoot: nodeRoot(),
+      statfs,
+      totalMemBytes: totalmem(),
+    }),
+  );
 }
 
 /**

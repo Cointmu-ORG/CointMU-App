@@ -36,6 +36,16 @@ export const NodeBlockReason = {
 export type NodeBlockReason =
   (typeof NodeBlockReason)[keyof typeof NodeBlockReason];
 
+export type ResourceShortfall = "disk" | "ram";
+
+/** Payload of NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY (R18). */
+export interface ResourceCheck {
+  readonly isEnough: boolean;
+  readonly freeDiskBytes: number;
+  readonly totalRamBytes: number;
+  readonly shortfall: readonly ResourceShortfall[];
+}
+
 /**
  * Payload of NODE_CHANNELS.RECOVERY. Carries codes only; the renderer maps
  * them to localized strings.
