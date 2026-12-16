@@ -185,6 +185,41 @@ describe("switch light to full", () => {
     expect(h.calls).not.toContain("local source on");
   });
 
+  it("back to full after leaving a start runs a new start once the old one ends", async () => {
+    const h = harness();
+    const switcher = createNodeModeSwitcher(h.deps);
+    await switcher.switchTo({ target: NodeMode.FULL });
+    await vi.waitFor(() => expect(h.calls).toContain("start"));
+    await switcher.switchTo({ target: NodeMode.LIGHT });
+    await switcher.switchTo({ target: NodeMode.FULL });
+
+    h.finishStart(null);
+    await vi.waitFor(() =>
+      expect(h.calls.filter((call) => call === "start")).toHaveLength(2),
+    );
+    h.finishStart(null);
+
+    await vi.waitFor(() => expect(h.stored.at(-1)).toBe(NodeMode.FULL));
+    expect(h.mode).toBe(NodeMode.FULL);
+  });
+
+  it("a start still waiting when the user goes light again never runs", async () => {
+    const h = harness();
+    const switcher = createNodeModeSwitcher(h.deps);
+    await switcher.switchTo({ target: NodeMode.FULL });
+    await vi.waitFor(() => expect(h.calls).toContain("start"));
+    await switcher.switchTo({ target: NodeMode.LIGHT });
+    await switcher.switchTo({ target: NodeMode.FULL });
+    await switcher.switchTo({ target: NodeMode.LIGHT });
+
+    h.finishStart(null);
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(h.calls.filter((call) => call === "start")).toHaveLength(1);
+    expect(h.mode).toBe(NodeMode.LIGHT);
+    expect(h.stored.at(-1)).toBe(NodeMode.LIGHT);
+  });
+
   it("starts one stack when the user asks twice", async () => {
     const h = harness();
     const switcher = createNodeModeSwitcher(h.deps);

@@ -128,17 +128,34 @@ async function switchToLight(
  */
 export function createNodeModeSwitcher(deps: SwitchDeps) {
   let queue: Promise<unknown> = Promise.resolve();
-  let starting: Promise<void> | null = null;
+  let current: { run: Promise<void>; isAbandoned: boolean } | null = null;
   const serialized = <T>(run: () => Promise<T>): Promise<T> => {
     const next = queue.then(run, run);
     queue = next.catch(() => undefined);
     return next;
   };
+  // A start the user left by going light is not joined: a new one runs
+  // after it, so two stacks never start at once.
   const start: StartFull = (startFull, onFailure) => {
-    starting ??= runFullStart(deps, startFull, onFailure).finally(() => {
-      starting = null;
-    });
-    return starting;
+    if (current !== null && !current.isAbandoned) return current.run;
+    const previous = current?.run ?? Promise.resolve();
+    const entry = { run: Promise.resolve(), isAbandoned: false };
+    entry.run = previous
+      .then(() =>
+        entry.isAbandoned
+          ? undefined
+          : runFullStart(deps, startFull, onFailure),
+      )
+      .finally(() => {
+        if (current === entry) current = null;
+      });
+    current = entry;
+    return entry.run;
+  };
+  const toLight = async (isConfirmed: boolean): Promise<SwitchResult> => {
+    const result = await switchToLight(deps, isConfirmed);
+    if (result.ok && current !== null) current.isAbandoned = true;
+    return result;
   };
   return {
     /** @returns ok, or why the mode did not change. */
@@ -146,7 +163,7 @@ export function createNodeModeSwitcher(deps: SwitchDeps) {
       serialized(() =>
         req.target === NodeMode.FULL
           ? switchToFull(deps, start)
-          : switchToLight(deps, req.isConfirmed === true),
+          : toLight(req.isConfirmed === true),
       ),
     /**
      * The launch-time start in full mode, and Retry after a failed one: a
