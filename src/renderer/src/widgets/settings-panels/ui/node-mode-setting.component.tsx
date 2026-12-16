@@ -18,29 +18,30 @@ import {
   SettingsGroup,
 } from "./setting-controls.component";
 
-const KEY = "settings:networkSettings.nodeMode";
-
 type Availability =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
   | { readonly kind: "ready"; readonly value: FullModeAvailability };
 
-const message = (suffix: string): RefusalMessage => ({
-  key: `${KEY}.${suffix}`,
-  values: {},
-});
+const message = (key: string): RefusalMessage => ({ key, values: {} });
 
 /** @returns Why Full is off now, or null when it may be chosen. */
 function fullOffReason(
   availability: Availability,
   language: string,
 ): RefusalMessage | null {
-  if (availability.kind === "loading") return message("checking");
-  if (availability.kind === "failed") return message("checkFailed");
+  if (availability.kind === "loading") {
+    return message("settings:networkSettings.nodeMode.checking");
+  }
+  if (availability.kind === "failed") {
+    return message("settings:networkSettings.nodeMode.checkFailed");
+  }
   const { resources, refusal } = availability.value;
   // R18: one shortfall at a time, disk first.
   const shortfall = resources.shortfall[0];
-  if (shortfall !== undefined) return message(shortfall);
+  if (shortfall !== undefined) {
+    return message(`settings:networkSettings.nodeMode.${shortfall}`);
+  }
   return refusal === null ? null : refusalMessageOf(refusal, language);
 }
 
@@ -91,13 +92,15 @@ function useModeSwitch(language: string): ModeSwitch {
         !result.ok && result.reason === SwitchRefusal.NEEDS_CONFIRMATION,
       );
       if (result.ok) {
-        if (switchRequest.mode === NodeMode.FULL) setNote(message("starting"));
+        if (switchRequest.mode === NodeMode.FULL) {
+          setNote(message("settings:networkSettings.nodeMode.starting"));
+        }
         return;
       }
       setNote(refusalMessageOf(result, language));
     } catch (err) {
       console.error("[node-mode] Switch failed", err);
-      setNote(message("switchFailed"));
+      setNote(message("settings:networkSettings.nodeMode.switchFailed"));
     } finally {
       setIsBusy(false);
     }
@@ -124,7 +127,7 @@ function LeaveFullDialog({
   const { t } = useTranslation();
   return (
     <SettingsDialog
-      title={t(`${KEY}.confirmTitle`)}
+      title={t("settings:networkSettings.nodeMode.confirmTitle")}
       onClose={onCancel}
       actions={
         <>
@@ -136,12 +139,12 @@ function LeaveFullDialog({
             disabled={isBusy}
             onClick={onConfirm}
           >
-            {t(`${KEY}.confirm`)}
+            {t("settings:networkSettings.nodeMode.confirm")}
           </button>
         </>
       }
     >
-      <p>{t(`${KEY}.confirmBody`)}</p>
+      <p>{t("settings:networkSettings.nodeMode.confirmBody")}</p>
     </SettingsDialog>
   );
 }
@@ -160,14 +163,15 @@ export function NodeModeSetting(): JSX.Element {
   const current = isFull ? NodeMode.FULL : NodeMode.LIGHT;
   const offReason = isFull ? null : fullOffReason(availability, i18n.language);
   const shown = offReason ?? modeSwitch.note;
+  const title = t("settings:networkSettings.nodeMode.title");
 
   return (
-    <SettingsGroup title={t(`${KEY}.section`)}>
+    <SettingsGroup title={t("settings:networkSettings.nodeMode.section")}>
       <SettingRow
-        title={t(`${KEY}.title`)}
+        title={title}
         description={
           <>
-            {t(`${KEY}.desc`)}
+            {t("settings:networkSettings.nodeMode.desc")}
             {shown && (
               <span role="status" className="block mt-1">
                 {t(shown.key, shown.values)}
@@ -177,17 +181,17 @@ export function NodeModeSetting(): JSX.Element {
         }
       >
         <SettingChoice<NodeMode>
-          label={t(`${KEY}.title`)}
+          label={title}
           value={current}
           options={[
             {
               value: NodeMode.LIGHT,
-              label: t(`${KEY}.light`),
+              label: t("settings:networkSettings.nodeMode.light"),
               isDisabled: modeSwitch.isBusy,
             },
             {
               value: NodeMode.FULL,
-              label: t(`${KEY}.full`),
+              label: t("settings:networkSettings.nodeMode.full"),
               isDisabled: modeSwitch.isBusy || offReason !== null,
             },
           ]}
