@@ -30,6 +30,8 @@
       "FULL_START_FAILED": "El modo nodo completo no pudo iniciarse y lo que ya se había iniciado se detuvo de nuevo. Pulsa Reintentar; si sigue fallando, informa del problema con los registros.",
       "OFF_CAMPUS_NO_GATEWAY": "El modo nodo completo necesita los servidores de CointMU una vez para iniciarse. Conéctate al wifi del campus o a una VPN y vuelve a intentarlo.",
       "CHECKPOINT_MISMATCH": "Los servidores de CointMU devolvieron checkpoints distintos. El modo nodo completo no se inició.",
+      "FORK_UNSUPPORTED": "Esta versión de CointMU no puede ejecutar un nodo completo después de la actualización {{fork}} en la época {{epoch}} (aprox. {{date}}). Actualiza CointMU para usar el modo nodo completo.",
+      "FORK_UNSUPPORTED_UNKNOWN": "Esta versión de CointMU no puede confirmar que admite la actualización {{fork}} programada en esta red. Actualiza CointMU para usar el modo nodo completo.",
       "NO_BOOTNODES": "El nodo no se inició porque esta compilación no incluye bootnodes, así que no podría encontrar la red. Añade en Ajustes → Red un bootnode que te hayan dado los administradores de CointMU y pulsa Reintentar.",
       "failed": "El almacén de claves de tu billetera no se modificó. Vuelve a intentarlo o reinicia la aplicación; si sigue fallando, reporta un problema con los registros."
     },

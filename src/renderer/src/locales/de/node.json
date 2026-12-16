@@ -30,6 +30,8 @@
       "FULL_START_FAILED": "Der Full-Node-Modus konnte nicht starten; was schon lief, wurde wieder beendet. Klicken Sie auf Erneut versuchen; wenn es weiter fehlschlägt, melden Sie ein Problem mit den Logs.",
       "OFF_CAMPUS_NO_GATEWAY": "Der Full-Node-Modus braucht für den Start einmal die CointMU-Server. Verbinden Sie sich mit dem Campus-WLAN oder einem VPN und versuchen Sie es dann erneut.",
       "CHECKPOINT_MISMATCH": "Die CointMU-Server haben unterschiedliche Checkpoints geliefert. Der Full-Node-Modus wurde nicht gestartet.",
+      "FORK_UNSUPPORTED": "Diese CointMU-Version kann nach dem Upgrade {{fork}} in Epoche {{epoch}} (etwa {{date}}) keinen Full Node betreiben. Aktualisieren Sie CointMU, um den Full-Node-Modus zu nutzen.",
+      "FORK_UNSUPPORTED_UNKNOWN": "Diese CointMU-Version kann nicht bestätigen, dass sie das in diesem Netzwerk geplante Upgrade {{fork}} unterstützt. Aktualisieren Sie CointMU, um den Full-Node-Modus zu nutzen.",
       "NO_BOOTNODES": "Der Knoten wurde nicht gestartet, weil dieser Build keine Bootnodes enthält und er das Netzwerk so nicht finden kann. Fügen Sie unter Einstellungen → Netzwerk einen Bootnode hinzu, den Sie von den CointMU-Admins erhalten haben, und klicken Sie dann auf Erneut versuchen.",
       "failed": "Ihr Wallet-Keystore wurde nicht verändert. Versuchen Sie es erneut oder starten Sie die App neu; tritt der Fehler weiter auf, melden Sie ein Problem mit den Logs."
     },

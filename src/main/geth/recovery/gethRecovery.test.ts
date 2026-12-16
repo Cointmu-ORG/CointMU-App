@@ -137,6 +137,17 @@ describe("GethRecovery blocking", () => {
       { stage: NodeRecoveryStage.BLOCKED, reason: "PORT_IN_USE" },
     ]);
   });
+
+  it("carries the fork with a FORK_UNSUPPORTED start block", () => {
+    const { recovery, events } = createRecovery();
+    const fork = { name: "HEZE", epoch: 4096, atMs: 1_800_000_000_000 };
+
+    recovery.blockStart("FORK_UNSUPPORTED", fork);
+
+    expect(events).toEqual([
+      { stage: NodeRecoveryStage.BLOCKED, reason: "FORK_UNSUPPORTED", fork },
+    ]);
+  });
 });
 
 describe("GethRecovery Windows fatals", () => {

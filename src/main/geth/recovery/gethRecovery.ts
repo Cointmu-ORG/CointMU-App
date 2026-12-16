@@ -3,6 +3,7 @@ import {
   NodeBlockReason,
   NodeRecoveryStage,
   type NodeRecoveryEvent,
+  type UnsupportedForkInfo,
 } from "../../../bridge/types";
 import {
   GethErrorKind,
@@ -125,9 +126,10 @@ export class GethRecovery {
   /**
    * Shows why geth was not started at all, e.g. no bootnodes; Retry resumes.
    * @param reason - The code the renderer localizes.
+   * @param fork - For FORK_UNSUPPORTED: the fork the banner names.
    */
-  blockStart(reason: NodeBlockReason): void {
-    this.block(reason);
+  blockStart(reason: NodeBlockReason, fork?: UnsupportedForkInfo): void {
+    this.block(reason, null, fork ?? null);
   }
 
   /**
@@ -177,7 +179,11 @@ export class GethRecovery {
       this.fail();
   }
 
-  private block(reason: NodeBlockReason, port: number | null = null): void {
+  private block(
+    reason: NodeBlockReason,
+    port: number | null = null,
+    fork: UnsupportedForkInfo | null = null,
+  ): void {
     if (this.phase === RecoveryPhase.FAILED) return;
     if (this.phase === RecoveryPhase.BLOCKED) return;
     this.phase = RecoveryPhase.BLOCKED;
@@ -187,6 +193,7 @@ export class GethRecovery {
       ...(reason === NodeBlockReason.PORT_RESERVED && port !== null
         ? { port }
         : {}),
+      ...(fork === null ? {} : { fork }),
     });
   }
 

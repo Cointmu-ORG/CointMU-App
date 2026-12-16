@@ -30,6 +30,8 @@
       "FULL_START_FAILED": "Mode full node tidak dapat dimulai, dan proses yang sudah berjalan dihentikan kembali. Klik Coba lagi; jika terus gagal, laporkan masalah beserta log Anda.",
       "OFF_CAMPUS_NO_GATEWAY": "Mode full node perlu terhubung ke server CointMU satu kali untuk memulai. Hubungkan perangkat Anda ke Wi-Fi kampus atau VPN, lalu coba lagi.",
       "CHECKPOINT_MISMATCH": "Server CointMU mengembalikan checkpoint yang berbeda. Mode full node tidak dijalankan.",
+      "FORK_UNSUPPORTED": "Versi CointMU ini tidak dapat menjalankan full node setelah upgrade {{fork}} pada epoch {{epoch}} (sekitar {{date}}). Perbarui CointMU untuk menggunakan mode full node.",
+      "FORK_UNSUPPORTED_UNKNOWN": "Versi CointMU ini tidak dapat memastikan dukungan untuk upgrade {{fork}} yang dijadwalkan jaringan ini. Perbarui CointMU untuk menggunakan mode full node.",
       "NO_BOOTNODES": "Node tidak dijalankan karena build ini tidak memiliki bootnode, sehingga node tidak dapat menemukan jaringan. Tambahkan bootnode yang Anda terima dari admin CointMU di Pengaturan → Jaringan, lalu klik Coba lagi.",
       "failed": "Keystore dompet Anda tidak disentuh. Coba lagi atau mulai ulang aplikasi; jika tetap gagal, laporkan masalah beserta log-nya."
     },

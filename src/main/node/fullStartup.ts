@@ -1,4 +1,4 @@
-import { NodeBlockReason } from "../../bridge/types";
+import { NodeBlockReason, type UnsupportedForkInfo } from "../../bridge/types";
 import type { NodeStartupSteps } from "../geth/process/nodeStartup";
 import type { RoutedEndpoint } from "../network/gatewayHttp";
 import type { NimbusCheckpoint } from "../nimbus/nimbusArgs";
@@ -32,7 +32,10 @@ export interface FullStartupDeps {
   readonly waitNimbusReady: () => Promise<void>;
   /** Supervises the ready Nimbus and keeps it for the stop. */
   readonly onNimbusStarted: (handle: NimbusHandle) => void;
-  readonly block: (reason: NodeBlockReason) => void;
+  /** The fork goes with FORK_UNSUPPORTED, for the banner's text. */
+  readonly block: (reason: NodeBlockReason, fork?: UnsupportedForkInfo) => void;
+  /** R17: the first scheduled fork a pinned client cannot run, or null. */
+  readonly checkForks: () => Promise<UnsupportedForkInfo | null>;
   /** isFullStopping: a quit or restart began; spawn nothing more. */
   readonly isStopping: () => boolean;
   /** R13: only an empty Nimbus database needs a checkpoint. */
@@ -130,9 +133,12 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
     deps.block(NodeBlockReason.FULL_START_FAILED);
   };
 
-  const refuse = (reason: NodeBlockReason): void => {
+  const refuse = (
+    reason: NodeBlockReason,
+    fork?: UnsupportedForkInfo,
+  ): void => {
     isHalted = true;
-    deps.block(reason);
+    deps.block(reason, fork);
   };
 
   return {
@@ -149,6 +155,10 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
       const reason = await deps.preflight();
       if (reason !== null) return refuse(reason);
       try {
+        const fork = await deps.checkForks();
+        if (fork !== null) {
+          return refuse(NodeBlockReason.FORK_UNSUPPORTED, fork);
+        }
         const checkpoint = await checkpointFor(deps);
         if (typeof checkpoint === "string") return refuse(checkpoint);
         agreed = checkpoint;

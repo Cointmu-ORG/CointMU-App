@@ -31,10 +31,20 @@ export const NodeBlockReason = {
   OFF_CAMPUS_NO_GATEWAY: "OFF_CAMPUS_NO_GATEWAY",
   /** Full mode, empty database: two gateways gave different checkpoints. */
   CHECKPOINT_MISMATCH: "CHECKPOINT_MISMATCH",
+  /** Full mode: the network schedules a fork a pinned client cannot run. */
+  FORK_UNSUPPORTED: "FORK_UNSUPPORTED",
 } as const;
 
 export type NodeBlockReason =
   (typeof NodeBlockReason)[keyof typeof NodeBlockReason];
+
+/** The first fork behind FORK_UNSUPPORTED; epoch and time null when unreadable. */
+export interface UnsupportedForkInfo {
+  readonly name: string;
+  readonly epoch: number | null;
+  /** Activation, Unix ms. */
+  readonly atMs: number | null;
+}
 
 export type ResourceShortfall = "disk" | "ram";
 
@@ -57,6 +67,8 @@ export interface NodeRecoveryEvent {
   readonly reason?: NodeBlockReason;
   /** The port geth failed to bind, for PORT_RESERVED. */
   readonly port?: number;
+  /** The fork full mode cannot run, for FORK_UNSUPPORTED. */
+  readonly fork?: UnsupportedForkInfo;
   readonly backupName?: string;
   readonly needsAttention?: boolean;
   /** FAILED only: the classifier kind of the last Fatal/CRIT or corruption line. */

@@ -54,6 +54,7 @@ function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
     onNimbusStarted: () => calls.push("supervise"),
     block: (reason) => calls.push(`block ${reason}`),
     isStopping: () => false,
+    checkForks: async () => null,
     isNimbusDbEmpty: async () => false,
     readAgreedCheckpoint: async () => ({ kind: "too-few-gateways" }),
     openCheckpointProxy: async () => ({
@@ -217,6 +218,36 @@ describe("fullStartupSteps", () => {
       `block ${NodeBlockReason.NO_BOOTSTRAP_ENRS}`,
       "gate",
     ]);
+  });
+
+  it("refuses FORK_UNSUPPORTED with the fork before the checkpoint and the download", async () => {
+    const fork = { name: "HEZE", epoch: 4096, atMs: 1_800_000_000_000 };
+    const readAgreedCheckpoint = vi.fn(async () => ({
+      kind: "mismatch" as const,
+    }));
+    const blocked: unknown[] = [];
+
+    await run(
+      okDeps({
+        checkForks: record("forks", fork),
+        isNimbusDbEmpty: async () => true,
+        readAgreedCheckpoint,
+        block: (reason, found) => {
+          calls.push(`block ${reason}`);
+          blocked.push(found);
+        },
+      }),
+    );
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      "forks",
+      `block ${NodeBlockReason.FORK_UNSUPPORTED}`,
+      "gate",
+    ]);
+    expect(blocked).toEqual([fork]);
+    expect(readAgreedCheckpoint).not.toHaveBeenCalled();
   });
 
   it("does not start Nimbus once a full stop has begun", async () => {
