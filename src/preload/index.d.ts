@@ -26,7 +26,9 @@ import type {
   NodePeerHint,
   SyncStallStep,
   NodeStopWait,
-  ResourceCheck,
+  FullModeAvailability,
+  NodeMode,
+  SwitchResult,
   NodeRecoveryEvent,
   QueuedReport,
   ShellCapabilities,
@@ -231,8 +233,15 @@ interface CointmuAPI {
     /** True while the launch-time node startup runs (stop a leftover geth, spawn). */
     isStarting: () => Promise<boolean>;
     onStartupDone: (callback: () => void) => () => void;
-    /** Free disk and total RAM against the full-mode minimums (R18). */
-    getFullModeAvailability: () => Promise<ResourceCheck>;
+    /** Disk and RAM (R18) and the start refusal that keep full mode off. */
+    getFullModeAvailability: () => Promise<FullModeAvailability>;
+    /** Switches light ↔ full while the app runs (Task C1). */
+    setMode: (request: {
+      mode: NodeMode;
+      isConfirmed?: boolean;
+    }) => Promise<SwitchResult>;
+    /** @returns Removes the listener. */
+    onModeChanged: (callback: (mode: NodeMode) => void) => () => void;
   };
   maintenance: {
     clearCache: () => Promise<void>;

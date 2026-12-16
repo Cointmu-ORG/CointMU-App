@@ -101,4 +101,38 @@ describe("stopFullNode", () => {
     ]);
     expect(fullStop.isFullStopping()).toBe(true);
   });
+
+  it("a quit during a running full stop joins it: one Nimbus interrupt, geth after", async () => {
+    fullStop.trackNimbus(nimbusStoppedIn(5));
+
+    await Promise.all([
+      fullStop.stopFullNodeNow(stopGeth),
+      fullStop.stopFullNodeNow(stopGeth),
+    ]);
+
+    expect(calls).toEqual([
+      "nimbus stopping",
+      "nimbus stopped",
+      "geth stopped",
+    ]);
+  });
+
+  it("whenFullStopped waits for a running stop, and is settled with none", async () => {
+    fullStop.trackNimbus(nimbusStoppedIn(5));
+    const stop = fullStop.stopFullNodeNow(stopGeth);
+
+    await fullStop.whenFullStopped();
+
+    expect(calls.at(-1)).toBe("geth stopped");
+    await stop;
+    await expect(fullStop.whenFullStopped()).resolves.toBeUndefined();
+  });
+
+  it("knows whether a Nimbus is tracked", () => {
+    expect(fullStop.hasTrackedNimbus()).toBe(false);
+
+    fullStop.trackNimbus(nimbusStoppedIn(5));
+
+    expect(fullStop.hasTrackedNimbus()).toBe(true);
+  });
 });

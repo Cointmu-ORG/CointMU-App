@@ -89,7 +89,12 @@
     "quitConfirmQuit": "Выйти",
     "quitConfirmCancel": "Отмена",
     "quitConfirmNeverAsk": "Больше не спрашивать",
-    "trayStopWaiting": "Узел восстанавливает данные; ожидание безопасной остановки"
+    "trayStopWaiting": "Узел восстанавливает данные; ожидание безопасной остановки",
+    "fullDownloadTitle": "Режим полного узла",
+    "fullDownloadMessage": "Загрузить программы узла?",
+    "fullDownloadDetail": "В режиме полного узла на этом компьютере работают geth и Nimbus. Сначала они загружаются: около {{size}}.",
+    "fullDownloadConfirm": "Загрузить",
+    "fullDownloadCancel": "Отмена"
   },
   "update": {
     "readyTitle": "Обновление готово",
