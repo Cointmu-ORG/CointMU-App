@@ -24,8 +24,8 @@ TERMINAL_BLOCK_HASH_ACTIVATION_EPOCH: 18446744073709551615
 # ---------------------------------------------------------------
 # `2**14` (= 16,384)
 MIN_GENESIS_ACTIVE_VALIDATOR_COUNT: 64
-# 2026-Dec-04 01:52:52 PM UTC
-MIN_GENESIS_TIME: 1796392372
+# 2026-Dec-16 07:56:28 AM UTC
+MIN_GENESIS_TIME: 1797407788
 # Mainnet initial fork version, recommend altering for testnets
 GENESIS_FORK_VERSION: 0x10000000
 # Some seconds

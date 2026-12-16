@@ -113,12 +113,12 @@ export const DEVNET: ProfileBase = {
     {
       name: "config.yaml",
       sha256:
-        "1ee41c52d8181877df3b9df9fdad5252b930272bfdee3efdc01243bfc90e3ab3",
+        "3287db5828ff0876408a2a017cb06df7236c7c62e4d216aea76d9c76a319a2a3",
     },
     {
       name: "genesis.ssz",
       sha256:
-        "9df5f7957eda44123e3c1a9550c02fa5585b5d8f76098dcb3a7a78312d64797b",
+        "80db48dd88c7a5f1006900c231c658c11e416089be44aca37572900514fbd21c",
     },
     // The devnet has no public bootnodes, so both boot files are empty.
     {
@@ -129,7 +129,7 @@ export const DEVNET: ProfileBase = {
     {
       name: "genesis.json",
       sha256:
-        "dee72fa540466b3fc62818281849b062a241339153a6f2b34edce9327855688b",
+        "3fd8afc22cf982ad6eb808651681f3ec7fef6c9225b2c32c493ba581e2a8bd24",
     },
     {
       name: "bootnodes.txt",
@@ -140,7 +140,7 @@ export const DEVNET: ProfileBase = {
   chainParams: {
     genesisValidatorsRoot:
       "0x4ccae4fedec65f000316a54df443747cd64691a24eb1ce07d6c6a41b52d5a2e8",
-    beaconGenesisTime: 1796392432,
+    beaconGenesisTime: 1797407848,
     slotDurationMs: 6000,
     depositContract: {
       address: "0x00000000219ab540356cBB839Cbe05303d7705Fa",
