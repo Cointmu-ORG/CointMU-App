@@ -71,14 +71,21 @@ async function forward(
   if (!opts.allowedPaths.some((pattern) => pattern.test(path))) {
     return refuse(res, HttpStatus.FORBIDDEN);
   }
+  // A reply closed before it finished means Nimbus dropped its request.
+  const upstream = new AbortController();
+  res.on("close", () => {
+    if (!res.writableFinished) upstream.abort();
+  });
   let response: Response;
   try {
     const accept = req.headers.accept;
     response = await opts.fetch(path, {
       method: ALLOWED_METHOD,
       headers: accept === undefined ? {} : { Accept: accept },
+      signal: upstream.signal,
     });
   } catch (err) {
+    if (upstream.signal.aborted) return;
     console.warn("[full:checkpoint] %s not forwarded:", path, err);
     return refuse(res, HttpStatus.BAD_GATEWAY);
   }

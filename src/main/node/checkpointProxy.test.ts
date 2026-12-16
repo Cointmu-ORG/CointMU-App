@@ -160,6 +160,40 @@ describe("startCheckpointProxy", () => {
     await expect(send(url, BOOTSTRAP)).rejects.toThrow(/aborted|hang up/);
   });
 
+  it("aborts the gateway request when Nimbus drops its own", async () => {
+    let signal: AbortSignal | undefined;
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      (_input, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          signal = init?.signal ?? undefined;
+          signal?.addEventListener("abort", () => reject(signal?.reason));
+        }),
+    );
+    const { url } = await start(fetch);
+    const req = request(`${url}${BOOTSTRAP}`);
+    req.on("error", () => undefined);
+    req.end();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+
+    req.destroy();
+
+    await vi.waitFor(() => expect(signal?.aborted).toBe(true));
+  });
+
+  it("does not abort a gateway request that was answered", async () => {
+    let signal: AbortSignal | undefined;
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      signal = init?.signal ?? undefined;
+      return new Response("ok", { status: 200 });
+    });
+    const { url } = await start(fetch);
+
+    await send(url, BOOTSTRAP);
+
+    expect(signal).toBeDefined();
+    expect(signal?.aborted).toBe(false);
+  });
+
   it("listens on 127.0.0.1 only", async () => {
     const { url } = await start(vi.fn<typeof globalThis.fetch>());
 
