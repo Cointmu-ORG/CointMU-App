@@ -150,3 +150,15 @@ describe("full mode availability", () => {
     expect(await get?.({})).toEqual(AVAILABILITY);
   });
 });
+
+describe("node mode", () => {
+  it("answers the mode main runs now, not the launch one", async () => {
+    const { setNodeMode } = await import("../network/nodeMode");
+    setNodeMode(NodeMode.FULL);
+
+    const mode = await handlers.get(NODE_CHANNELS.GET_MODE)?.({});
+    setNodeMode(NodeMode.LIGHT);
+
+    expect(mode).toBe(NodeMode.FULL);
+  });
+});

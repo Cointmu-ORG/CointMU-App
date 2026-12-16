@@ -18,6 +18,7 @@ describe("syncNodeMode", () => {
           push = callback;
           return off;
         },
+        getMode: () => new Promise(() => undefined),
       },
     } as unknown as typeof window.api;
 
@@ -27,6 +28,41 @@ describe("syncNodeMode", () => {
     expect(isFullNodeMode()).toBe(true);
     stop();
     expect(off).toHaveBeenCalledOnce();
+  });
+
+  it("reads main's live mode over the launch one", async () => {
+    window.systemInfo = { nodeMode: "full" } as typeof window.systemInfo;
+    window.api = {
+      node: {
+        onModeChanged: () => () => undefined,
+        getMode: async () => "light",
+      },
+    } as unknown as typeof window.api;
+
+    syncNodeMode();
+
+    await vi.waitFor(() => expect(isFullNodeMode()).toBe(false));
+  });
+
+  it("keeps a pushed change that arrived before the read", async () => {
+    let push: (mode: "light" | "full") => void = () => undefined;
+    let answer: (mode: "light" | "full") => void = () => undefined;
+    window.api = {
+      node: {
+        onModeChanged: (callback: (mode: "light" | "full") => void) => {
+          push = callback;
+          return () => undefined;
+        },
+        getMode: () => new Promise((resolve) => (answer = resolve)),
+      },
+    } as unknown as typeof window.api;
+
+    syncNodeMode();
+    push("full");
+    answer("light");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(isFullNodeMode()).toBe(true);
   });
 });
 

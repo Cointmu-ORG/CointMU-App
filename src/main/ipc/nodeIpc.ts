@@ -76,6 +76,9 @@ function registerNodeModeHandlers(store: AppStore): void {
   ipcMain.handle(NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY, () =>
     checkFullModeAvailability(store),
   );
+  // A window opened after a switch, or after a failed launch start, must
+  // not trust the launch snapshot in appInfo.
+  ipcMain.handle(NODE_CHANNELS.GET_MODE, () => getNodeMode());
 }
 
 /**

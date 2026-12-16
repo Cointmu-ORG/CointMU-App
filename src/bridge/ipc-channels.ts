@@ -12,6 +12,7 @@ export const NODE_CHANNELS = {
   STARTUP_DONE: "node:startup-done",
   GET_FULL_MODE_AVAILABILITY: "node:get-full-mode-availability",
   SET_MODE: "node:setMode",
+  GET_MODE: "node:getMode",
   MODE_CHANGED: "node:modeChanged",
 } as const;
 

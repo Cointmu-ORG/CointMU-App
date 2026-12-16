@@ -396,6 +396,8 @@ const api = {
       isConfirmed?: boolean;
     }): Promise<SwitchResult> =>
       ipcRenderer.invoke(NODE_CHANNELS.SET_MODE, request),
+    getMode: (): Promise<NodeMode> =>
+      ipcRenderer.invoke(NODE_CHANNELS.GET_MODE),
     onModeChanged: (callback: (mode: NodeMode) => void) => {
       const handler = (_: unknown, mode: NodeMode): void => callback(mode);
       ipcRenderer.on(NODE_CHANNELS.MODE_CHANGED, handler);

@@ -240,6 +240,8 @@ interface CointmuAPI {
       mode: NodeMode;
       isConfirmed?: boolean;
     }) => Promise<SwitchResult>;
+    /** The mode main runs now, which may differ from appInfo's. */
+    getMode: () => Promise<NodeMode>;
     /** @returns Removes the listener. */
     onModeChanged: (callback: (mode: NodeMode) => void) => () => void;
   };

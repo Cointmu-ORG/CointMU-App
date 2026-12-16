@@ -26,11 +26,22 @@ export function useIsFullNodeMode(): boolean {
 }
 
 /**
- * Follows main's node mode switches (node:modeChanged).
+ * Follows main's node mode: reads it once (the launch snapshot can be stale
+ * after a failed launch start or in a window opened later), then each switch.
  * @returns Stops following.
  */
 export function syncNodeMode(): () => void {
-  return window.api.node.onModeChanged((mode) => {
+  const unsubscribe = window.api.node.onModeChanged((mode) => {
     useNodeMode.setState({ mode });
   });
+  window.api.node
+    .getMode()
+    .then((mode) => {
+      // A pushed change that arrived first is newer than this read.
+      if (useNodeMode.getState().mode === null) useNodeMode.setState({ mode });
+    })
+    .catch((err: unknown) => {
+      console.error("[node-mode] Failed to read the node mode", err);
+    });
+  return unsubscribe;
 }
