@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { NodeRecoveryStage, type NodeRecoveryEvent } from "@bridge/types";
+import { formatDateTime } from "@/shared/lib";
 import { LogActions } from "@/shared/ui";
 import { useNodeRecovery } from "../lib/node-recovery.hook";
 
@@ -35,6 +36,10 @@ function resolveTone(stage: NodeRecoveryEvent["stage"]): string {
  * @returns The hint key, or null when the stage needs no action.
  */
 function resolveHintKey(event: NodeRecoveryEvent): string | null {
+  // A fork with no readable epoch has no date to show (R17 fails closed).
+  if (event.fork && event.fork.atMs === null) {
+    return "node:recovery.hint.FORK_UNSUPPORTED_UNKNOWN";
+  }
   if (event.stage === NodeRecoveryStage.BLOCKED && event.reason) {
     return `node:recovery.hint.${event.reason}`;
   }
@@ -45,12 +50,32 @@ function resolveHintKey(event: NodeRecoveryEvent): string | null {
 }
 
 /**
+ * @param event - The current recovery event.
+ * @param language - i18n.language, for the date.
+ * @returns The fork, epoch and date the FORK_UNSUPPORTED hints name.
+ */
+function forkOptions(
+  event: NodeRecoveryEvent,
+  language: string,
+): Record<string, string | number> {
+  const { fork } = event;
+  if (!fork) return {};
+  return {
+    fork: fork.name,
+    ...(fork.epoch === null ? {} : { epoch: fork.epoch }),
+    ...(fork.atMs === null
+      ? {}
+      : { date: formatDateTime(fork.atMs, language) }),
+  };
+}
+
+/**
  * Full-width banner reporting staged node recovery (retry, verify, quarantine,
  * resync) and blocking conditions, with a retry action when user input is needed.
  * @returns The banner, or null while the node is not in recovery.
  */
 export function NodeRecoveryBanner(): JSX.Element | null {
-  const { t } = useTranslation(["node"]);
+  const { t, i18n } = useTranslation(["node"]);
   const { event, isRetrying, retry } = useNodeRecovery();
   if (!event) return null;
 
@@ -72,7 +97,12 @@ export function NodeRecoveryBanner(): JSX.Element | null {
           })}
         </p>
         {hintKey && (
-          <p className="opacity-90">{t(hintKey, { port: event.port })}</p>
+          <p className="opacity-90">
+            {t(hintKey, {
+              port: event.port,
+              ...forkOptions(event, i18n.language),
+            })}
+          </p>
         )}
         {event.failureLine && (
           <p className="mt-1 text-xs opacity-90">

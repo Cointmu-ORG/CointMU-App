@@ -18,4 +18,34 @@ describe("node recovery hints", () => {
       expect(missing).toEqual([]);
     },
   );
+
+  const CHECKPOINT_REASONS = [
+    NodeBlockReason.OFF_CAMPUS_NO_GATEWAY,
+    NodeBlockReason.CHECKPOINT_MISMATCH,
+  ];
+  const IPV4 = /\b\d{1,3}(\.\d{1,3}){3}\b/;
+
+  it.each(CHECKPOINT_REASONS)(
+    "the %s text names no ZeroTier and no address in any locale",
+    (reason) => {
+      const leaks = Object.entries(NODE_LOCALES)
+        .map(([path, node]) => [path, node.recovery.hint[reason] ?? ""])
+        .filter(
+          ([, text]) =>
+            /zerotier/i.test(text) || IPV4.test(text) || text.includes("://"),
+        );
+
+      expect(leaks).toEqual([]);
+    },
+  );
+
+  it("the off-campus text in id uses Anda", () => {
+    const id = Object.entries(NODE_LOCALES).find(([path]) =>
+      path.includes("/id/"),
+    )?.[1];
+    const text = id?.recovery.hint[NodeBlockReason.OFF_CAMPUS_NO_GATEWAY];
+
+    expect(text).toContain("Anda");
+    expect(text).not.toMatch(/\bkamu\b/i);
+  });
 });

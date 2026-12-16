@@ -29,6 +29,12 @@ interface ClientPins {
 
 const PINS: Record<NodeClient, ClientPins> = pins;
 
+/** The consensus forks each pinned client runs, for the fork check (R17). */
+export type NodePins = Readonly<
+  Record<NodeClient, { readonly forks: readonly string[] }>
+>;
+export const NODE_PINS: NodePins = PINS;
+
 const PLATFORM_KEYS: readonly PlatformKey[] = [
   "linux-x64",
   "win32-x64",

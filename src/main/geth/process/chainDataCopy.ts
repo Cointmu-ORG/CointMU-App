@@ -73,7 +73,7 @@ export async function treeStats(dir: string): Promise<TreeStats> {
  * @param path - A path that may not exist yet.
  * @returns The path itself or its closest existing parent.
  */
-async function closestExisting(path: string): Promise<string> {
+export async function closestExisting(path: string): Promise<string> {
   let current = path;
   while (!(await lstat(current).catch(() => null))) {
     const parent = dirname(current);

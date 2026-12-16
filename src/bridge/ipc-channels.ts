@@ -10,6 +10,7 @@ export const NODE_CHANNELS = {
   GET_STOP_WAIT: "node:get-stop-wait",
   IS_STARTING: "node:is-starting",
   STARTUP_DONE: "node:startup-done",
+  GET_FULL_MODE_AVAILABILITY: "node:get-full-mode-availability",
 } as const;
 
 export const BOOTNODE_CHANNELS = {

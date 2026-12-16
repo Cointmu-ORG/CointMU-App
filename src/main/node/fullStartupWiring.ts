@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { app } from "electron";
-import { NodeBlockReason } from "../../bridge/types";
+import { NodeBlockReason, type UnsupportedForkInfo } from "../../bridge/types";
 import { nimbusLog } from "../diagnostics/logging";
 import { getBootnodeConfig } from "../geth/bootnode/bootnodeWatcher";
 import {
@@ -25,7 +25,12 @@ import {
   resolveNimbusPorts,
 } from "../geth/process/ports";
 import { getActiveProfile } from "../network/activeNetwork";
-import { buildNimbusArgs } from "../nimbus/nimbusArgs";
+import { checkedPair } from "../network/finalizedCrossCheck";
+import { getBeaconData, GatewayUnreachableError } from "../network/gatewayHttp";
+import { PROBE_TIMEOUT_MS } from "../network/gatewayProbe";
+import { getGatewaySelector } from "../network/gatewayRpc";
+import { NODE_PINS } from "../nodeBinaries/pins";
+import { buildNimbusArgs, type NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import { nimbusBootstrapEnrs } from "../nimbus/nimbusBootnodes";
 import {
   hasValidatorKeys,
@@ -37,6 +42,13 @@ import { superviseNimbus } from "../nimbus/nimbusSupervision";
 import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
 import { stopNodeOrphansAtStart } from "../network/lightSession";
+import { isNimbusDbEmpty, readAgreedCheckpoint } from "./checkpoint";
+import { CHECKPOINT_PATHS, startCheckpointProxy } from "./checkpointProxy";
+import {
+  firstUnsupportedFork,
+  type ForkScheduleEntry,
+  parseForkSchedule,
+} from "./forkSchedule";
 import { checkFullModePreflight } from "./fullModePreflight";
 import {
   fullStartupSteps,
@@ -53,6 +65,7 @@ import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const LOCALHOST_ADDR = "127.0.0.1";
+const FORK_SCHEDULE_ROUTE = "/eth/v1/config/fork_schedule";
 
 const execFileAsync = promisify(execFile);
 
@@ -101,6 +114,7 @@ async function prepareFiles(store: AppStore): Promise<void> {
 async function startNimbus(
   store: AppStore,
   enrs: readonly string[],
+  checkpoint: NimbusCheckpoint | null,
 ): Promise<NimbusHandle | null> {
   const files = nodeFilePaths(nodeRoot(), getActiveProfile().id);
   const handle = await spawnNimbus({
@@ -110,7 +124,7 @@ async function startNimbus(
       ports: getNimbusPorts(),
       bootstrapEnrs: enrs,
       feeRecipient: feeRecipient(store),
-      checkpoint: null,
+      checkpoint,
     }),
     nodeRoot: nodeRoot(),
     resolveLaunch: () => resolveNodeLaunch("nimbus"),
@@ -124,8 +138,43 @@ async function startNimbus(
   return handle;
 }
 
-function block(reason: NodeBlockReason): void {
-  getNodeRecovery()?.blockStart(reason);
+function block(reason: NodeBlockReason, fork?: UnsupportedForkInfo): void {
+  getNodeRecovery()?.blockStart(reason, fork);
+}
+
+/** R17: no gateway or an odd answer leaves the pinned config to decide. */
+async function readGatewayForkSchedule(): Promise<
+  readonly ForkScheduleEntry[] | null
+> {
+  const endpoint = await getGatewaySelector()?.beaconEndpoint();
+  if (!endpoint) return null;
+  try {
+    const data = await getBeaconData(
+      endpoint,
+      FORK_SCHEDULE_ROUTE,
+      PROBE_TIMEOUT_MS,
+    );
+    return parseForkSchedule(data);
+  } catch (err) {
+    if (err instanceof GatewayUnreachableError) return null;
+    throw err;
+  }
+}
+
+async function checkForks(): Promise<UnsupportedForkInfo | null> {
+  const profile = getActiveProfile();
+  // The preflight already refused a profile without chain params.
+  if (profile.chainParams === null) return null;
+  const configYaml = await readFile(
+    join(chainConfigSourceDir(profile.id), "config.yaml"),
+    "utf8",
+  );
+  return firstUnsupportedFork({
+    configYaml,
+    pins: NODE_PINS,
+    gatewaySchedule: await readGatewayForkSchedule(),
+    params: profile.chainParams,
+  });
 }
 
 function sleep(ms: number): Promise<void> {
@@ -140,7 +189,8 @@ function supervise(
   superviseNimbus({
     first,
     nodeRoot: nodeRoot(),
-    start: () => startNimbus(store, enrs),
+    // A restart follows a ready Nimbus, whose database exists (R13).
+    start: () => startNimbus(store, enrs, null),
     rescanPorts: resolveNimbusPorts,
     store,
     sleep,
@@ -193,7 +243,7 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
       const moved = await moveValidatorKeysToHold(nodeRoot(), Date.now());
       console.warn(`[full:start] Guard placeholder held ${moved.length} keys`);
     },
-    startNimbus: () => startNimbus(store, enrs),
+    startNimbus: (checkpoint) => startNimbus(store, enrs, checkpoint),
     waitNimbusReady: () =>
       waitForNimbusHealth({
         url: `http://${LOCALHOST_ADDR}:${getNimbusPorts().rest}`,
@@ -204,7 +254,22 @@ export function createFullStartupDeps(store: AppStore): FullStartupDeps {
       }),
     onNimbusStarted: (handle) => supervise(store, enrs, handle),
     block,
+    checkForks,
     isStopping: isFullStopping,
+    isNimbusDbEmpty: () =>
+      isNimbusDbEmpty(
+        nodeFilePaths(nodeRoot(), getActiveProfile().id).nimbusDataDir,
+      ),
+    readAgreedCheckpoint: async () =>
+      readAgreedCheckpoint(
+        checkedPair((await getGatewaySelector()?.beaconPair()) ?? null),
+      ),
+    openCheckpointProxy: (gateway) =>
+      startCheckpointProxy({
+        fetch: (path, init) =>
+          gateway.fetch(`${gateway.beaconUrl}${String(path)}`, init),
+        allowedPaths: CHECKPOINT_PATHS,
+      }),
   };
 }
 

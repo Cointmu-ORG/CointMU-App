@@ -27,10 +27,34 @@ export const NodeBlockReason = {
   NIMBUS_CRASHED: "NIMBUS_CRASHED",
   /** Full mode: a start step failed; what started was stopped again. */
   FULL_START_FAILED: "FULL_START_FAILED",
+  /** Full mode, empty database: fewer than two gateways gave a checkpoint. */
+  OFF_CAMPUS_NO_GATEWAY: "OFF_CAMPUS_NO_GATEWAY",
+  /** Full mode, empty database: two gateways gave different checkpoints. */
+  CHECKPOINT_MISMATCH: "CHECKPOINT_MISMATCH",
+  /** Full mode: the network schedules a fork a pinned client cannot run. */
+  FORK_UNSUPPORTED: "FORK_UNSUPPORTED",
 } as const;
 
 export type NodeBlockReason =
   (typeof NodeBlockReason)[keyof typeof NodeBlockReason];
+
+/** The first fork behind FORK_UNSUPPORTED; epoch and time null when unreadable. */
+export interface UnsupportedForkInfo {
+  readonly name: string;
+  readonly epoch: number | null;
+  /** Activation, Unix ms. */
+  readonly atMs: number | null;
+}
+
+export type ResourceShortfall = "disk" | "ram";
+
+/** Payload of NODE_CHANNELS.GET_FULL_MODE_AVAILABILITY (R18). */
+export interface ResourceCheck {
+  readonly isEnough: boolean;
+  readonly freeDiskBytes: number;
+  readonly totalRamBytes: number;
+  readonly shortfall: readonly ResourceShortfall[];
+}
 
 /**
  * Payload of NODE_CHANNELS.RECOVERY. Carries codes only; the renderer maps
@@ -43,6 +67,8 @@ export interface NodeRecoveryEvent {
   readonly reason?: NodeBlockReason;
   /** The port geth failed to bind, for PORT_RESERVED. */
   readonly port?: number;
+  /** The fork full mode cannot run, for FORK_UNSUPPORTED. */
+  readonly fork?: UnsupportedForkInfo;
   readonly backupName?: string;
   readonly needsAttention?: boolean;
   /** FAILED only: the classifier kind of the last Fatal/CRIT or corruption line. */
