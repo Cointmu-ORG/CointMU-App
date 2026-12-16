@@ -40,7 +40,7 @@ export interface FullStartupDeps {
   readonly block: (reason: NodeBlockReason, fork?: UnsupportedForkInfo) => void;
   /** R17: the first scheduled fork a pinned client cannot run, or null. */
   readonly checkForks: () => Promise<UnsupportedForkInfo | null>;
-  /** isFullStopping: a quit or restart began; spawn nothing more. */
+  /** A quit, restart or newer start began (stopCheckForRun); spawn nothing more. */
   readonly isStopping: () => boolean;
   /** R13: only an empty Nimbus database needs a checkpoint. */
   readonly isNimbusDbEmpty: () => Promise<boolean>;
@@ -169,8 +169,13 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
   let agreed: AgreedCheckpoint | null = null;
 
   const fail = (stage: string, err: unknown): void => {
-    console.error(`[full:start] ${stage} failed; full mode not started:`, err);
     isHalted = true;
+    // A stop the user asked for (quit, going light) is no failure to report.
+    if (deps.isStopping()) {
+      console.warn(`[full:start] ${stage} ended by a stop:`, err);
+      return;
+    }
+    console.error(`[full:start] ${stage} failed; full mode not started:`, err);
     deps.block(NodeBlockReason.FULL_START_FAILED);
   };
 
@@ -200,12 +205,14 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
       }
     },
     spawn: async () => {
-      if (isHalted) return;
+      if (isHalted || deps.isStopping()) return;
       try {
         await deps.spawnGeth();
         if (!(await deps.waitGethReady())) {
           throw new FullStartError("geth did not report ready");
         }
+        // The stop may have run before this geth spawned: stop it here.
+        if (deps.isStopping()) throw new FullStartError("stopped");
         if (await deps.hasKeys()) await deps.holdKeys();
       } catch (err) {
         await deps.stopGeth();

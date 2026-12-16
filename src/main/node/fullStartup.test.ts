@@ -257,6 +257,56 @@ describe("fullStartupSteps", () => {
     expect(calls.at(-1)).toBe("gate");
   });
 
+  it("spawns no geth once a stop began during the prepare step", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        prepare: async () => {
+          isStopped = true;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).not.toContain("geth");
+    expect(calls.some((call) => call.startsWith("block"))).toBe(false);
+  });
+
+  it("stops geth without a block when the stop came while geth started", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        waitGethReady: async () => {
+          isStopped = true;
+          return false;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).toContain("stop geth");
+    expect(calls.some((call) => call.startsWith("block"))).toBe(false);
+  });
+
+  it("stops a geth that became ready after a stop began", async () => {
+    let isStopped = false;
+
+    await run(
+      okDeps({
+        waitGethReady: async () => {
+          isStopped = true;
+          return true;
+        },
+        isStopping: () => isStopped,
+      }),
+    );
+
+    expect(calls).toContain("stop geth");
+    expect(calls).not.toContain("guard");
+  });
+
   it("stops geth when the binary of Nimbus fails its check", async () => {
     await run(okDeps({ startNimbus: record("nimbus", null) }));
 

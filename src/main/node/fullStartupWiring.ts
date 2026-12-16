@@ -56,8 +56,8 @@ import {
   type FullStartupDeps,
 } from "./fullStartup";
 import {
-  isFullStopping,
   resetFullStop,
+  stopCheckForRun,
   stopFullNodeNow,
   trackNimbus,
   whenFullStopped,
@@ -202,10 +202,14 @@ function sleep(ms: number): Promise<void> {
 }
 
 function supervise(
-  store: AppStore,
-  enrs: readonly string[],
+  run: {
+    readonly store: AppStore;
+    readonly enrs: readonly string[];
+    readonly isStopped: () => boolean;
+  },
   first: NimbusHandle,
 ): void {
+  const { store, enrs } = run;
   superviseNimbus({
     first,
     nodeRoot: nodeRoot(),
@@ -215,7 +219,7 @@ function supervise(
     store,
     sleep,
     now: Date.now,
-    isStopping: isFullStopping,
+    isStopping: run.isStopped,
     onHandle: trackNimbus,
     onGiveUp: (cause) => {
       console.error("[nimbus:exit] Full mode paused:", cause);
@@ -237,6 +241,8 @@ export function createFullStartupDeps(
   options: FullStartOptions = NO_DOWNLOAD,
 ): FullStartupDeps {
   let enrs: readonly string[] = [];
+  // This start's own check: a newer start ends its steps and restarts too.
+  const isStopped = stopCheckForRun();
   return {
     stopOrphans: stopNodeOrphansAtStart,
     preflight: async () => {
@@ -276,10 +282,10 @@ export function createFullStartupDeps(
         sleep,
         now: Date.now,
       }),
-    onNimbusStarted: (handle) => supervise(store, enrs, handle),
+    onNimbusStarted: (handle) => supervise({ store, enrs, isStopped }, handle),
     block: blockWith(store, options.onBlock),
     checkForks,
-    isStopping: isFullStopping,
+    isStopping: isStopped,
     isNimbusDbEmpty: () =>
       isNimbusDbEmpty(
         nodeFilePaths(nodeRoot(), getActiveProfile().id).nimbusDataDir,
@@ -297,6 +303,13 @@ export function createFullStartupDeps(
   };
 }
 
+let fullStackStarts = 0;
+
+/** @returns True while startFullStack runs (a switch, Retry or restart). */
+export function isFullStackStarting(): boolean {
+  return fullStackStarts > 0;
+}
+
 /**
  * Starts the full stack without the launch gate, after any full stop still
  * running (a switch back from light).
@@ -308,23 +321,28 @@ export async function startFullStack(
   store: AppStore,
   options: FullStartOptions,
 ): Promise<NodeBlockReason | null> {
-  await whenFullStopped();
-  resetFullStop();
-  let reason: NodeBlockReason | null = null;
-  const steps = fullStartupSteps(
-    createFullStartupDeps(store, {
-      ...options,
-      onBlock: (blocked) => {
-        reason = blocked;
-        options.onBlock?.(blocked);
-      },
-    }),
-  );
-  await steps.stopOrphan();
-  await steps.prepareIpc();
-  await steps.spawn();
-  await steps.spawnNimbus();
-  return reason;
+  fullStackStarts += 1;
+  try {
+    await whenFullStopped();
+    resetFullStop();
+    let reason: NodeBlockReason | null = null;
+    const steps = fullStartupSteps(
+      createFullStartupDeps(store, {
+        ...options,
+        onBlock: (blocked) => {
+          reason = blocked;
+          options.onBlock?.(blocked);
+        },
+      }),
+    );
+    await steps.stopOrphan();
+    await steps.prepareIpc();
+    await steps.spawn();
+    await steps.spawnNimbus();
+    return reason;
+  } finally {
+    fullStackStarts -= 1;
+  }
 }
 
 /**

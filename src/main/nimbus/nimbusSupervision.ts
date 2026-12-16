@@ -24,7 +24,7 @@ export interface NimbusSupervisionDeps {
   };
   readonly sleep: (ms: number) => Promise<void>;
   readonly now: () => number;
-  /** True once the app asked full mode to stop. */
+  /** True once the app asked full mode to stop or a newer start replaced it. */
   readonly isStopping: () => boolean;
   /** Each restarted Nimbus, so a stop reaches the current one. */
   readonly onHandle: (handle: NimbusHandle) => void;
@@ -82,6 +82,11 @@ async function handleExit(
   const next = await deps.start();
   if (next === null) {
     deps.onGiveUp(new Error("Nimbus could not be restarted"));
+    return null;
+  }
+  // A stop or a newer start came during the restart: this Nimbus is late.
+  if (deps.isStopping()) {
+    await next.stop();
     return null;
   }
   deps.onHandle(next);

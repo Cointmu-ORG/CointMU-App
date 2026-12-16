@@ -135,4 +135,43 @@ describe("stopFullNode", () => {
 
     expect(fullStop.hasTrackedNimbus()).toBe(true);
   });
+
+  it("stops a Nimbus that spawned during a quit before the quit settles", async () => {
+    let releaseGeth: () => void = () => undefined;
+    const slowGeth = (): Promise<void> =>
+      new Promise((resolve) => {
+        releaseGeth = () => {
+          calls.push("geth stopped");
+          resolve();
+        };
+      });
+    const stop = fullStop.stopFullNodeNow(slowGeth);
+
+    fullStop.trackNimbus(nimbusStoppedIn(5));
+    releaseGeth();
+    await stop;
+
+    expect(calls).toContain("nimbus stopped");
+    expect(fullStop.hasTrackedNimbus()).toBe(false);
+  });
+});
+
+describe("stopCheckForRun", () => {
+  it("reports an earlier run stopped once a new run starts", async () => {
+    const firstRun = fullStop.stopCheckForRun();
+    await fullStop.stopFullNodeNow(stopGeth);
+    fullStop.resetFullStop();
+    const secondRun = fullStop.stopCheckForRun();
+
+    expect(firstRun()).toBe(true);
+    expect(secondRun()).toBe(false);
+  });
+
+  it("reports the current run stopped while a stop runs", () => {
+    const run = fullStop.stopCheckForRun();
+
+    void fullStop.stopFullNodeNow(stopGeth);
+
+    expect(run()).toBe(true);
+  });
 });
