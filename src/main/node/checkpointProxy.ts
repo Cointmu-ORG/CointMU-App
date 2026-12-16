@@ -79,7 +79,7 @@ async function forward(
       headers: accept === undefined ? {} : { Accept: accept },
     });
   } catch (err) {
-    console.warn(`[full:checkpoint] ${path} not forwarded:`, err);
+    console.warn("[full:checkpoint] %s not forwarded:", path, err);
     return refuse(res, HttpStatus.BAD_GATEWAY);
   }
   res.writeHead(response.status, passedHeaders(response.headers));
@@ -88,7 +88,7 @@ async function forward(
   // The DOM and node:stream/web typings of one runtime ReadableStream differ.
   const body = response.body as WebReadableStream<Uint8Array>;
   pipeline(Readable.fromWeb(body), res, (err) => {
-    if (err) console.warn(`[full:checkpoint] ${path} cut off:`, err.message);
+    if (err) console.warn("[full:checkpoint] %s cut off:", path, err.message);
   });
 }
 
