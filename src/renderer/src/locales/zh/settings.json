@@ -226,6 +226,23 @@
   },
   "system": "系统",
   "networkSettings": {
+    "nodeMode": {
+      "section": "节点模式",
+      "title": "CointMU 如何连接链",
+      "desc": "轻量模式通过 CointMU 服务器读取链数据。完整节点会在这台电脑上运行 geth 和 Nimbus。",
+      "light": "轻量（默认）",
+      "full": "完整节点",
+      "starting": "完整节点模式正在启动。在你的节点追上之前，读取仍使用 CointMU 服务器。",
+      "checking": "正在检查这台电脑能否运行完整节点…",
+      "checkFailed": "无法检查这台电脑能否运行完整节点。",
+      "disk": "完整节点模式至少需要 20 GB 可用磁盘空间。",
+      "ram": "完整节点模式需要约 8 GB 内存。",
+      "LOW_RESOURCES": "这台电脑的可用磁盘空间或内存不足以运行完整节点。",
+      "confirmTitle": "关闭完整节点？",
+      "confirmBody": "完整节点关闭期间，你的验证者会离线。它会错过职责并损失少量质押；不会被罚没。",
+      "confirm": "切换到轻量模式",
+      "switchFailed": "无法更改节点模式。"
+    },
     "subtitle": "网络、节点、同步和引导节点",
     "activeNetwork": "活动网络",
     "networkTitle": "网络",

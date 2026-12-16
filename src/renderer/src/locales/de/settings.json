@@ -226,6 +226,23 @@
   },
   "system": "System",
   "networkSettings": {
+    "nodeMode": {
+      "section": "Node-Modus",
+      "title": "Wie CointMU die Chain erreicht",
+      "desc": "Light liest die Chain über die CointMU-Server. Full Node führt geth und Nimbus auf diesem Computer aus.",
+      "light": "Light (Standard)",
+      "full": "Full Node",
+      "starting": "Der Full-Node-Modus startet. Bis Ihr Node aufgeholt hat, wird weiter über die CointMU-Server gelesen.",
+      "checking": "Prüfe, ob dieser Computer einen Full Node ausführen kann …",
+      "checkFailed": "Es konnte nicht geprüft werden, ob dieser Computer einen Full Node ausführen kann.",
+      "disk": "Der Full-Node-Modus braucht mindestens 20 GB freien Speicherplatz.",
+      "ram": "Der Full-Node-Modus braucht etwa 8 GB Arbeitsspeicher.",
+      "LOW_RESOURCES": "Dieser Computer hat zu wenig freien Speicherplatz oder Arbeitsspeicher für einen Full Node.",
+      "confirmTitle": "Full Node ausschalten?",
+      "confirmBody": "Ihr Validator ist offline, solange der Full Node aus ist. Er verpasst seine Aufgaben und verliert etwas Stake; er wird nicht geslasht.",
+      "confirm": "Zu Light wechseln",
+      "switchFailed": "Der Node-Modus konnte nicht geändert werden."
+    },
     "subtitle": "Netzwerk, Peers, Synchronisation und Bootnodes",
     "activeNetwork": "Aktives Netzwerk",
     "networkTitle": "Netzwerk",

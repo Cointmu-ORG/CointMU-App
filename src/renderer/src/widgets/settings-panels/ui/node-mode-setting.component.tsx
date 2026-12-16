@@ -1,0 +1,210 @@
+import { useEffect, useState, type JSX } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  NodeMode,
+  SwitchRefusal,
+  type FullModeAvailability,
+} from "@bridge/types";
+import { getFullModeAvailability, setNodeMode } from "@/shared/api";
+import {
+  refusalMessageOf,
+  useIsFullNodeMode,
+  type RefusalMessage,
+} from "@/shared/model";
+import { DIALOG_BUTTON_CLASS, SettingsDialog } from "@/shared/ui";
+import {
+  SettingChoice,
+  SettingRow,
+  SettingsGroup,
+} from "./setting-controls.component";
+
+const KEY = "settings:networkSettings.nodeMode";
+
+type Availability =
+  | { readonly kind: "loading" }
+  | { readonly kind: "failed" }
+  | { readonly kind: "ready"; readonly value: FullModeAvailability };
+
+const message = (suffix: string): RefusalMessage => ({
+  key: `${KEY}.${suffix}`,
+  values: {},
+});
+
+/** @returns Why Full is off now, or null when it may be chosen. */
+function fullOffReason(
+  availability: Availability,
+  language: string,
+): RefusalMessage | null {
+  if (availability.kind === "loading") return message("checking");
+  if (availability.kind === "failed") return message("checkFailed");
+  const { resources, refusal } = availability.value;
+  // R18: one shortfall at a time, disk first.
+  const shortfall = resources.shortfall[0];
+  if (shortfall !== undefined) return message(shortfall);
+  return refusal === null ? null : refusalMessageOf(refusal, language);
+}
+
+/** Reads main's availability check once per mount (Task C3). */
+function useAvailability(): Availability {
+  const [availability, setAvailability] = useState<Availability>({
+    kind: "loading",
+  });
+  useEffect(() => {
+    let isMounted = true;
+    getFullModeAvailability()
+      .then((value) => {
+        if (isMounted) setAvailability({ kind: "ready", value });
+      })
+      .catch((err: unknown) => {
+        console.error("[node-mode] Availability check failed", err);
+        if (isMounted) setAvailability({ kind: "failed" });
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+  return availability;
+}
+
+type SwitchRequest = { mode: NodeMode; isConfirmed?: boolean };
+
+interface ModeSwitch {
+  readonly note: RefusalMessage | null;
+  readonly isBusy: boolean;
+  readonly isConfirming: boolean;
+  readonly request: (request: SwitchRequest) => Promise<void>;
+  readonly cancelConfirmation: () => void;
+}
+
+/** Sends switch requests to main and keeps what the row says about them. */
+function useModeSwitch(language: string): ModeSwitch {
+  const [note, setNote] = useState<RefusalMessage | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const request = async (switchRequest: SwitchRequest): Promise<void> => {
+    setIsBusy(true);
+    setNote(null);
+    try {
+      const result = await setNodeMode(switchRequest);
+      setIsConfirming(
+        !result.ok && result.reason === SwitchRefusal.NEEDS_CONFIRMATION,
+      );
+      if (result.ok) {
+        if (switchRequest.mode === NodeMode.FULL) setNote(message("starting"));
+        return;
+      }
+      setNote(refusalMessageOf(result, language));
+    } catch (err) {
+      console.error("[node-mode] Switch failed", err);
+      setNote(message("switchFailed"));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  return {
+    note,
+    isBusy,
+    isConfirming,
+    request,
+    cancelConfirmation: () => setIsConfirming(false),
+  };
+}
+
+/** The full → light question while a validator runs (doc 3.3 wording). */
+function LeaveFullDialog({
+  isBusy,
+  onCancel,
+  onConfirm,
+}: {
+  readonly isBusy: boolean;
+  readonly onCancel: () => void;
+  readonly onConfirm: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  return (
+    <SettingsDialog
+      title={t(`${KEY}.confirmTitle`)}
+      onClose={onCancel}
+      actions={
+        <>
+          <button className={DIALOG_BUTTON_CLASS.secondary} onClick={onCancel}>
+            {t("settings:general.cancel")}
+          </button>
+          <button
+            className={DIALOG_BUTTON_CLASS.danger}
+            disabled={isBusy}
+            onClick={onConfirm}
+          >
+            {t(`${KEY}.confirm`)}
+          </button>
+        </>
+      }
+    >
+      <p>{t(`${KEY}.confirmBody`)}</p>
+    </SettingsDialog>
+  );
+}
+
+/**
+ * Settings → Network → Node mode: Light (default) or Full node, switched
+ * while the app runs. Full is disabled with the reason main gives; leaving
+ * full with a running validator asks first.
+ * @returns The setting and its confirmation.
+ */
+export function NodeModeSetting(): JSX.Element {
+  const { t, i18n } = useTranslation();
+  const isFull = useIsFullNodeMode();
+  const availability = useAvailability();
+  const modeSwitch = useModeSwitch(i18n.language);
+  const current = isFull ? NodeMode.FULL : NodeMode.LIGHT;
+  const offReason = isFull ? null : fullOffReason(availability, i18n.language);
+  const shown = offReason ?? modeSwitch.note;
+
+  return (
+    <SettingsGroup title={t(`${KEY}.section`)}>
+      <SettingRow
+        title={t(`${KEY}.title`)}
+        description={
+          <>
+            {t(`${KEY}.desc`)}
+            {shown && (
+              <span role="status" className="block mt-1">
+                {t(shown.key, shown.values)}
+              </span>
+            )}
+          </>
+        }
+      >
+        <SettingChoice<NodeMode>
+          label={t(`${KEY}.title`)}
+          value={current}
+          options={[
+            {
+              value: NodeMode.LIGHT,
+              label: t(`${KEY}.light`),
+              isDisabled: modeSwitch.isBusy,
+            },
+            {
+              value: NodeMode.FULL,
+              label: t(`${KEY}.full`),
+              isDisabled: modeSwitch.isBusy || offReason !== null,
+            },
+          ]}
+          onChange={(mode) => {
+            if (mode !== current) void modeSwitch.request({ mode });
+          }}
+        />
+      </SettingRow>
+      {modeSwitch.isConfirming && (
+        <LeaveFullDialog
+          isBusy={modeSwitch.isBusy}
+          onCancel={modeSwitch.cancelConfirmation}
+          onConfirm={() =>
+            void modeSwitch.request({ mode: NodeMode.LIGHT, isConfirmed: true })
+          }
+        />
+      )}
+    </SettingsGroup>
+  );
+}

@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { SettingsStore } from "@/features/settings";
-import { isFullNodeMode } from "@/shared/model";
+import { useIsFullNodeMode } from "@/shared/model";
 import { LanguageSwitcher } from "./language-switcher.component";
 import { WindowSettings } from "./window-settings.component";
 import { ChainDataSettings } from "./chain-data-settings.component";
@@ -65,6 +65,7 @@ export function GeneralSettings({
   onUpdate,
 }: GeneralSettingsProps): JSX.Element {
   const { t } = useTranslation();
+  const isFull = useIsFullNodeMode();
 
   return (
     <div>
@@ -107,7 +108,7 @@ export function GeneralSettings({
           onUpdate={onUpdate}
         />
 
-        {isFullNodeMode() && <ChainDataSettings />}
+        {isFull && <ChainDataSettings />}
 
         <UpdatesSettings />
 

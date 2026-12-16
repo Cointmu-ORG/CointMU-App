@@ -226,6 +226,23 @@
   },
   "system": "System",
   "networkSettings": {
+    "nodeMode": {
+      "section": "Node mode",
+      "title": "How CointMU reaches the chain",
+      "desc": "Light reads the chain through the CointMU servers. Full node runs geth and Nimbus on this computer.",
+      "light": "Light (default)",
+      "full": "Full node",
+      "starting": "Full node mode is starting. Reads stay on the CointMU servers until your node has caught up.",
+      "checking": "Checking whether this computer can run a full node…",
+      "checkFailed": "Couldn't check whether this computer can run a full node.",
+      "disk": "Full node mode needs at least 20 GB of free disk space.",
+      "ram": "Full node mode needs about 8 GB of RAM.",
+      "LOW_RESOURCES": "This computer doesn't have enough free disk space or memory for a full node.",
+      "confirmTitle": "Turn off the full node?",
+      "confirmBody": "Your validator goes offline while the full node is off. It misses its duties and loses a little stake; it is not slashed.",
+      "confirm": "Switch to light",
+      "switchFailed": "Couldn't change the node mode."
+    },
     "subtitle": "Network, peers, sync, and bootnodes",
     "activeNetwork": "Active Network",
     "networkTitle": "Network",

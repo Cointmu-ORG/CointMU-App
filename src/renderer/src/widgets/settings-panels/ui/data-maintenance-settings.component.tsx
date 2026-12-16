@@ -6,7 +6,7 @@ import {
   useIsNodeStarting,
 } from "@/features/chain-maintenance";
 import { formatBytes } from "@/shared/lib";
-import { isFullNodeMode } from "@/shared/model";
+import { useIsFullNodeMode } from "@/shared/model";
 import {
   SettingButton,
   SettingRow,
@@ -32,7 +32,7 @@ export function DataMaintenanceSettings(): JSX.Element {
   }, [refresh]);
   const backupBytes = resync.info?.backupSizeBytes ?? 0;
   // Resync and its backup are geth's; main refuses them in light mode.
-  const isFull = isFullNodeMode();
+  const isFull = useIsFullNodeMode();
 
   return (
     <SettingsGroup title={t("settings:maintenance.title")}>
