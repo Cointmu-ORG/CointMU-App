@@ -18,6 +18,7 @@ import type {
   NftMedia,
   ExplorerIndexStatus,
   JsonRpcEnvelope,
+  ServerReachability,
   MinerDistributionResult,
   MinerRange,
   MiningAutoStartState,
@@ -64,6 +65,12 @@ interface CointmuAPI {
   getRpcPort: () => Promise<number>;
   rpc: {
     call: (method: string, params?: unknown[]) => Promise<JsonRpcEnvelope>;
+  };
+  servers: {
+    getReachability: () => Promise<ServerReachability>;
+    onReachability: (
+      callback: (state: ServerReachability) => void,
+    ) => () => void;
   };
   getCpuUsage: () => Promise<number>;
   getNodeStatus: () => Promise<{

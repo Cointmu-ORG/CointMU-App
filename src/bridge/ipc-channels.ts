@@ -23,6 +23,11 @@ export const RPC_CHANNELS = {
   CALL: "rpc:call",
 } as const;
 
+export const SERVER_CHANNELS = {
+  GET_REACHABILITY: "server:get-reachability",
+  REACHABILITY: "server:reachability",
+} as const;
+
 export const SYSTEM_CHANNELS = {
   GET_APP_INFO: "system:get-app-info",
 } as const;

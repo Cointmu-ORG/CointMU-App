@@ -31,13 +31,13 @@ const TEXT: ShellText = {
 };
 
 describe("describeTrayStatus", () => {
-  it("lists sync, mining and peers", () => {
+  it("lists sync and peers, never mining: 1.11 does not mine", () => {
     expect(
       describeTrayStatus(
         { isOnline: true, syncPercent: 42.9, isMining: true, peers: 3 },
         TEXT,
       ),
-    ).toEqual(["Syncing 42%", "Mining", "Peers: 3"]);
+    ).toEqual(["Syncing 42%", "Peers: 3"]);
   });
 
   it("shows only offline when the node does not answer", () => {
@@ -51,56 +51,24 @@ describe("describeTrayStatus", () => {
 });
 
 describe("buildTrayMenuTemplate", () => {
-  const actions = (isMiningEnabled: boolean) => ({
-    showWindow: vi.fn(),
-    isMiningEnabled: () => isMiningEnabled,
-    setMiningEnabled: vi.fn(() => Promise.resolve()),
-    readStatus: vi.fn(),
-    quit: vi.fn(),
-  });
-
-  it("offers the opposite mining action and wires Quit to the normal quit", () => {
-    const wired = actions(true);
+  it("has no mining item and wires Quit to the normal quit", () => {
+    const wired = { showWindow: vi.fn(), readStatus: vi.fn(), quit: vi.fn() };
     const menu = buildTrayMenuTemplate(["Synced"], TEXT, wired);
 
     expect(menu.map((item) => item.label ?? item.type)).toEqual([
       "Synced",
       "separator",
       "Open",
-      "Stop",
       "separator",
       "Quit",
     ]);
     expect(menu[0].enabled).toBe(false);
-    menu[3].click?.(
-      {} as Electron.MenuItem,
-      undefined,
-      {} as Electron.KeyboardEvent,
-    );
-    expect(wired.setMiningEnabled).toHaveBeenCalledWith(false);
-    menu[5].click?.(
+    menu[4].click?.(
       {} as Electron.MenuItem,
       undefined,
       {} as Electron.KeyboardEvent,
     );
     expect(wired.quit).toHaveBeenCalledOnce();
-  });
-
-  it("shows the window when mining cannot start", async () => {
-    const wired = {
-      ...actions(false),
-      setMiningEnabled: vi.fn(() => Promise.reject(new Error("no address"))),
-    };
-    const menu = buildTrayMenuTemplate([], TEXT, wired);
-
-    menu
-      .find((item) => item.label === "Start")
-      ?.click?.(
-        {} as Electron.MenuItem,
-        undefined,
-        {} as Electron.KeyboardEvent,
-      );
-    await vi.waitFor(() => expect(wired.showWindow).toHaveBeenCalledOnce());
   });
 });
 

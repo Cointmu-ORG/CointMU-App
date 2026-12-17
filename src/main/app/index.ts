@@ -7,75 +7,43 @@ import { initUpdater } from "./updater";
 import { registerRendererRpcHandler } from "../ipc/rendererRpc";
 import { startExtensionSyncServer } from "../extension/extensionSyncServer";
 import { registerDiagnosticsHandlers } from "../diagnostics/diagnosticsIpc";
-import { getRpcPort, resolveGethPorts } from "../geth/process/ports";
-import {
-  loadNetworkId,
-  resolveDataDir,
-  resolveDataRoot,
-  setDataRoot,
-} from "../geth/process/networkConfig";
+import { getRpcPort } from "../geth/process/ports";
+import { loadNetworkId, setDataRoot } from "../geth/process/networkConfig";
 import { storedDataRoot } from "../geth/process/chainDataMove";
-import { watchGethPriority } from "../geth/process/gethPrioritySetup";
-import { restartNodeByUser } from "../geth/process/nodeRestart";
-import { registerChainDataHandlers } from "../ipc/chainDataIpc";
-import { registerChainResyncHandlers } from "../ipc/chainResyncIpc";
-import { registerMaintenanceHandlers } from "../ipc/maintenanceIpc";
 import { registerClipboardHandlers } from "../ipc/clipboardIpc";
 import { CHAIN_DATA_ROOT_KEY } from "../store/settingRules";
 import { startSession } from "./session";
 import { createWindow } from "./window";
 import { syncLoginItemFromOs } from "./loginItem";
 import { createAppStore } from "../store/appStore";
-import { prepareGethIpcEndpoint } from "../geth/process/ipcEndpointLifecycle";
-import { runNodeStartup } from "../geth/process/nodeStartup";
-import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import {
-  attachNodeRecovery,
-  spawnGethProcess,
-} from "../geth/process/gethProcess";
-import {
-  initGethIfNeeded,
-  resolveGethBinaryPath,
-} from "../geth/process/gethInit";
-import { supervisorFor } from "../geth/process/gethSupervisor";
-import {
-  GETH_GRACEFUL_TIMEOUT_MS,
-  stopOrphanedGeth,
-} from "../geth/process/orphanedGeth";
-import { createNodeRecovery } from "../geth/recovery/nodeRecovery";
-import { MiningController } from "../mining/miningController";
 import { registerWindowHandlers } from "../ipc/windowIpc";
 import { registerSettingsHandlers } from "../ipc/settingsIpc";
-import { registerBootnodeHandlers } from "../ipc/bootnodeIpc";
 import { registerWalletHandlers } from "../ipc/walletIpc";
 import { registerAppHandlers } from "../ipc/appIpc";
 import { registerNetworkHandlers } from "../ipc/networkIpc";
-import {
-  registerNodeControlHandlers,
-  registerNodeStatusHandlers,
-} from "../ipc/nodeIpc";
+import { registerNodeStatusHandlers } from "../ipc/nodeIpc";
 import { registerExplorerHandlers } from "../ipc/explorerIpc";
+import { registerServerHandlers } from "../ipc/serverIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
-import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
-import { createQuitConfirmation } from "./quitConfirmation";
+import { registerQuitHandler } from "./appQuit";
 import { setupTray } from "./traySetup";
-import { showGethStopWait } from "./gethStopNotice";
 import { applyStoredZoom } from "./windowZoom";
 import { guardWindowShortcuts } from "./windowShortcuts";
 import {
   queryIndexStatus,
   queryMinerDistribution,
   requestIndexRebuild,
+  startExplorerIndex,
 } from "../explorerIndex/explorerIndexService";
 
 const APP_USER_MODEL_ID = "com.cointmu.desktop";
 
-// A second instance would spawn a second geth on the same datadir and fail on
-// the database lock, so it quits and hands focus to the running instance.
+// A second instance would share the settings store and the extension bridge
+// port, so it quits and hands focus to the running instance.
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   app.quit();
@@ -89,6 +57,9 @@ app.on("second-instance", () => {
   win.focus();
 });
 
+// 1.11 reads balances, history and blocks from the CointMU servers: it never
+// starts, mines with or repairs the local node, and leaves its chain data as
+// it is. Node control, chain data and resync handlers are not registered.
 app.whenReady().then(async () => {
   if (!hasSingleInstanceLock) return;
   if (process.platform === "win32") {
@@ -108,7 +79,6 @@ app.whenReady().then(async () => {
 
   const store = await createAppStore();
   syncLoginItemFromOs(store);
-  // Before anything resolves the datadir: orphan check, init, spawn.
   setDataRoot(storedDataRoot(store.get(CHAIN_DATA_ROOT_KEY)));
 
   registerDiagnosticsHandlers(store);
@@ -118,12 +88,7 @@ app.whenReady().then(async () => {
   registerCryptoHandlers();
   registerSystemHandlers();
   registerNetworkHandlers();
-  registerNodeControlHandlers(store);
-  registerBootnodeHandlers(store);
   registerWindowHandlers();
-  registerChainDataHandlers(store);
-  registerChainResyncHandlers(store);
-  registerMaintenanceHandlers();
   registerClipboardHandlers(store);
   registerExplorerHandlers({
     minerDistribution: queryMinerDistribution,
@@ -133,23 +98,16 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
 
-  await resolveGethPorts();
-
   loadNetworkId();
 
-  attachNodeRecovery(createNodeRecovery(store));
-
-  const miningController = new MiningController(getRpcPort(), store);
   registerRendererRpcHandler(getRpcPort);
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
   const win = createWindow();
+  registerServerHandlers(win);
   applyStoredZoom(store, win);
-  showGethStopWait(win);
   initUpdater(win, store);
-  miningController.setWindow(win);
-  registerShellHandlers(setupTray(store, win, miningController));
-  setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  registerShellHandlers(setupTray(store, win));
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
 
@@ -164,30 +122,7 @@ app.whenReady().then(async () => {
     stopTokenScan();
   });
 
-  // After the window and every handler: the orphan stop can wait minutes for
-  // a geth still repairing, and the window shows that wait (#158). Restarts,
-  // moves, resyncs and cache clears wait for this (nodeStartup.ts).
-  try {
-    await runNodeStartup({
-      stopOrphan: () =>
-        stopOrphanedGeth(
-          resolveDataRoot(),
-          GETH_GRACEFUL_TIMEOUT_MS,
-          supervisorFor(resolveGethBinaryPath()),
-        ),
-      initGenesis: () => initGethIfNeeded(resolveDataDir()),
-      prepareIpc: () => prepareGethIpcEndpoint(store),
-      spawn: async () => {
-        watchGethPriority(store, () => restartNodeByUser(store));
-        await spawnGethProcess(store);
-      },
-    });
-  } finally {
-    if (!win.isDestroyed()) win.webContents.send(NODE_CHANNELS.STARTUP_DONE);
-    // Only now: before the spawn its node polls would fail and log for minutes.
-    miningController.beginAutoStart();
-  }
-
+  startExplorerIndex();
   void startTokenScan(store);
 });
 
