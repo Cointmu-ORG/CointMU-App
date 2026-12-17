@@ -62,6 +62,7 @@ import {
   trackNimbus,
   whenFullStopped,
 } from "./fullStop";
+import { FULL_START_STOPPED, type FullStartOutcome } from "./nodeModeSwitch";
 import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -315,16 +316,18 @@ export function isFullStackStarting(): boolean {
  * running (a switch back from light).
  * @param store - The settings store.
  * @param options - Download consent and the block listener.
- * @returns null once Nimbus is ready, else the reason the start blocked.
+ * @returns null once Nimbus is ready, FULL_START_STOPPED when a stop ended
+ *   the start, else the reason the start blocked.
  */
 export async function startFullStack(
   store: AppStore,
   options: FullStartOptions,
-): Promise<NodeBlockReason | null> {
+): Promise<FullStartOutcome> {
   fullStackStarts += 1;
   try {
     await whenFullStopped();
     resetFullStop();
+    const isStopped = stopCheckForRun();
     let reason: NodeBlockReason | null = null;
     const steps = fullStartupSteps(
       createFullStartupDeps(store, {
@@ -339,7 +342,8 @@ export async function startFullStack(
     await steps.prepareIpc();
     await steps.spawn();
     await steps.spawnNimbus();
-    return reason;
+    // A step that a stop ended blocks with no reason (fullStartupSteps).
+    return reason === null && isStopped() ? FULL_START_STOPPED : reason;
   } finally {
     fullStackStarts -= 1;
   }

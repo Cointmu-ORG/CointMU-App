@@ -32,10 +32,17 @@ import {
   startFullStack,
   type FullStartOptions,
 } from "./fullStartupWiring";
-import { hasTrackedNimbus, resetFullStop, stopFullNodeNow } from "./fullStop";
+import {
+  hasTrackedNimbus,
+  resetFullStop,
+  stopCheckForRun,
+  stopFullNodeNow,
+} from "./fullStop";
 import { startLocalNodeWatch, stopLocalNodeWatch } from "./localNodeWatch";
 import {
   createNodeModeSwitcher,
+  FULL_START_STOPPED,
+  type FullStartOutcome,
   type SwitchDeps,
   type SwitchRequest,
 } from "./nodeModeSwitch";
@@ -107,7 +114,7 @@ async function askDownload(): Promise<boolean> {
 function startFull(
   store: AppStore,
   options: FullStartOptions,
-): Promise<NodeBlockReason | null> {
+): Promise<FullStartOutcome> {
   ensureNodeRecovery(store).resume();
   return startFullStack(store, options);
 }
@@ -155,6 +162,7 @@ export function switchNodeMode(
 export function startFullAtLaunch(store: AppStore): Promise<void> {
   return switcherFor(store).startKeepingStoredMode(async () => {
     resetFullStop();
+    const isStopped = stopCheckForRun();
     let reason: NodeBlockReason | null = null;
     await runNodeStartup(
       fullStartupSteps(
@@ -166,7 +174,7 @@ export function startFullAtLaunch(store: AppStore): Promise<void> {
         }),
       ),
     );
-    return reason;
+    return reason === null && isStopped() ? FULL_START_STOPPED : reason;
   });
 }
 

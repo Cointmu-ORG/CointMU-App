@@ -5,7 +5,12 @@ import {
   SwitchRefusal,
   type FullModeAvailability,
 } from "../../bridge/types";
-import { createNodeModeSwitcher, type SwitchDeps } from "./nodeModeSwitch";
+import {
+  createNodeModeSwitcher,
+  FULL_START_STOPPED,
+  type FullStartOutcome,
+  type SwitchDeps,
+} from "./nodeModeSwitch";
 
 const ENOUGH: FullModeAvailability = {
   resources: {
@@ -22,7 +27,7 @@ interface Harness {
   readonly calls: string[];
   readonly stored: NodeMode[];
   mode: NodeMode;
-  finishStart: (reason: NodeBlockReason | null) => void;
+  finishStart: (reason: FullStartOutcome) => void;
 }
 
 function harness(overrides: Partial<SwitchDeps> = {}): Harness {
@@ -98,6 +103,21 @@ describe("switch light to full", () => {
     expect(h.stored).toEqual([NodeMode.LIGHT]);
     expect(h.calls).toContain("gateways only");
     expect(h.calls).not.toContain("local source on");
+  });
+
+  it("a start that a quit ended stores nothing and keeps the local node out", async () => {
+    const h = harness();
+    const switcher = createNodeModeSwitcher(h.deps);
+    await switcher.switchTo({ target: NodeMode.FULL });
+    await vi.waitFor(() => expect(h.calls).toContain("start"));
+
+    h.finishStart(FULL_START_STOPPED);
+    // A macrotask lets the settled start run all its steps first.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(h.stored).toEqual([]);
+    expect(h.calls).not.toContain("local source on");
+    expect(h.calls).not.toContain("gateways only");
   });
 
   it("a start that throws leaves light mode and stores light", async () => {
