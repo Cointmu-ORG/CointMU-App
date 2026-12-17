@@ -397,8 +397,11 @@ only):
 `NIMBUS_GRACEFUL_TIMEOUT_MS` follows the rule "largest stop × 2, rounded up to 5 s, at least
 15 s": it stays 15 000. `NIMBUS_READY_TIMEOUT_MS` stays 120 000 although the rule gives 20 000:
 the measurement on a real Windows machine (real chain, real disk, Defender) is part of phase 19,
-and a Nimbus that exits fails the start at once anyway. Not measured yet: a stop after an hour
-at the head and during backfill (the test node found no peer to sync from, see 2.4).
+and a Nimbus that exits fails the start at once anyway. After the devnet P2P fix (2.4), the same
+machine measured the stops that needed a synced node, each by switching to light: during backfill
+Nimbus 0.31 to 0.40 s and geth 0.06 to 0.26 s (3 stops); after 2 h 24 min following the head
+Nimbus 0.31 s and geth 0.13 s (1 stop). Nimbus stopped before geth every time. These stay far below both 15 s grace periods,
+so neither constant changes.
 **A killed main process** leaves Nimbus running on Linux and macOS (geth has its watcher,
 Nimbus has none); the next start stops it as an orphan first (seen on the devnet run: stopped in
 0.45 s, then geth and Nimbus started).
@@ -480,11 +483,26 @@ database, full mode starts without any gateway (R13).
 - Refusals, each from an empty node folder, with nothing started and light mode kept: one gateway
   configured, and all gateways blocked locally, give the off-campus message; free disk below
   20 GiB gives the disk message.
-- **Not reached: synced.** The local Nimbus found no peer that serves blocks. Discovery alone
-  (`--nat=none`, N16) found no node; a direct peer to the devnet bootnode connected, but the
-  bootnode closed each connection within 0.1 s of a block request, so the head stayed at the
-  checkpoint and geth had no head to follow. This needs a look on the devnet side; until then
-  "time to synced" is open.
+- **First run: synced not reached.** The devnet's only reachable beacon peer was its Nimbus,
+  which custodies a few data columns and keeps none before its own checkpoint, so it could not
+  serve range sync; the head stayed at the checkpoint.
+- **After the devnet fix** (its Lighthouse now publishes its P2P port and custodies every data
+  column; the build's bootnode list names both beacon nodes), from an empty node folder: Nimbus
+  ready in about 12 s with the checkpoint download, at the head 2 min 38 s after launch, geth
+  synced at 3 min 5 s, and the local node became the preferred source (2.6) at 3 min 7 s.
+  Backfill then ran at about 13 slots/s. A restart with a database 2.8 hours behind (about 1 680
+  slots) was synced in 6 min 5 s and preferred at 6 min 13 s.
+- **Leaving the selector:** a frozen Nimbus (SIGSTOP) was dropped 9.1 s later, at the first check;
+  after a real laptop sleep of about two hours it was dropped at the first check after waking; a
+  switch to light dropped it at once, before Nimbus got its interrupt. Reads stayed on the
+  gateways meanwhile. It came back 8 min after the freeze ended and 15 min after waking.
+- **Slow comebacks, a devnet limit:** with one beacon peer that serves blocks, forward sync paused
+  about 80 slots short of the head for about 2 minutes on every catch-up, and after the freeze and
+  the sleep that peer was gone for about 5 minutes. In one run, 40 minutes after joining, gossip
+  blocks from that peer stopped; Nimbus kept following through requests 3 to 7 slots behind, so
+  the local node stayed out of the selector by the 2-slot rule and reads stayed on the gateways.
+  Discovery still finds only that peer. Chain 1912 needs more than one such peer (migration plan,
+  CointMU-Node).
 
 ### 2.5 Resources and laptops
 
