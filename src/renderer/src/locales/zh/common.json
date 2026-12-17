@@ -1,6 +1,16 @@
 {
   "languageLabel": "语言",
   "languageDescription": "应用程序语言",
+  "readOnly": {
+    "sendDisabled": "此版本已关闭发送功能。迁移到权益证明（Proof of Stake）后，发送将在 CointMU 2.0 中恢复。"
+  },
+  "servers": {
+    "unreachableTitle": "无法连接 CointMU 服务器",
+    "unreachableBody": "请连接校园网络或 VPN，然后重试。",
+    "statusReachable": "已连接 CointMU 服务器",
+    "statusUnreachable": "无法连接 CointMU 服务器",
+    "statusChecking": "正在检查 CointMU 服务器…"
+  },
   "sidebar": {
     "connectedTo": "已连接到",
     "peers": "个节点",

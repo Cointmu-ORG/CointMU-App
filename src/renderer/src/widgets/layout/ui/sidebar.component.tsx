@@ -4,19 +4,8 @@ import { useTranslation } from "react-i18next";
 import { type UpdaterStatus } from "@/shared/lib";
 import { useAppStore } from "@/shared/model";
 import { NotificationCenter } from "@/features/notifications";
-import { usePeerHintKey } from "@/features/mining";
-import { MiningSwitchMarker } from "@/features/pos-transition";
-import {
-  Zap,
-  Grid,
-  Cpu,
-  Wallet,
-  Search,
-  Settings,
-  LockOpen,
-  TriangleAlert,
-} from "lucide-react";
-import { COINTMU_NETWORK } from "@bridge/network";
+import { ServerStatus } from "@/features/servers";
+import { Zap, Grid, Wallet, Search, Settings, LockOpen } from "lucide-react";
 import { PrivateAmount } from "@/shared/ui";
 import { useAppearanceStore } from "@/features/settings";
 import { navIconClass } from "../config/nav-icon-colors";
@@ -45,15 +34,12 @@ export function Sidebar({
   updateStatus,
 }: SidebarProps): JSX.Element {
   const balance = useAppStore((s) => s.balance);
-  const peerCount = useAppStore((s) => s.peerCount);
-  const peerHintKey = usePeerHintKey();
   const isColored = useAppearanceStore((s) => s.sidebarIconColors);
   const iconClass = (view: string): string | undefined =>
     navIconClass(view, activeView, isColored);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
-  const { t } = useTranslation(["common", "mining"]);
-  const peerHint = peerCount === 0 && peerHintKey ? t(peerHintKey) : null;
+  const { t } = useTranslation("common");
 
   const activeAccount =
     accounts.find((a) => a.address === activeWalletAddress) || accounts[0];
@@ -94,34 +80,7 @@ export function Sidebar({
       </div>
 
       <div className="px-4 py-2">
-        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-gray-900 border border-slate-100 dark:border-gray-800">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-medium text-slate-600">
-            {t("sidebar.connectedTo")}
-            <span className="font-semibold text-accent ml-1">
-              {COINTMU_NETWORK.name}
-            </span>
-          </span>
-          {peerHint && (
-            <span
-              role="img"
-              tabIndex={0}
-              title={peerHint}
-              aria-label={peerHint}
-              className="ml-auto text-amber-500 rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
-            >
-              <TriangleAlert className="w-3 h-3" aria-hidden="true" />
-            </span>
-          )}
-          <span
-            className={`${peerHint ? "" : "ml-auto "}text-[10px] font-bold text-slate-500`}
-          >
-            {peerCount !== null ? peerCount : "--"}
-          </span>
-          <span className="text-[10px] text-slate-400">
-            {t("sidebar.peers")}
-          </span>
-        </div>
+        <ServerStatus />
       </div>
 
       <div className="px-4 pt-5 pb-1">
@@ -140,20 +99,6 @@ export function Sidebar({
         >
           <Grid width={18} height={18} className={iconClass("dashboard")} />
           {t("sidebar.dashboard")}
-        </button>
-
-        <button
-          onClick={() => setActiveView("miner")}
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 text-left ${
-            activeView === "miner"
-              ? "bg-accent text-white shadow-sm shadow-accent/20"
-              : "text-slate-600 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-gray-800 hover:text-slate-800 dark:hover:text-gray-100"
-          }`}
-        >
-          <Cpu width={18} height={18} className={iconClass("miner")} />
-          {t("sidebar.mining")}
-          <MiningSwitchMarker />
-          <span className="ml-auto w-1.5 h-1.5 rounded-full bg-emerald-500" />
         </button>
 
         <button

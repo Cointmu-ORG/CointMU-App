@@ -1,6 +1,16 @@
 {
   "languageLabel": "Language",
   "languageDescription": "Application language",
+  "readOnly": {
+    "sendDisabled": "Sending is turned off in this version. It returns in CointMU 2.0 after the move to Proof of Stake."
+  },
+  "servers": {
+    "unreachableTitle": "Can't reach the CointMU servers",
+    "unreachableBody": "Connect to the campus network or VPN, then try again.",
+    "statusReachable": "Connected to the CointMU servers",
+    "statusUnreachable": "CointMU servers unreachable",
+    "statusChecking": "Checking the CointMU servers…"
+  },
   "sidebar": {
     "connectedTo": "Connected to",
     "peers": "peers",

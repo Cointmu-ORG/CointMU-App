@@ -4,12 +4,11 @@ import {
   useAdvancedStore,
 } from "@/features/settings";
 import { purgeSecondaryAccounts } from "@/entities/wallet";
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { CustomDropdown } from "@/shared/ui";
 import { LOG_LEVEL_LABEL_KEYS } from "@/shared/lib";
 import { LogLevel } from "@bridge/setting-values";
-import { DataMaintenanceSettings } from "./data-maintenance-settings.component";
 
 /**
  * Formats a byte count into a compact human-readable size string.
@@ -28,7 +27,7 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * Advanced settings pane. Self-contained: developer/RPC preferences come from
+ * Advanced settings pane. Self-contained: developer preferences come from
  * the advanced store, and the storage section reads the live datadir and chain
  * database size from the main process via IPC.
  * @returns The Advanced Settings form component.
@@ -39,7 +38,6 @@ export function AdvancedSettings(): JSX.Element {
   const storage = useAdvancedStore((s) => s.storage);
   const updateSettings = useAdvancedStore((s) => s.updateSettings);
   const fetchStorageInfo = useAdvancedStore((s) => s.fetchStorageInfo);
-  const [rpcPort, setRpcPort] = useState<number | null>(null);
 
   // A warn or error level (offered up to 1.7.4) runs geth at info (gethArgs.ts).
   const shownLogLevel =
@@ -48,10 +46,6 @@ export function AdvancedSettings(): JSX.Element {
   useEffect(() => {
     void fetchStorageInfo();
   }, [fetchStorageInfo]);
-
-  useEffect(() => {
-    void window.api.getRpcPort().then(setRpcPort);
-  }, []);
 
   const handlePurge = async (): Promise<void> => {
     if (window.confirm(t("settings:advanced.purgeWalletsConfirm"))) {
@@ -67,34 +61,6 @@ export function AdvancedSettings(): JSX.Element {
       </h2>
 
       <div className="space-y-8">
-        <section>
-          <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
-            {t("settings:advanced.rpcNetwork")}
-          </h3>
-          <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
-            <div className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:advanced.httpRpcTitle")}
-                </p>
-                {rpcPort !== null && (
-                  <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                    {t("settings:advanced.httpRpcDesc", { port: rpcPort })}
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={() => updateSettings({ httpRpc: !settings.httpRpc })}
-                className={`w-11 h-6 rounded-full flex items-center transition-colors px-0.5 ${settings.httpRpc ? "bg-emerald-500" : "bg-slate-200 dark:bg-gray-700"}`}
-              >
-                <div
-                  className={`w-5 h-5 bg-white rounded-full shadow-sm transform transition-transform ${settings.httpRpc ? "translate-x-5" : "translate-x-0"}`}
-                />
-              </button>
-            </div>
-          </div>
-        </section>
-
         <section>
           <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
             {t("settings:advanced.storage")}
@@ -179,8 +145,6 @@ export function AdvancedSettings(): JSX.Element {
             </div>
           </div>
         </section>
-
-        <DataMaintenanceSettings />
 
         <section>
           <h3 className="text-[10px] font-bold tracking-widest uppercase text-red-500 mb-3">

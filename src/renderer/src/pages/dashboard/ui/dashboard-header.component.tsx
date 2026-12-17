@@ -63,7 +63,9 @@ function DashboardHeader({
 
         <button
           onClick={onSend}
-          className="flex items-center gap-2 px-5 py-2 rounded-full bg-accent text-sm font-semibold text-white hover:opacity-80 transition-opacity shadow-sm shadow-accent/20"
+          disabled
+          title={t("common:readOnly.sendDisabled")}
+          className="flex items-center gap-2 px-5 py-2 rounded-full bg-accent text-sm font-semibold text-white hover:opacity-80 transition-opacity shadow-sm shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <ArrowUp width={14} height={14} strokeWidth={2.5} />
           {t("dashboard:header.send")}

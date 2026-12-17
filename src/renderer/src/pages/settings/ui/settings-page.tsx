@@ -1,8 +1,6 @@
 import {
   GeneralSettings,
   AppearanceSettings,
-  NetworkSettings,
-  MiningSettings,
   SecuritySettings,
   ConnectedSitesSettings,
   OtherConnectionsSettings,
@@ -23,8 +21,6 @@ import { ErrorReportingSettings } from "@/features/error-reporting";
 import {
   Sun,
   Image,
-  Zap,
-  Layers,
   Lock,
   Settings,
   Box,
@@ -39,8 +35,6 @@ export type SettingsCategory =
   | "general"
   | "appearance"
   | "notifications"
-  | "network"
-  | "mining"
   | "security"
   | "connectedSites"
   | "otherConnections"
@@ -65,16 +59,6 @@ const CATEGORIES: { id: SettingsCategory; label: string; icon: JSX.Element }[] =
       id: "notifications",
       label: "Notifications",
       icon: <Bell width={16} height={16} />,
-    },
-    {
-      id: "network",
-      label: "Network",
-      icon: <Zap width={16} height={16} strokeWidth={2.5} />,
-    },
-    {
-      id: "mining",
-      label: "Mining",
-      icon: <Layers width={16} height={16} />,
     },
     {
       id: "security",
@@ -236,19 +220,6 @@ function SettingsPage({
             )}
             {activeCategory === "appearance" && <AppearanceSettings />}
             {activeCategory === "notifications" && <NotificationSettings />}
-            {activeCategory === "network" && (
-              <NetworkSettings
-                config={settings.network}
-                onUpdate={(k, v) => updateSetting("network", k, v)}
-              />
-            )}
-            {activeCategory === "mining" && (
-              <MiningSettings
-                config={settings.mining}
-                accounts={settings.accounts}
-                onUpdate={(k, v) => updateSetting("mining", k, v)}
-              />
-            )}
             {activeCategory === "security" && <SecuritySettings />}
             {activeCategory === "connectedSites" && <ConnectedSitesSettings />}
             {activeCategory === "otherConnections" && (

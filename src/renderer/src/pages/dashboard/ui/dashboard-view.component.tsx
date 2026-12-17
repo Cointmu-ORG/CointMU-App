@@ -14,7 +14,6 @@ import { useState, useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { usePagination } from "@/shared/lib";
 import { useRecentBlocks } from "@/entities/block";
-import { useMiningStats, useMiningControls } from "@/features/mining";
 import { useAppStore } from "@/shared/model";
 import { useMiningStore } from "@/features/mining";
 import { useWalletUiStore } from "@/features/wallet";
@@ -24,7 +23,6 @@ import {
   formatBlockNumber,
   formatHashrate,
   formatDifficulty,
-  formatMhs,
   isWithinLastDay,
 } from "@/shared/lib";
 import { resolveHistoryAddresses, filterFoundBlocks } from "@/features/wallet";
@@ -46,8 +44,8 @@ interface DashboardProps {
 
 /**
  * Primary dashboard view orchestrator. It sources global network and balance
- * state from the app store, local mining telemetry from the mining hooks, and
- * the wallet activity history over IPC, derives the formatted display values,
+ * state from the app store, found blocks from the mining store, and the
+ * wallet activity history over IPC, derives the formatted display values,
  * and composes the layout from focused presentational sub-components. Navigation
  * intents are forwarded to the application router.
  * @param props - The active wallet address and the view navigation callback.
@@ -69,8 +67,6 @@ function DashboardPage({
   const { t, i18n } = useTranslation(["common", "dashboard"]);
   const nameOf = useAddressNameOf();
 
-  const { config } = useMiningControls();
-  const telemetry = useMiningStats(config.cpuThreads);
   const foundBlocks = useMiningStore((s) => s.foundBlocks);
   const historyFilter = useAppStore((s) => s.historyFilter);
   const setHistoryFilter = useAppStore((s) => s.setHistoryFilter);
@@ -154,10 +150,6 @@ function DashboardPage({
     }
   }
 
-  const localHashrateLabel = isConnected
-    ? `${formatMhs(telemetry.hashrateMhs)} MH/s`
-    : "0.00 MH/s";
-
   const networkHashrateRaw =
     isConnected && difficulty !== null && difficulty > 0
       ? difficulty / TARGET_BLOCK_TIME_SECONDS
@@ -165,11 +157,6 @@ function DashboardPage({
   const networkHashrateDisplay = isConnected
     ? formatHashrate(networkHashrateRaw)
     : "0.00 H/s";
-
-  const miningUptimeLabel =
-    isConnected && telemetry.isMining
-      ? t("dashboard:index.activelyMining")
-      : t("dashboard:index.minerIdle");
 
   const difficultyDisplay = isConnected ? formatDifficulty(difficulty) : "--";
   const gasDisplay = isConnected && gasPriceGwei !== null ? gasPriceGwei : "0";
@@ -232,8 +219,7 @@ function DashboardPage({
             <Skeleton className="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 h-48" />
             <Skeleton className="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 h-48" />
           </div>
-          <div className="grid grid-cols-4 gap-5">
-            <SkeletonCard />
+          <div className="grid grid-cols-3 gap-5">
             <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
@@ -277,7 +263,6 @@ function DashboardPage({
             walletLabel={walletLabel}
             onSend={handleSend}
             onReceive={handleReceive}
-            onOpenMining={() => onNavigate("miner")}
           />
           <NetworkHealthPanel
             isConnected={isConnected}
@@ -292,12 +277,9 @@ function DashboardPage({
 
         <DashboardStatsGrid
           isConnected={isConnected}
-          miningLabel={localHashrateLabel}
-          miningUptimeLabel={miningUptimeLabel}
           minedBlocksCount={minedBlocksCount}
           hashrateDisplay={networkHashrateDisplay}
           smartContractsCount={smartContractsCount}
-          onNavigate={onNavigate}
         />
 
         <div className="grid grid-cols-2 gap-5 min-h-0">

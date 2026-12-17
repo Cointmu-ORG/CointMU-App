@@ -1,6 +1,16 @@
 {
   "languageLabel": "言語",
   "languageDescription": "アプリケーションの言語",
+  "readOnly": {
+    "sendDisabled": "このバージョンでは送金できません。Proof of Stake への移行後、CointMU 2.0 で再び利用できます。"
+  },
+  "servers": {
+    "unreachableTitle": "CointMU サーバーに接続できません",
+    "unreachableBody": "キャンパスネットワークまたは VPN に接続してから、もう一度お試しください。",
+    "statusReachable": "CointMU サーバーに接続済み",
+    "statusUnreachable": "CointMU サーバーに接続できません",
+    "statusChecking": "CointMU サーバーを確認中…"
+  },
   "sidebar": {
     "connectedTo": "接続先",
     "peers": "ピア",

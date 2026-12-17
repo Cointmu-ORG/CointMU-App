@@ -1,6 +1,16 @@
 {
   "languageLabel": "Bahasa",
   "languageDescription": "Bahasa aplikasi",
+  "readOnly": {
+    "sendDisabled": "Anda tidak dapat mengirim di versi ini. Pengiriman kembali di CointMU 2.0 setelah peralihan ke Proof of Stake."
+  },
+  "servers": {
+    "unreachableTitle": "Server CointMU tidak dapat dijangkau",
+    "unreachableBody": "Sambungkan perangkat Anda ke jaringan kampus atau VPN, lalu coba lagi.",
+    "statusReachable": "Terhubung ke server CointMU",
+    "statusUnreachable": "Server CointMU tidak terjangkau",
+    "statusChecking": "Memeriksa server CointMU…"
+  },
   "sidebar": {
     "connectedTo": "Terhubung ke",
     "peers": "rekanan",

@@ -11,11 +11,8 @@ import {
 } from "@/features/settings";
 import { getSetting } from "@/shared/api";
 import { useUpdater } from "@/shared/lib";
-import {
-  MiningAutoStartBanner,
-  useBlockFoundNotifications,
-  useMiningLogStream,
-} from "@/features/mining";
+import { useBlockFoundNotifications } from "@/features/mining";
+import { ServersUnreachable } from "@/features/servers";
 import { useAppStore } from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
 import { lockSession } from "@/entities/wallet";
@@ -31,12 +28,8 @@ import { ToastViewport } from "@/features/notifications";
 import { useAutoLock } from "./lib/auto-lock.hook";
 import { useShellText } from "./lib/shell-text.hook";
 import { FirstRunNotice } from "@/features/error-reporting";
-import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
 import { AnnouncementBanner } from "@/features/announcements";
 
-const Miner = lazy(() =>
-  import("@/pages/mining").then((m) => ({ default: m.MiningPage })),
-);
 const Explorer = lazy(() =>
   import("@/pages/explorer").then((m) => ({ default: m.ExplorerPage })),
 );
@@ -45,7 +38,6 @@ const Settings = lazy(() =>
 );
 
 const NAV_ITEM_DASHBOARD = "dashboard";
-const NAV_ITEM_MINER = "miner";
 const NAV_ITEM_WALLET = "wallet";
 const NAV_ITEM_EXPLORER = "explorer";
 const NAV_ITEM_SETTINGS = "settings";
@@ -53,14 +45,14 @@ const WALLET_LOAD_DELAY_MS = 300;
 const GLOBAL_POLL_INTERVAL_MS = 3_000;
 type ActiveView =
   | typeof NAV_ITEM_DASHBOARD
-  | typeof NAV_ITEM_MINER
   | typeof NAV_ITEM_WALLET
   | typeof NAV_ITEM_EXPLORER
   | typeof NAV_ITEM_SETTINGS;
 
 /**
  * Root application component rendering a sidebar navigation layout
- * with view routing between Dashboard and Miner panels. Sidebar
+ * with view routing between the Dashboard, Wallet, Explorer and Settings
+ * panels. Sidebar
  * matches the reference design with CointMU branding, workspace
  * navigation sections, and a bottom wallet status bar.
  * @returns The top-level application shell with sidebar and content area.
@@ -74,7 +66,6 @@ function App(): JSX.Element {
   const [activeView, setActiveView] = useState<ActiveView>(NAV_ITEM_DASHBOARD);
   const [settingsTab, setSettingsTab] = useState<string>("general");
   const updater = useUpdater();
-  useMiningLogStream();
   useShellText();
 
   useEffect(() => {
@@ -146,8 +137,8 @@ function App(): JSX.Element {
   /**
    * Locks the wallet: forgets the session password kept in memory and clears
    * the decrypted session state in React, so the password is needed again.
-   * Does NOT delete the encrypted payload from the persistent electron-store,
-   * and mining and the node keep running. Also resets the transient AuthFlow
+   * Does NOT delete the encrypted payload from the persistent electron-store.
+   * Also resets the transient AuthFlow
    * UI state back to the initial screen.
    */
   const handleLogout = (): void => {
@@ -191,8 +182,6 @@ function App(): JSX.Element {
         </div>
         <AuthFlow onComplete={(address) => handleOnboardingComplete(address)} />
         <FirstRunNotice />
-        <MiningAutoStartBanner />
-        <NodeStopWaitOverlay />
       </Suspense>
     );
   }
@@ -206,9 +195,7 @@ function App(): JSX.Element {
         <ToastViewport />
         <UpdateReadyBanner updater={updater} />
         <UpdateAvailableBanner updater={updater} />
-        <MiningAutoStartBanner />
         <FirstRunNotice />
-        <NodeStopWaitOverlay />
         <Sidebar
           accounts={accounts}
           activeWalletAddress={activeWalletAddress}
@@ -227,33 +214,32 @@ function App(): JSX.Element {
             }
           >
             {activeView === NAV_ITEM_DASHBOARD && (
-              <DashboardPage
-                activeWalletAddress={activeWalletAddress}
-                accounts={accounts}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {activeView === NAV_ITEM_MINER && (
-              <Miner
-                activeWalletAddress={activeWalletAddress}
-                accounts={accounts}
-                onNavigate={handleNavigate}
-              />
+              <ServersUnreachable>
+                <DashboardPage
+                  activeWalletAddress={activeWalletAddress}
+                  accounts={accounts}
+                  onNavigate={handleNavigate}
+                />
+              </ServersUnreachable>
             )}
             {activeView === NAV_ITEM_WALLET && (
-              <Wallet
-                accounts={accounts}
-                setAccounts={setAccounts}
-                activeWalletAddress={activeWalletAddress}
-                setActiveWalletAddress={setActiveWalletAddress}
-                onNavigate={handleNavigate}
-              />
+              <ServersUnreachable>
+                <Wallet
+                  accounts={accounts}
+                  setAccounts={setAccounts}
+                  activeWalletAddress={activeWalletAddress}
+                  setActiveWalletAddress={setActiveWalletAddress}
+                  onNavigate={handleNavigate}
+                />
+              </ServersUnreachable>
             )}
             {activeView === NAV_ITEM_EXPLORER && (
-              <Explorer
-                activeWalletAddress={activeWalletAddress}
-                accounts={accounts}
-              />
+              <ServersUnreachable>
+                <Explorer
+                  activeWalletAddress={activeWalletAddress}
+                  accounts={accounts}
+                />
+              </ServersUnreachable>
             )}
             {activeView === NAV_ITEM_SETTINGS && (
               <Settings initialCategory={settingsTab as any} />

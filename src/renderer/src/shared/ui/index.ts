@@ -29,6 +29,7 @@ export * from "./ui.constants";
 export * from "./activity";
 export * from "./icons";
 export { PrivateAmount } from "./private-amount.component";
+export { SendDisabledHint } from "./send-disabled-hint.component";
 export {
   SettingsDialog,
   DIALOG_BUTTON_CLASS,
