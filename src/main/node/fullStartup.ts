@@ -64,10 +64,11 @@ async function exitBeforeReady(handle: NimbusHandle): Promise<never> {
   throw new FullStartError(`Nimbus exited with ${code} before it was ready`);
 }
 
-/** R15: no slow sync from genesis; both refusals leave full mode off. */
+/** R15: no slow sync from genesis; every refusal leaves full mode off. */
 const REFUSAL_BY_RESULT = {
   "too-few-gateways": NodeBlockReason.OFF_CAMPUS_NO_GATEWAY,
   mismatch: NodeBlockReason.CHECKPOINT_MISMATCH,
+  "no-bootstrap": NodeBlockReason.FULL_START_FAILED,
 } as const;
 
 /**
