@@ -29,7 +29,9 @@ vi.mock("node:worker_threads", () => ({ Worker: FakeWorker }));
 vi.mock("../geth/process/networkConfig", () => ({
   getNetworkId: () => "1912",
 }));
-vi.mock("../geth/process/ports", () => ({ getRpcPort: () => 8585 }));
+vi.mock("../serverRpc/serverRpc", () => ({
+  getServerRpc: () => ({ urls: ["http://rpc-a.test.invalid:8585"] }),
+}));
 
 const service = await import("./explorerIndexService");
 
@@ -54,7 +56,7 @@ describe("explorerIndexService", () => {
 
     expect(FakeWorker.created[0].options.workerData).toMatchObject({
       dir: expect.stringContaining("1912"),
-      rpcPort: 8585,
+      rpcUrls: ["http://rpc-a.test.invalid:8585"],
       rebuildReason: "chaindata quarantined",
     });
   });

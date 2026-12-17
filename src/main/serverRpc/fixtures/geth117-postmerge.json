@@ -1,0 +1,267 @@
+{
+  "source": "CointMU devnet, chain 19129, geth 1.17 after the merge. Recorded on 2026-12-18 with read-only eth_* calls. Each block keeps only its first two withdrawals; everything else is verbatim.",
+  "calls": [
+    {
+      "method": "eth_chainId",
+      "params": [],
+      "response": { "jsonrpc": "2.0", "result": "0x4ab9" }
+    },
+    {
+      "method": "eth_blockNumber",
+      "params": [],
+      "response": { "jsonrpc": "2.0", "result": "0x548a" }
+    },
+    {
+      "method": "eth_syncing",
+      "params": [],
+      "response": { "jsonrpc": "2.0", "result": false }
+    },
+    {
+      "method": "eth_gasPrice",
+      "params": [],
+      "response": { "jsonrpc": "2.0", "result": "0xf4247" }
+    },
+    {
+      "method": "eth_mining",
+      "params": [],
+      "response": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32601,
+          "message": "the method eth_mining does not exist/is not available"
+        }
+      }
+    },
+    {
+      "method": "eth_hashrate",
+      "params": [],
+      "response": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32601,
+          "message": "the method eth_hashrate does not exist/is not available"
+        }
+      }
+    },
+    {
+      "method": "eth_coinbase",
+      "params": [],
+      "response": {
+        "jsonrpc": "2.0",
+        "error": {
+          "code": -32601,
+          "message": "the method eth_coinbase does not exist/is not available"
+        }
+      }
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": ["latest", false],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "baseFeePerGas": "0x7",
+          "blobGasUsed": "0x0",
+          "difficulty": "0x0",
+          "excessBlobGas": "0x0",
+          "extraData": "0xd88301110b846765746888676f312e32372e34856c696e7578",
+          "gasLimit": "0x3938700",
+          "gasUsed": "0x0",
+          "hash": "0x303a1920e130b244416e530471960f168481bb74d8addc7b3ef5e2e1f60e3c85",
+          "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "miner": "0x189eaca574d8a2e793d6c2300acc5c98c5e020b8",
+          "mixHash": "0x8f2a5ea50d712a97fa681b64ea57b3fe208f06d24bb04d3c10b3e358d6f7cd1f",
+          "nonce": "0x0000000000000000",
+          "number": "0x548a",
+          "parentBeaconBlockRoot": "0x984863b433dfb2d8c3d6ce4a8d6f3b9dc92c69ae4c1dc6947857d67beb5f1ad3",
+          "parentHash": "0x70057b4c6bc53ac8ab101402de34db283cb600c474f45af6ee24e22ec0b8ea6f",
+          "receiptsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "requestsHash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha3Uncles": "0x1dcc4de8dec75d7aab85b567b6ccd41ad312451b948a7413f0a142fd40d49347",
+          "size": "0x462",
+          "stateRoot": "0xdb366fe5947812d8c2230685889580632660b3409c6e7fb394d95a458247ef1f",
+          "timestamp": "0x6b244796",
+          "transactions": [],
+          "transactionsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "uncles": [],
+          "withdrawals": [
+            {
+              "index": "0x54613",
+              "validatorIndex": "0xd",
+              "address": "0xc20bae6399fe86b0a52fea638cf8936dc5250d5a",
+              "amount": "0x58136"
+            },
+            {
+              "index": "0x54614",
+              "validatorIndex": "0xe",
+              "address": "0x5feaaf9bbcc21b9484fa3264ac595b5687c5fd0d",
+              "amount": "0x1050"
+            }
+          ],
+          "withdrawalsRoot": "0x58e123475881cb09ba1cf272f93380d0e40775252d8e618738a3de62a29e081b"
+        }
+      }
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": ["0x0", false],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "baseFeePerGas": "0x3b9aca00",
+          "blobGasUsed": "0x0",
+          "difficulty": "0x0",
+          "excessBlobGas": "0x0",
+          "extraData": "0x",
+          "gasLimit": "0x3938700",
+          "gasUsed": "0x0",
+          "hash": "0xe2c62937b1045203b3fa86a57fc67eb0f63611e5f0392b0e18f83a2294e9d802",
+          "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "miner": "0x0000000000000000000000000000000000000000",
+          "mixHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "nonce": "0x0000000000001234",
+          "number": "0x0",
+          "parentBeaconBlockRoot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "receiptsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "requestsHash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha3Uncles": "0x1dcc4de8dec75d7aab85b567b6ccd41ad312451b948a7413f0a142fd40d49347",
+          "size": "0x268",
+          "stateRoot": "0x292a1f33cdc905bfd2f0b012c9094185dd81f952a91d8151e2d0f26303dd13d4",
+          "timestamp": "0x6b22442c",
+          "transactions": [],
+          "transactionsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "uncles": [],
+          "withdrawals": [],
+          "withdrawalsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421"
+        }
+      }
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": ["finalized", false],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "baseFeePerGas": "0x7",
+          "blobGasUsed": "0x0",
+          "difficulty": "0x0",
+          "excessBlobGas": "0x0",
+          "extraData": "0xd88301110b846765746888676f312e32372e34856c696e7578",
+          "gasLimit": "0x3938700",
+          "gasUsed": "0x0",
+          "hash": "0xf2207f4bf8ea6dc2ffd28a161f57ceb7a37ae72b17fb0ffdf7c220a875de5a1c",
+          "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "miner": "0x189eaca574d8a2e793d6c2300acc5c98c5e020b8",
+          "mixHash": "0xdcdcc9e59dba2a99a7a8bcef13954d6a585eea090fb4e9ad797845d342beb08d",
+          "nonce": "0x0000000000000000",
+          "number": "0x542e",
+          "parentBeaconBlockRoot": "0x7f5fc8113b35d244a166b019c6e27fa4060f02dca2f1cd8ba2945916975d6b59",
+          "parentHash": "0x3c3a4540c78d58ca7a6f5824fe42d1a9accaa0f689d49d460fbb4f42055e7b47",
+          "receiptsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "requestsHash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha3Uncles": "0x1dcc4de8dec75d7aab85b567b6ccd41ad312451b948a7413f0a142fd40d49347",
+          "size": "0x471",
+          "stateRoot": "0x98455966ff0b4f061c8189ee921c95edae01de6f20679bb127df3b44fff047b1",
+          "timestamp": "0x6b244568",
+          "transactions": [],
+          "transactionsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "uncles": [],
+          "withdrawals": [
+            {
+              "index": "0x54053",
+              "validatorIndex": "0x29",
+              "address": "0xcf579cbeb8248994e1b9392c5aea547921db6574",
+              "amount": "0x126714"
+            },
+            {
+              "index": "0x54054",
+              "validatorIndex": "0x2a",
+              "address": "0xbc66851ced9ceced743c6832e25fc09d6bc3746b",
+              "amount": "0x1261a4"
+            }
+          ],
+          "withdrawalsRoot": "0x3b04623bb04332761e57bf49aeab549d043ddf8094c924b38e42c0325d1487f7"
+        }
+      }
+    },
+    {
+      "method": "eth_getBlockByNumber",
+      "params": ["latest", true],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": {
+          "baseFeePerGas": "0x7",
+          "blobGasUsed": "0x0",
+          "difficulty": "0x0",
+          "excessBlobGas": "0x0",
+          "extraData": "0xd88301110b846765746888676f312e32372e34856c696e7578",
+          "gasLimit": "0x3938700",
+          "gasUsed": "0x0",
+          "hash": "0xf3cbef771d0211e182027855b06dc6b9f54dfd882f2dfba347df894a5cbbb635",
+          "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "miner": "0x189eaca574d8a2e793d6c2300acc5c98c5e020b8",
+          "mixHash": "0x9f59b0bafb28e62b079903b9468b8683524d2f2050cf67d592f1049f1592dafe",
+          "nonce": "0x0000000000000000",
+          "number": "0x5492",
+          "parentBeaconBlockRoot": "0x9c301e44e16fde1a1bed6cb6756e485dbe47859e538c4ee6b50093e1b480c36e",
+          "parentHash": "0xb25c1125b323546641bc6b3484b2b5b0d4e3bfb6b506506cd61bf5f0310a34f6",
+          "receiptsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "requestsHash": "0xe3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "sha3Uncles": "0x1dcc4de8dec75d7aab85b567b6ccd41ad312451b948a7413f0a142fd40d49347",
+          "size": "0x461",
+          "stateRoot": "0xe460dc70fdc2f13b68bbdabf9365e114e918bea1c04c2cf71442b6944bc880ed",
+          "timestamp": "0x6b2447c6",
+          "transactions": [],
+          "transactionsRoot": "0x56e81f171bcc55a6ff8345e692c0f86e5b48e01b996cadc001622fb5e363b421",
+          "uncles": [],
+          "withdrawals": [
+            {
+              "index": "0x54693",
+              "validatorIndex": "0x15",
+              "address": "0x62a4503f006737ad327d36e35b41cbfa58133ccb",
+              "amount": "0x1878"
+            },
+            {
+              "index": "0x54694",
+              "validatorIndex": "0x16",
+              "address": "0x26d66d2be41292aee50a67c5abb2fc6ab7ee3593",
+              "amount": "0x1308"
+            }
+          ],
+          "withdrawalsRoot": "0xd89616c82f1668618ef5a65115527dc240172032e00f51236c74a333d5aabe31"
+        }
+      }
+    },
+    {
+      "method": "eth_getBalance",
+      "params": ["0x189eaca574d8a2e793d6c2300acc5c98c5e020b8", "latest"],
+      "response": { "jsonrpc": "2.0", "result": "0x0" }
+    },
+    {
+      "method": "eth_call",
+      "params": [
+        {
+          "to": "0x00000000219ab540356cBB839Cbe05303d7705Fa",
+          "data": "0x621fd130"
+        },
+        "latest"
+      ],
+      "response": {
+        "jsonrpc": "2.0",
+        "result": "0x000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000"
+      }
+    },
+    {
+      "method": "eth_getLogs",
+      "params": [
+        {
+          "address": "0x00000000219ab540356cBB839Cbe05303d7705Fa",
+          "fromBlock": "0x0",
+          "toBlock": "latest"
+        }
+      ],
+      "response": { "jsonrpc": "2.0", "result": [] }
+    }
+  ]
+}

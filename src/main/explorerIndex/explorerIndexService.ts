@@ -7,7 +7,7 @@ import type {
   MinerRange,
 } from "../../bridge/types";
 import { getNetworkId } from "../geth/process/networkConfig";
-import { getRpcPort } from "../geth/process/ports";
+import { getServerRpc } from "../serverRpc/serverRpc";
 import type {
   IndexWorkerData,
   IndexWorkerMessage,
@@ -53,14 +53,14 @@ function onWorkerExit(exited: Worker, code: number): void {
 /**
  * Starts the explorer block index of the active network in a worker thread,
  * stored in <userData>/explorer-index/<networkId> apart from the chaindata.
- * Called after every geth spawn; a no-op while the worker runs. When the worker
+ * Called at startup; a no-op while the worker runs. When the worker
  * cannot start, queries answer null and the app runs on.
  */
 export function startExplorerIndex(): void {
   if (worker !== null) return;
   const workerData: IndexWorkerData = {
     dir: join(app.getPath("userData"), INDEX_DIR_NAME, getNetworkId()),
-    rpcPort: getRpcPort(),
+    rpcUrls: getServerRpc().urls,
     rebuildReason: pendingRebuildReason,
   };
   pendingRebuildReason = null;

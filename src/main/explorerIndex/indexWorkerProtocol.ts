@@ -8,7 +8,8 @@ import type { BlockIndexer } from "./blockIndexer";
 /** What the main process passes to the index worker at start. */
 export interface IndexWorkerData {
   readonly dir: string;
-  readonly rpcPort: number;
+  /** The CointMU servers' RPC URLs, in the order to try them. */
+  readonly rpcUrls: readonly string[];
   /** Set when a rebuild was requested while no worker ran (quarantine stops geth first). */
   readonly rebuildReason: string | null;
 }
