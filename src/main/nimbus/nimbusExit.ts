@@ -57,11 +57,24 @@ async function listIfExists(dir: string): Promise<string[]> {
 }
 
 /**
+ * A key's folder is named after its BLS public key. Nimbus v26.11.2 also keeps
+ * its slashing protection database (`slashing_protection.sqlite3` and its
+ * -shm/-wal files) in validators/; that is not a key and never moves.
+ */
+const PUBKEY_FOLDER_RE = /^0x[0-9a-f]{96}$/i;
+
+async function listPubkeys(validators: string): Promise<string[]> {
+  return (await listIfExists(validators)).filter((name) =>
+    PUBKEY_FOLDER_RE.test(name),
+  );
+}
+
+/**
  * @param root - The node root, `<userData>/node`.
  * @returns Whether Nimbus's validators folder holds a key.
  */
 export async function hasValidatorKeys(root: string): Promise<boolean> {
-  return (await listIfExists(join(root, "nimbus", "validators"))).length > 0;
+  return (await listPubkeys(join(root, "nimbus", "validators"))).length > 0;
 }
 
 /**
@@ -80,7 +93,7 @@ export async function moveValidatorKeysToHold(
   const validators = join(root, "nimbus", "validators");
   const secrets = join(root, "nimbus", "secrets");
   const moved: string[] = [];
-  for (const pubkey of await listIfExists(validators)) {
+  for (const pubkey of await listPubkeys(validators)) {
     const target = join(root, "hold", `${pubkey}-${nowMs}`);
     await mkdir(target, { mode: OWNER_ONLY_DIR });
     await rename(join(validators, pubkey), join(target, "validator"));
