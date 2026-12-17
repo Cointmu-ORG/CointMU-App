@@ -3,7 +3,7 @@
 # ==========================================
 
 VERSION = 1
-PATCHLEVEL = 10
+PATCHLEVEL = 11
 SUBLEVEL = 0
 EXTRAVERSION = Equinox
 
