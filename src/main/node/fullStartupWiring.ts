@@ -167,7 +167,9 @@ function blockWith(
 async function readGatewayForkSchedule(): Promise<
   readonly ForkScheduleEntry[] | null
 > {
-  const endpoint = await getGatewaySelector()?.beaconEndpoint();
+  // Minor 7: never the local node, which may be the Nimbus that is restarting.
+  const pair = await getGatewaySelector()?.beaconGatewayPair();
+  const endpoint = pair?.primary;
   if (!endpoint) return null;
   try {
     const data = await getBeaconData(
@@ -293,7 +295,7 @@ export function createFullStartupDeps(
       ),
     readAgreedCheckpoint: async () =>
       readAgreedCheckpoint(
-        checkedPair((await getGatewaySelector()?.beaconPair()) ?? null),
+        checkedPair((await getGatewaySelector()?.beaconGatewayPair()) ?? null),
       ),
     openCheckpointProxy: (gateway) =>
       startCheckpointProxy({

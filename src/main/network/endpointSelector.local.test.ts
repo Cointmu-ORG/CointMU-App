@@ -49,6 +49,15 @@ describe("endpoint selector with the local node (C2)", () => {
     expect(selector.beaconGateway()?.id).toBe("gw1");
   });
 
+  it("pairs two beacon gateways without the local node (minor 7)", async () => {
+    selector.setLocalEndpoint(LOCAL);
+
+    const pair = await selector.beaconGatewayPair();
+
+    expect(pair?.primary.id).toBe("gw1");
+    expect(pair?.secondary?.id).toBe("gw2");
+  });
+
   it("drops the local node after a failed call", async () => {
     selector.setLocalEndpoint(LOCAL);
 

@@ -4,6 +4,7 @@ import {
   createHealthPool,
   executionCandidates,
   healthById,
+  isFirstRoundDue,
 } from "./endpointHealth";
 import {
   beaconEndpoint,
@@ -135,6 +136,12 @@ export function createEndpointSelector(deps: SelectorDeps) {
     reportBeaconFailure: (id: string) => reportBeaconFailure(s, id),
     reportExecutionSuccess(id: string): void {
       if (healthById(s.pool, id) !== undefined) s.lastOkAtMs = deps.now();
+    },
+    /** The beacon pair of the two fastest gateways, never the local node. */
+    async beaconGatewayPair(): Promise<EndpointPair | null> {
+      if (isFirstRoundDue(s.pool)) await probeAll(s);
+      const gateways = beaconCandidates(s.pool);
+      return pairWith(gateways[0]?.endpoint ?? null, gateways);
     },
     /** The fastest chain-checked beacon gateway, ignoring the local node. */
     beaconGateway: (): RoutedEndpoint | null =>
