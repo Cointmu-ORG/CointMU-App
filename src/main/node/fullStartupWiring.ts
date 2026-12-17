@@ -296,6 +296,11 @@ export function createFullStartupDeps(
     readAgreedCheckpoint: async () =>
       readAgreedCheckpoint(
         checkedPair((await getGatewaySelector()?.beaconGatewayPair()) ?? null),
+        {
+          sleep,
+          // The preflight refused a profile without chain params already.
+          slotMs: getActiveProfile().chainParams?.slotDurationMs ?? 0,
+        },
       ),
     openCheckpointProxy: (gateway) =>
       startCheckpointProxy({
