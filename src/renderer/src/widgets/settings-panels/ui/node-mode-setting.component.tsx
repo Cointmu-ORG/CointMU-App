@@ -84,14 +84,15 @@ function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
   const [note, setNote] = useState<RefusalMessage | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [wasFull, setWasFull] = useState(isFull);
 
   // A start that fails after the switch was accepted runs light mode again
-  // (R19); the banner tells why, so "starting" must not stay.
-  useEffect(() => {
-    if (!isFull) {
-      setNote((shown) => (shown?.key === STARTING_KEY ? null : shown));
-    }
-  }, [isFull]);
+  // (R19) and the banner tells why, so "starting" goes when full mode ends.
+  // Adjusted while rendering, as React advises for state that follows a prop.
+  if (isFull !== wasFull) {
+    setWasFull(isFull);
+    if (!isFull && note?.key === STARTING_KEY) setNote(null);
+  }
 
   const request = async (switchRequest: SwitchRequest): Promise<void> => {
     setIsBusy(true);
