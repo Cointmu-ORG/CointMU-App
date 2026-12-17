@@ -97,6 +97,8 @@ interface CointmuAPI {
   announcements: {
     /** Verified announcements for this app and version, live now, not dismissed. */
     list: () => Promise<Announcement[]>;
+    /** Whether the signed feed has answered since start; false when the build has none. */
+    hasFeed: () => Promise<boolean>;
     /** Ignored unless the id is a dismissible announcement in the feed. */
     dismiss: (id: string) => Promise<void>;
     /** The effective PoW to PoS schedule main computed (build default or verified override). */

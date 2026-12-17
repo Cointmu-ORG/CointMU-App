@@ -91,6 +91,7 @@ export const MAINTENANCE_CHANNELS = {
 export const ANNOUNCEMENT_CHANNELS = {
   LIST: "announcements:list",
   DISMISS: "announcements:dismiss",
+  HAS_FEED: "announcements:has-feed",
 } as const;
 
 export const POS_SCHEDULE_CHANNELS = {

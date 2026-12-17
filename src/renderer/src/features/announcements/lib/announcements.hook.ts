@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Announcement } from "@bridge/types";
 import {
   dismissAnnouncement,
+  hasAnnouncementFeed,
   listAnnouncements,
 } from "../api/announcements.service";
 
@@ -11,6 +12,8 @@ const POLL_INTERVAL_MS = 60_000;
 /** The announcements to show, and a way to dismiss one. */
 export interface AnnouncementsState {
   readonly announcements: readonly Announcement[];
+  /** False until the signed feed answers, and always without one. */
+  readonly hasFeed: boolean;
   readonly dismiss: (id: string) => void;
 }
 
@@ -23,13 +26,17 @@ export function useAnnouncements(): AnnouncementsState {
   const [announcements, setAnnouncements] = useState<readonly Announcement[]>(
     [],
   );
+  // Starts true so the fallback does not flash before main first answers.
+  const [hasFeed, setHasFeed] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
     const load = (): void => {
-      listAnnouncements()
-        .then((next) => {
-          if (isMounted) setAnnouncements(next);
+      Promise.all([listAnnouncements(), hasAnnouncementFeed()])
+        .then(([next, isFeedAnswered]) => {
+          if (!isMounted) return;
+          setAnnouncements(next);
+          setHasFeed(isFeedAnswered);
         })
         .catch((err: unknown) => {
           console.warn("[announcements] Failed to read announcements", err);
@@ -50,5 +57,5 @@ export function useAnnouncements(): AnnouncementsState {
     });
   }, []);
 
-  return { announcements, dismiss };
+  return { announcements, hasFeed, dismiss };
 }

@@ -117,6 +117,7 @@
   "announcement": {
     "dismiss": "Tutup",
     "learnMore": "Selengkapnya",
+    "migrationFallback": "CointMU beralih ke Proof of Stake. Rantai berhenti pada 5 Januari dan berjalan lagi sekitar 24 Januari. Saldo Anda aman. Pengiriman kembali di CointMU 2.0.",
     "showMore_other": "+{{count}} lainnya",
     "showLess": "Tampilkan lebih sedikit",
     "type": {

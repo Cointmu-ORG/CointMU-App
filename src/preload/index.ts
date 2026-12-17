@@ -177,6 +177,8 @@ const api = {
   announcements: {
     list: (): Promise<Announcement[]> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.LIST),
+    hasFeed: (): Promise<boolean> =>
+      ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.HAS_FEED),
     dismiss: (id: string): Promise<void> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
     getPosSchedule: (): Promise<PosSchedule> =>

@@ -119,6 +119,7 @@
   "announcement": {
     "dismiss": "Descartar",
     "learnMore": "Más información",
+    "migrationFallback": "CointMU pasa a Proof of Stake. La cadena se detiene el 5 de enero y vuelve hacia el 24 de enero. Tu saldo está a salvo. El envío vuelve en CointMU 2.0.",
     "showMore_one": "+{{count}} más",
     "showMore_many": "+{{count}} más",
     "showMore_other": "+{{count}} más",
