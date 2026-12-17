@@ -1,5 +1,3 @@
-import { once } from "node:events";
-import { createServer, type AddressInfo } from "node:net";
 import { describe, expect, it, vi } from "vitest";
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
 import { registerRendererRpcHandler, rejectRendererRpc } from "./rendererRpc";
@@ -36,19 +34,9 @@ describe("rejectRendererRpc", () => {
 });
 
 describe("registerRendererRpcHandler", () => {
-  /** @returns A loopback port nothing listens on. */
-  async function closedPort(): Promise<number> {
-    const server = createServer().listen(0, "127.0.0.1");
-    await once(server, "listening");
-    const { port } = server.address() as AddressInfo;
-    server.close();
-    await once(server, "close");
-    return port;
-  }
-
-  it("answers with an error envelope while geth is down, as during quit", async () => {
-    const port = await closedPort();
-    registerRendererRpcHandler(() => port);
+  // The test build sets no server list, as a build without LEGACY_RPC_URLS.
+  it("answers with an error envelope when no CointMU server answers", async () => {
+    registerRendererRpcHandler(() => 0);
     const [[channel, handler]] = vi.mocked(ipcMain.handle).mock.calls;
 
     const envelope = await handler(
@@ -61,6 +49,6 @@ describe("registerRendererRpcHandler", () => {
     expect(envelope).toHaveProperty("error.message");
     expect(
       String((envelope as { error: { message: string } }).error.message),
-    ).toMatch(/geth HTTP unreachable/);
+    ).toMatch(/no CointMU server answered/);
   });
 });

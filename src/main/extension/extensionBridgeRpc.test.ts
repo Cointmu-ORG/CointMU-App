@@ -26,6 +26,15 @@ describe("rejectBridgeRpcMethod", () => {
     },
   );
 
+  it("refuses a raw transaction because this version only reads", () => {
+    expect(rejectBridgeRpcMethod("eth_sendRawTransaction")).toEqual({
+      error: {
+        code: EIP1193_UNSUPPORTED_METHOD,
+        message: expect.stringContaining("CointMU 2.0"),
+      },
+    });
+  });
+
   it("explains that desktop mode cannot sign yet", () => {
     const rejection = rejectBridgeRpcMethod("eth_sendTransaction");
     expect(rejection).toHaveProperty("error.code", EIP1193_UNSUPPORTED_METHOD);
