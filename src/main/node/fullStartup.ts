@@ -10,7 +10,13 @@ import type { NimbusHandle } from "../nimbus/nimbusProcess";
 import type { CheckpointResult } from "./checkpoint";
 import type { CheckpointProxy } from "./checkpointProxy";
 
-/** How long Nimbus may take to answer its health endpoint (design 2.3). */
+/**
+ * How long Nimbus may take to answer its health endpoint (design 2.3). Task
+ * A12 measured at most 8.3 s (Linux, first start with the checkpoint
+ * download); the Task A12 rule would give 20 s, but the Windows real-run
+ * measurement (Defender, real disk) waits for phase 19, so the 120 s stay.
+ * An exiting Nimbus fails the start at once (exitBeforeReady).
+ */
 export const NIMBUS_READY_TIMEOUT_MS = 120_000;
 
 /** The full-mode start steps; fullStartupWiring.ts gives the real ones. */
