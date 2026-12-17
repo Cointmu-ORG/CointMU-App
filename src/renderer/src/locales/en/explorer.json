@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Parent Hash:",
     "merkleRoot": "Merkle Root:",
-    "miner": "Miner:",
+    "miner": "Block producer:",
     "nonce": "Nonce:",
     "difficulty": "Difficulty:",
     "blockSize": "Block Size:",

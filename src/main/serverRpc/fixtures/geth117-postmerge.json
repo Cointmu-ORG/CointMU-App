@@ -263,5 +263,51 @@
       ],
       "response": { "jsonrpc": "2.0", "result": [] }
     }
-  ]
+  ],
+  "syntheticTransaction": {
+    "synthetic": true,
+    "note": "Not recorded: the devnet had no transactions. A type-2 transfer in geth 1.17's shape, placed in the recorded latest block.",
+    "result": {
+      "accessList": [],
+      "blockHash": "0xf3cbef771d0211e182027855b06dc6b9f54dfd882f2dfba347df894a5cbbb635",
+      "blockNumber": "0x5492",
+      "chainId": "0x4ab9",
+      "from": "0x1111111111111111111111111111111111111111",
+      "gas": "0x5208",
+      "gasPrice": "0xf4247",
+      "hash": "0x5ca1ab1e00000000000000000000000000000000000000000000000000000001",
+      "input": "0x",
+      "maxFeePerGas": "0x3b9aca00",
+      "maxPriorityFeePerGas": "0xf4240",
+      "nonce": "0x0",
+      "r": "0x1",
+      "s": "0x1",
+      "to": "0x2222222222222222222222222222222222222222",
+      "transactionIndex": "0x0",
+      "type": "0x2",
+      "v": "0x0",
+      "value": "0xde0b6b3a7640000",
+      "yParity": "0x0"
+    }
+  },
+  "syntheticReceipt": {
+    "synthetic": true,
+    "note": "Not recorded: the receipt of syntheticTransaction, in geth 1.17's shape.",
+    "result": {
+      "blockHash": "0xf3cbef771d0211e182027855b06dc6b9f54dfd882f2dfba347df894a5cbbb635",
+      "blockNumber": "0x5492",
+      "contractAddress": null,
+      "cumulativeGasUsed": "0x5208",
+      "effectiveGasPrice": "0xf4247",
+      "from": "0x1111111111111111111111111111111111111111",
+      "gasUsed": "0x5208",
+      "logs": [],
+      "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "status": "0x1",
+      "to": "0x2222222222222222222222222222222222222222",
+      "transactionHash": "0x5ca1ab1e00000000000000000000000000000000000000000000000000000001",
+      "transactionIndex": "0x0",
+      "type": "0x2"
+    }
+  }
 }

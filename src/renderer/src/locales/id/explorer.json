@@ -40,7 +40,7 @@
     "hash": "Hash:",
     "parentHash": "Hash Induk:",
     "merkleRoot": "Akar Merkle:",
-    "miner": "Penambang:",
+    "miner": "Pembuat blok:",
     "nonce": "Nonce:",
     "difficulty": "Kesulitan:",
     "blockSize": "Ukuran Blok:",

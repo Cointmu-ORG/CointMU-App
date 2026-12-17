@@ -182,7 +182,14 @@ export async function scanWalletActivity(
         confirmations: latest - blockNum + 1,
       };
 
-      if (block.miner && targets.has(block.miner.toLowerCase())) {
+      // After the merge (difficulty 0) the miner field is only the fee
+      // recipient: there is no block reward to show.
+      const isMinedBlock = safeParseHex(block.difficulty) > 0;
+      if (
+        isMinedBlock &&
+        block.miner &&
+        targets.has(block.miner.toLowerCase())
+      ) {
         activities.push({
           id: `block-${block.number}`,
           kind: ActivityKind.MINING_REWARD,
@@ -269,8 +276,8 @@ export async function fetchNetworkInsights(
           ])
         : null;
 
-    const coinbaseResult = await callGethRpc(rpcPort, "eth_coinbase");
-    const coinbase = coinbaseResult || "";
+    // No eth_coinbase: 1.11 runs no node and geth 1.17 servers lack it.
+    const coinbase = "";
 
     let totalTxs = 0;
     const activeAddrs = new Set<string>();

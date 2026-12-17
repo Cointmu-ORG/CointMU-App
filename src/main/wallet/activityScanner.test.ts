@@ -16,6 +16,7 @@ const ONE_CMU_HEX = "0xde0b6b3a7640000";
 const BLOCK = {
   number: "0x2",
   timestamp: "0x64",
+  difficulty: "0x20000",
   miner: ME,
   transactions: [
     { hash: "0xa", from: ME, to: OTHER, value: ONE_CMU_HEX, input: "0x" },

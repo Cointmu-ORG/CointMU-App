@@ -67,15 +67,18 @@ function formatTimestamp(timestamp: number | null): string {
 const HASHRATE_UNIT_THRESHOLD = 1000;
 const HASHRATE_DECIMAL_PLACES = 2;
 const HASHRATE_UNITS = ["H/s", "KH/s", "MH/s", "GH/s", "TH/s"];
+const NO_HASHRATE = "—";
 
 /**
  * Formats a raw hashrate value into a human-readable string with automatic
  * unit scaling from H/s through TH/s.
  * @param {any} hashrate - The raw hashrate in hashes per second, or null if unavailable.
- * @returns {any} A formatted hashrate string with the appropriate unit suffix.
+ * @returns {any} A formatted hashrate string with the appropriate unit suffix,
+ * or "—" when there is none (a PoS chain has no hashrate).
  */
 function formatHashrate(hashrate: number | null): string {
-  if (hashrate === null || hashrate === 0) {
+  if (hashrate === null) return NO_HASHRATE;
+  if (hashrate === 0) {
     return "0 H/s";
   }
 

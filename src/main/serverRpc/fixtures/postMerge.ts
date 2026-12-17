@@ -6,9 +6,18 @@ export interface RecordedCall {
   readonly response: { readonly result?: unknown; readonly error?: unknown };
 }
 
+interface SyntheticEntry {
+  readonly synthetic: true;
+  readonly note: string;
+  readonly result: Record<string, unknown>;
+}
+
 interface PostMergeFixture {
   readonly source: string;
   readonly calls: readonly RecordedCall[];
+  /** Not recorded (the devnet had no transactions); shaped like geth 1.17. */
+  readonly syntheticTransaction: SyntheticEntry;
+  readonly syntheticReceipt: SyntheticEntry;
 }
 
 /** Read-only replies recorded from a geth 1.17 node after the merge. */
