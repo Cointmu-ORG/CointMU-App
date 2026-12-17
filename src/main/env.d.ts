@@ -13,4 +13,6 @@ interface ImportMetaEnv {
   readonly MAIN_VITE_ANNOUNCE_FEED_URL?: string;
   /** Address whose EIP-191 signature the feed must carry. */
   readonly MAIN_VITE_ANNOUNCE_SIGNER?: string;
+  /** Comma-separated http(s) RPC URLs of the CointMU servers, tried in order. */
+  readonly MAIN_VITE_LEGACY_RPC_URLS?: string;
 }
