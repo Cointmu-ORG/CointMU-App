@@ -7,8 +7,10 @@ import {
 } from "../network/finalizedCrossCheck";
 import {
   GatewayUnreachableError,
+  getBeaconData,
   type RoutedEndpoint,
 } from "../network/gatewayHttp";
+import { PROBE_TIMEOUT_MS } from "../network/gatewayProbe";
 
 /**
  * Nimbus's database under its data dir (conf.nim databaseDir = "db",
@@ -30,7 +32,11 @@ export type CheckpointResult =
       readonly gateway: RoutedEndpoint;
     }
   | { readonly kind: "too-few-gateways" }
-  | { readonly kind: "mismatch" };
+  | { readonly kind: "mismatch" }
+  /** Neither gateway serves the light-client bootstrap of the agreed root. */
+  | { readonly kind: "no-bootstrap" };
+
+const BOOTSTRAP_ROUTE = "/eth/v1/beacon/light_client/bootstrap/";
 
 /** An unreachable gateway or a malformed answer both count as no answer. */
 async function readValid(endpoint: RoutedEndpoint): Promise<Checkpoint | null> {
@@ -46,6 +52,45 @@ async function readValid(endpoint: RoutedEndpoint): Promise<Checkpoint | null> {
     return null;
   }
   return checkpoint;
+}
+
+async function servesBootstrap(
+  endpoint: RoutedEndpoint,
+  root: string,
+): Promise<boolean> {
+  try {
+    await getBeaconData(
+      endpoint,
+      `${BOOTSTRAP_ROUTE}${root}`,
+      PROBE_TIMEOUT_MS,
+    );
+    return true;
+  } catch (err) {
+    if (err instanceof GatewayUnreachableError) return false;
+    throw err;
+  }
+}
+
+/**
+ * Nimbus v26.11.2 initializes from genesis, not from the checkpoint, when
+ * the light-client bootstrap of the trusted root is missing (a Lighthouse
+ * without that sync committee answers 404), so the proxy must forward to a
+ * gateway that serves it.
+ * @returns The first gateway of the pair that serves it, or null.
+ */
+async function bootstrapGateway(
+  pair: CheckedPair,
+  root: string,
+): Promise<RoutedEndpoint | null> {
+  for (const endpoint of [pair.primary, pair.secondary]) {
+    if (await servesBootstrap(endpoint, root)) return endpoint;
+  }
+  console.warn(
+    "[full:checkpoint] Neither %s nor %s serves the light-client bootstrap",
+    pair.primary.id,
+    pair.secondary.id,
+  );
+  return null;
 }
 
 /**
@@ -68,11 +113,13 @@ export async function readAgreedCheckpoint(
     if (mine === null || theirs === null) return { kind: "too-few-gateways" };
     if (mine.epoch !== theirs.epoch) continue;
     if (mine.root !== theirs.root) return { kind: "mismatch" };
+    const gateway = await bootstrapGateway(pair, mine.root);
+    if (gateway === null) return { kind: "no-bootstrap" };
     return {
       kind: "agreed",
       epoch: Number(mine.epoch),
       blockRoot: mine.root,
-      gateway: pair.primary,
+      gateway,
     };
   }
   return { kind: "mismatch" };

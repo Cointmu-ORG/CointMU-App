@@ -382,11 +382,26 @@ port so the token-protected API and the open REST API stay apart. Every port goe
 
 **Stop order** is the reverse: Nimbus, then geth. Each gets SIGINT (on Windows CTRL_BREAK through
 the supervisor), a grace period, then a kill. geth keeps `GETH_GRACEFUL_TIMEOUT_MS = 15_000`.
-Nimbus's grace period and its handling of CTRL_BREAK on Windows are **UNVERIFIED**; Phase 10
-measures them on the devnet and sets the value with a margin (`NIMBUS_GRACEFUL_TIMEOUT_MS` is
-15 000 until then). Phase 9 source reading (v26.11.2, `process_state.nim`): Nimbus installs its
-graceful handler with the C runtime's `signal(SIGINT)`, which on Windows receives CTRL_C, not
-CTRL_BREAK, so phase 10 likely needs the supervisor to send CTRL_C to Nimbus.
+Nimbus gets CTRL_C on Windows, not CTRL_BREAK: v26.11.2 installs its graceful handler with the C
+runtime's `signal(SIGINT)`, which receives CTRL_C only. Phase 10 measured both (Task A12, numbers
+only):
+
+- **Windows (CI, `windows-nimbus-check`):** CTRL_C through the supervisor stops Nimbus cleanly in
+  0.46 s ("Shutting down reason=SIGINT", then "Databases closed"); CTRL_BREAK crashes it
+  (0xC0000005, no "Databases closed"); the data folder ACL has one owner ACE. Ready took 4.4 s.
+- **Linux (devnet 19129, a test machine, `userData` copy, no keys):** Nimbus "Shutting down" to
+  "Databases closed" 0.30 to 0.31 s (8 stops: switch to light, quit); geth "Got interrupt" to
+  "Blockchain stopped" 0.02 to 0.38 s (11 stops). Spawn to ready: geth 0.9 to 1.2 s, Nimbus 3.4
+  to 4.4 s with a database (7 starts) and 8.3 s on the first start with the checkpoint download.
+
+`NIMBUS_GRACEFUL_TIMEOUT_MS` follows the rule "largest stop × 2, rounded up to 5 s, at least
+15 s": it stays 15 000. `NIMBUS_READY_TIMEOUT_MS` stays 120 000 although the rule gives 20 000:
+the measurement on a real Windows machine (real chain, real disk, Defender) is part of phase 19,
+and a Nimbus that exits fails the start at once anyway. Not measured yet: a stop after an hour
+at the head and during backfill (the test node found no peer to sync from, see 2.4).
+**A killed main process** leaves Nimbus running on Linux and macOS (geth has its watcher,
+Nimbus has none); the next start stops it as an orphan first (seen on the devnet run: stopped in
+0.45 s, then geth and Nimbus started).
 
 **Crashes:**
 
@@ -440,14 +455,36 @@ the network instead of trusting the server [S19][S21]. The app:
 
 1. Reads the finalized checkpoint (`/eth/v1/beacon/states/finalized/finality_checkpoints` and the
    block root) from **two** gateways and requires them to agree.
-2. Starts Nimbus with `--external-beacon-api-url=<a healthy gateway>
---trusted-block-root=<that root>`.
+2. Starts Nimbus with `--external-beacon-api-url=<loopback proxy> --trusted-block-root=<that
+root>`. The proxy (R14) forwards to the gateway of the pair that serves the light-client
+   bootstrap of that root (`/eth/v1/beacon/light_client/bootstrap/<root>`), and the start is
+   refused with `FULL_START_FAILED` when neither does: a Lighthouse gateway can answer 404 for a
+   sync committee period it has no data for, and Nimbus v26.11.2 then initializes its database
+   from genesis instead of failing (seen on the devnet run).
 3. Nimbus backfills older blocks afterwards [S21]; geth syncs from P2P, driven by Nimbus.
 
-The gateways must serve the state download (`/eth/v2/debug/beacon/states/finalized`) with a rate
-limit (N13). The devnet proxy allows every GET, so it does. Off campus, full mode cannot checkpoint
-sync from the internal gateways; Phase 10 decides between asking for a one-time ZeroTier connection
-and a slow sync from genesis (**UNVERIFIED** how long that takes on CointMU).
+The gateways must serve the state download with a rate limit (N13). The devnet proxy allows every
+GET, so it does.
+
+**Off campus (R15):** an empty database needs two gateways that answer and agree. With fewer, full
+mode does not start and shows the off-campus message; there is no slow sync from genesis. With a
+database, full mode starts without any gateway (R13).
+
+**Devnet run (phase 10, Task B6; Linux test machine, `userData` copy, empty node folder):**
+
+- Nimbus asked the proxy for exactly the four `CHECKPOINT_PATHS` kinds: the bootstrap, the
+  light-client updates (`start_period=1&count=1`), the finality update and the state by slot.
+  The proxy refused none of them (no 403). The state (2.7 MiB) was validated against the
+  light-client data.
+- Spawn to ready: 8.3 s, checkpoint download included. The proxy port was closed after ready.
+- Refusals, each from an empty node folder, with nothing started and light mode kept: one gateway
+  configured, and all gateways blocked locally, give the off-campus message; free disk below
+  20 GiB gives the disk message.
+- **Not reached: synced.** The local Nimbus found no peer that serves blocks. Discovery alone
+  (`--nat=none`, N16) found no node; a direct peer to the devnet bootnode connected, but the
+  bootnode closed each connection within 0.1 s of a block request, so the head stayed at the
+  checkpoint and geth had no head to follow. This needs a look on the devnet side; until then
+  "time to synced" is open.
 
 ### 2.5 Resources and laptops
 

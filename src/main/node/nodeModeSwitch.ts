@@ -6,6 +6,12 @@ import {
   type SwitchResult,
 } from "../../bridge/types";
 
+/** A quit or a newer switch ended the start before it was ready. */
+export const FULL_START_STOPPED = "stopped";
+
+export type FullStartOutcome =
+  NodeBlockReason | typeof FULL_START_STOPPED | null;
+
 /** What the switch needs from main; nodeModeWiring.ts gives the real ones. */
 export interface SwitchDeps {
   /** The runtime mode: what this run reaches the chain with. */
@@ -18,8 +24,11 @@ export interface SwitchDeps {
   readonly checkAvailability: () => Promise<FullModeAvailability>;
   /** Shows the download size and asks; true when nothing is missing. */
   readonly askDownload: () => Promise<boolean>;
-  /** Starts the full stack; null once it is ready, else the block reason. */
-  readonly startFull: () => Promise<NodeBlockReason | null>;
+  /**
+   * Starts the full stack; null once it is ready, FULL_START_STOPPED when a
+   * stop ended it, else the block reason.
+   */
+  readonly startFull: () => Promise<FullStartOutcome>;
   /** Stops the full stack, Nimbus first (design 2.3). */
   readonly stopFull: () => Promise<void>;
   /** Keys in `validators/` and a Nimbus running them. */
@@ -45,18 +54,22 @@ const OK: SwitchResult = { ok: true };
  */
 async function runFullStart(
   deps: SwitchDeps,
-  startFull: () => Promise<NodeBlockReason | null>,
+  startFull: () => Promise<FullStartOutcome>,
   onFailure: () => void,
 ): Promise<void> {
   deps.setMode(NodeMode.FULL);
-  let reason: NodeBlockReason | null;
+  let reason: FullStartOutcome;
   try {
     reason = await startFull();
   } catch (err) {
     console.error("[node-mode] Full start threw:", err);
     reason = NodeBlockReason.FULL_START_FAILED;
   }
-  if (deps.getMode() !== NodeMode.FULL) return;
+  // A quit keeps what was stored (C1: full only once ready); going light
+  // already settled the mode.
+  if (reason === FULL_START_STOPPED || deps.getMode() !== NodeMode.FULL) {
+    return;
+  }
   if (reason === null) {
     deps.storeMode(NodeMode.FULL);
     deps.onFullReady();
@@ -69,7 +82,7 @@ async function runFullStart(
 }
 
 type StartFull = (
-  startFull: () => Promise<NodeBlockReason | null>,
+  startFull: () => Promise<FullStartOutcome>,
   onFailure: () => void,
 ) => Promise<void>;
 
@@ -172,7 +185,7 @@ export function createNodeModeSwitcher(deps: SwitchDeps) {
      *   Retry start; neither downloads.
      */
     startKeepingStoredMode: (
-      startFull: () => Promise<NodeBlockReason | null>,
+      startFull: () => Promise<FullStartOutcome>,
     ): Promise<void> => start(startFull, () => undefined),
   };
 }

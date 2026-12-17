@@ -20,6 +20,25 @@ export function fakeNimbusExiting(code: number): {
 // Shaped like a BLS public key (48 bytes); not a real validator.
 export const FIXTURE_PUBKEY = "0x" + "ab".repeat(48);
 
+/** What Nimbus v26.11.2 itself writes into validators/ on every start. */
+export const SLASHING_DB_FILES: readonly string[] = [
+  "slashing_protection.sqlite3",
+  "slashing_protection.sqlite3-shm",
+  "slashing_protection.sqlite3-wal",
+];
+
+/**
+ * Writes Nimbus's own slashing protection database into validators/.
+ * @param nimbusDataDir - The Nimbus --data-dir.
+ */
+export function writeSlashingDb(nimbusDataDir: string): void {
+  const validators = join(nimbusDataDir, "validators");
+  mkdirSync(validators, { recursive: true });
+  for (const name of SLASHING_DB_FILES) {
+    writeFileSync(join(validators, name), "fixture");
+  }
+}
+
 /**
  * Lays out one validator the way Nimbus keeps it (doc 2.3):
  * `<nimbus>/validators/<pubkey>/keystore.json` and `<nimbus>/secrets/<pubkey>`.

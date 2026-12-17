@@ -72,6 +72,48 @@ describe("readAgreedCheckpoint", () => {
     });
   });
 
+  // Nimbus starts from genesis, not from the checkpoint, when the proxied
+  // gateway has no light-client bootstrap for the trusted root (devnet run).
+  it("proxies the second gateway when only it serves the light-client bootstrap", async () => {
+    const a = gateway("a", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+      hasLightClientBootstrap: false,
+    });
+    const b = gateway("b", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+    });
+
+    const result = await readAgreedCheckpoint({
+      primary: a.endpoint,
+      secondary: b.endpoint,
+    });
+
+    expect(result).toEqual({
+      kind: "agreed",
+      epoch: 12,
+      blockRoot: ROOT_A,
+      gateway: b.endpoint,
+    });
+  });
+
+  it("is no-bootstrap when neither gateway serves the light-client bootstrap", async () => {
+    const a = gateway("a", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+      hasLightClientBootstrap: false,
+    });
+    const b = gateway("b", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+      hasLightClientBootstrap: false,
+    });
+
+    const result = await readAgreedCheckpoint({
+      primary: a.endpoint,
+      secondary: b.endpoint,
+    });
+
+    expect(result).toEqual({ kind: "no-bootstrap" });
+  });
+
   it("is mismatch for the same epoch and different roots", async () => {
     const a = gateway("a", {
       finalizedCheckpoint: { epoch: "12", root: ROOT_A },

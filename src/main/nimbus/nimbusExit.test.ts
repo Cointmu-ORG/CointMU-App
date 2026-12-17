@@ -16,7 +16,12 @@ import {
   moveValidatorKeysToHold,
   NIMBUS_RESTART_WINDOW_MS,
 } from "./nimbusExit";
-import { FIXTURE_PUBKEY, writeFixtureKey } from "./nimbusExit.fixtures";
+import {
+  FIXTURE_PUBKEY,
+  SLASHING_DB_FILES,
+  writeFixtureKey,
+  writeSlashingDb,
+} from "./nimbusExit.fixtures";
 
 const NOW_MS = 1_000_000_000;
 const CRASH = 1;
@@ -115,6 +120,27 @@ describe("moveValidatorKeysToHold", () => {
     writeFixtureKey(nimbus);
 
     expect(await hasValidatorKeys(root)).toBe(true);
+  });
+
+  it("does not count Nimbus's slashing protection database as a key", async () => {
+    writeSlashingDb(nimbus);
+
+    expect(await hasValidatorKeys(root)).toBe(false);
+  });
+
+  it("leaves the slashing protection database in validators", async () => {
+    writeSlashingDb(nimbus);
+    writeFixtureKey(nimbus);
+
+    const moved = await moveValidatorKeysToHold(root, NOW_MS);
+
+    expect(moved).toEqual([FIXTURE_PUBKEY]);
+    expect(readdirSync(join(nimbus, "validators")).sort()).toEqual([
+      ...SLASHING_DB_FILES,
+    ]);
+    expect(readdirSync(join(root, "hold"))).toEqual([
+      `${FIXTURE_PUBKEY}-${NOW_MS}`,
+    ]);
   });
 
   it.runIf(process.platform !== "win32")(

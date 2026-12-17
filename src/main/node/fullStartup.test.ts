@@ -377,6 +377,22 @@ describe("fullStartupSteps checkpoint", () => {
     ]);
   });
 
+  // R15: without a bootstrap Nimbus would sync from genesis, so nothing spawns.
+  it("refuses FULL_START_FAILED when no gateway serves the light-client bootstrap", async () => {
+    const { deps } = checkpointDeps({
+      readAgreedCheckpoint: async () => ({ kind: "no-bootstrap" }),
+    });
+
+    await run(deps);
+
+    expect(calls).toEqual([
+      "orphans",
+      "preflight",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+  });
+
   it("starts without a checkpoint when the database is not empty and no gateway answers", async () => {
     const readAgreedCheckpoint = vi.fn(async () => ({
       kind: "too-few-gateways" as const,

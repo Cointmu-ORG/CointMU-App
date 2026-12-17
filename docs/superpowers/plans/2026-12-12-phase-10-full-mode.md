@@ -404,3 +404,5 @@ The results go into doc 2.3 and the PR body as numbers only.
 - **D9.** The real 1912 chain config: the merge rehearsal (CointMU-Node).
 - **D10.** Gatekeeper behaviour of the downloaded binaries on macOS: phase 19.
 - **D11.** R13 assumes the local Nimbus database is within the weak-subjectivity period. An older database needs a fresh checkpoint sync, and phase 10 does not detect that.
+- **D12.** Task A12 on Windows with a real run (a real chain, real disk, Defender): phase 19, on #208's checklist. For phase 10 the CI evidence stands (`windows-nimbus-check`: CTRL_C clean stop in 0.46 s, CTRL_BREAK crashes, ACL correct). `NIMBUS_READY_TIMEOUT_MS` stays 120 000 until then.
+- **D13.** The devnet run reached no synced head: the local Nimbus kept no peer that serves blocks (doc 2.4). Open until the devnet side is looked at: B6 "time to synced", A12 stops after an hour at the head and during backfill, and C5 "the local node becomes the preferred source once synced".

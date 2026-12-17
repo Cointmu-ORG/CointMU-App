@@ -16,6 +16,8 @@ export interface FakeGatewayState {
   /** Block hashes by number; a number not listed answers finalizedHash. */
   blockHashes: Record<number, string>;
   finalizedCheckpoint: { epoch: string; root: string };
+  /** false: light_client/bootstrap of the finalized root answers 404, as a Lighthouse without its sync committee data does. */
+  hasLightClientBootstrap: boolean;
   /** Per lower-case address; absent means 0. */
   nonces: Record<string, number>;
   /** Wei as a hex quantity, per lower-case address; absent means 0x0. */
@@ -100,7 +102,15 @@ function rpcResult(state: FakeGatewayState, method: string, params: unknown[]) {
   }
 }
 
+const BOOTSTRAP_PATH = "/eth/v1/beacon/light_client/bootstrap/";
+
 function beaconData(state: FakeGatewayState, path: string): unknown {
+  if (path.startsWith(BOOTSTRAP_PATH)) {
+    const isServed =
+      state.hasLightClientBootstrap &&
+      path === `${BOOTSTRAP_PATH}${state.finalizedCheckpoint.root}`;
+    return isServed ? { header: { beacon: { slot: "384" } } } : undefined;
+  }
   switch (path) {
     case "/eth/v1/beacon/genesis":
       return {
@@ -156,6 +166,7 @@ export function createFakeGateway(overrides: Partial<FakeGatewayState> = {}): {
     finalizedNumber: 990,
     blockHashes: {},
     finalizedCheckpoint: { epoch: "12", root: `0x${"aa".repeat(32)}` },
+    hasLightClientBootstrap: true,
     nonces: {},
     balances: {},
     rawTxError: null,

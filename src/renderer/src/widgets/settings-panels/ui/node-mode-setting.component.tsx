@@ -77,11 +77,22 @@ interface ModeSwitch {
   readonly cancelConfirmation: () => void;
 }
 
+const STARTING_KEY = "settings:networkSettings.nodeMode.starting";
+
 /** Sends switch requests to main and keeps what the row says about them. */
-function useModeSwitch(language: string): ModeSwitch {
+function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
   const [note, setNote] = useState<RefusalMessage | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [wasFull, setWasFull] = useState(isFull);
+
+  // A start that fails after the switch was accepted runs light mode again
+  // (R19) and the banner tells why, so "starting" goes when full mode ends.
+  // Adjusted while rendering, as React advises for state that follows a prop.
+  if (isFull !== wasFull) {
+    setWasFull(isFull);
+    if (!isFull && note?.key === STARTING_KEY) setNote(null);
+  }
 
   const request = async (switchRequest: SwitchRequest): Promise<void> => {
     setIsBusy(true);
@@ -93,7 +104,7 @@ function useModeSwitch(language: string): ModeSwitch {
       );
       if (result.ok) {
         if (switchRequest.mode === NodeMode.FULL) {
-          setNote(message("settings:networkSettings.nodeMode.starting"));
+          setNote(message(STARTING_KEY));
         }
         return;
       }
@@ -159,7 +170,7 @@ export function NodeModeSetting(): JSX.Element {
   const { t, i18n } = useTranslation();
   const isFull = useIsFullNodeMode();
   const availability = useAvailability();
-  const modeSwitch = useModeSwitch(i18n.language);
+  const modeSwitch = useModeSwitch(i18n.language, isFull);
   const current = isFull ? NodeMode.FULL : NodeMode.LIGHT;
   const offReason = isFull ? null : fullOffReason(availability, i18n.language);
   const shown = offReason ?? modeSwitch.note;

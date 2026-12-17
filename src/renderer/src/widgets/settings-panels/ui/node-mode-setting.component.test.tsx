@@ -129,6 +129,21 @@ describe("NodeModeSetting", () => {
     );
   });
 
+  it("drops the starting note when the start fails and light mode runs again", async () => {
+    await render();
+    await act(async () => {
+      button("settings:networkSettings.nodeMode.full").click();
+    });
+
+    // Main runs full mode for the start, then falls back to light (R19).
+    act(() => useNodeMode.setState({ mode: "full" }));
+    act(() => useNodeMode.setState({ mode: "light" }));
+
+    expect(container.textContent).not.toContain(
+      "settings:networkSettings.nodeMode.starting",
+    );
+  });
+
   it("asks for confirmation before leaving full with a validator", async () => {
     useNodeMode.setState({ mode: "full" });
     api.setNodeMode.mockResolvedValueOnce({
