@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useDisplayPrefs, TimeFormat } from "@/shared/model";
 import { formatBalance, formatWeiBalance } from "@/shared/api/rpc.client";
 import { formatDateTime, formatTime } from "./time.util";
+import { formatHashrate } from "./formatters.util";
 
 // 2026-11-05 13:05:09 UTC.
 const AFTERNOON_MS = Date.UTC(2026, 10, 5, 13, 5, 9);
@@ -50,5 +51,15 @@ describe("time format", () => {
 
     useDisplayPrefs.getState().setTimeFormat(TimeFormat.H12);
     expect(formatTime(AFTERNOON_MS, "en-US")).toMatch(/[AP]M$/);
+  });
+});
+
+describe("formatHashrate", () => {
+  it("shows a dash when there is no hashrate, as on the PoS chain", () => {
+    expect(formatHashrate(null)).toBe("—");
+  });
+
+  it("keeps 0 H/s for a measured zero", () => {
+    expect(formatHashrate(0)).toBe("0 H/s");
   });
 });
