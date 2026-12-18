@@ -74,15 +74,23 @@ async function ensureSecret(path: string): Promise<void> {
     await chmod(path, OWNER_ONLY_FILE);
     return;
   }
+  await writeOwnerOnlyFile(path, randomBytes(SECRET_BYTES).toString("hex"));
+}
+
+/** Writes a 0600 file through a temp file and a rename, so it is never half there. */
+export async function writeOwnerOnlyFile(
+  path: string,
+  text: string,
+): Promise<void> {
   const temp = path + TEMP_SUFFIX;
-  await writeFile(temp, randomBytes(SECRET_BYTES).toString("hex"), {
-    mode: OWNER_ONLY_FILE,
-  });
+  await writeFile(temp, text, { mode: OWNER_ONLY_FILE });
   await rename(temp, path);
 }
 
 /** 0700 on POSIX; on Windows the one-ACE user-only ACL Nimbus checks [S24]. */
-async function makeOwnerOnlyDirs(dirs: readonly string[]): Promise<void> {
+export async function makeOwnerOnlyDirs(
+  dirs: readonly string[],
+): Promise<void> {
   for (const dir of dirs) {
     await mkdir(dir, { recursive: true, mode: OWNER_ONLY_DIR });
     if (process.platform !== "win32") await chmod(dir, OWNER_ONLY_DIR);
