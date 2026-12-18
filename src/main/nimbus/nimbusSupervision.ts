@@ -1,13 +1,11 @@
+import { ValidatorKeyState } from "../../bridge/validator-keys";
+import { type KeyStore, setKeyStates } from "../validatorKeys/keyRecord";
 import {
   decideNimbusExit,
   hasValidatorKeys,
   moveValidatorKeysToHold,
 } from "./nimbusExit";
 import type { NimbusHandle } from "./nimbusProcess";
-
-/** Store map pubkey → key state (R9); phase 14 owns the other states. */
-export const KEY_STATES_KEY = "validator.keyStates";
-const BLOCKED = "blocked";
 
 export interface NimbusSupervisionDeps {
   /** The Nimbus that was just started. */
@@ -18,10 +16,7 @@ export interface NimbusSupervisionDeps {
   readonly start: () => Promise<NimbusHandle | null>;
   /** resolveNimbusPorts: a port taken meanwhile must not fail the restart. */
   readonly rescanPorts: () => Promise<void>;
-  readonly store: {
-    get: (key: string) => unknown;
-    set: (key: string, value: unknown) => void;
-  };
+  readonly store: KeyStore;
   readonly sleep: (ms: number) => Promise<void>;
   readonly now: () => number;
   /** True once the app asked full mode to stop or a newer start replaced it. */
@@ -30,19 +25,6 @@ export interface NimbusSupervisionDeps {
   readonly onHandle: (handle: NimbusHandle) => void;
   /** Supervision has ended without a running Nimbus (NIMBUS_CRASHED). */
   readonly onGiveUp: (cause: unknown) => void;
-}
-
-function markBlocked(
-  store: NimbusSupervisionDeps["store"],
-  pubkeys: readonly string[],
-): void {
-  const stored = store.get(KEY_STATES_KEY);
-  const states =
-    typeof stored === "object" && stored !== null && !Array.isArray(stored)
-      ? { ...(stored as Record<string, unknown>) }
-      : {};
-  for (const pubkey of pubkeys) states[pubkey] = BLOCKED;
-  store.set(KEY_STATES_KEY, states);
 }
 
 /** Waits for one exit and acts on it; returns the next Nimbus, or null to end. */
@@ -67,9 +49,10 @@ async function handleExit(
   }
   if (action.kind === "hold-keys-and-restart") {
     // A failed move throws: Nimbus must not restart with the key (R9).
-    markBlocked(
+    setKeyStates(
       deps.store,
       await moveValidatorKeysToHold(deps.nodeRoot, nowMs),
+      ValidatorKeyState.BLOCKED,
     );
     console.warn("[nimbus:exit] Doppelganger exit; keys moved to hold");
   } else {

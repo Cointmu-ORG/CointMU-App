@@ -31,9 +31,11 @@ export interface FullStartupDeps {
   /** @returns False when geth did not report ready in time. */
   readonly waitGethReady: () => Promise<boolean>;
   readonly stopGeth: () => Promise<void>;
-  readonly hasKeys: () => Promise<boolean>;
-  /** The R8 guard placeholder: every key to hold/. */
-  readonly holdKeys: () => Promise<void>;
+  /**
+   * Moves every key Nimbus may not load to hold/.
+   * @throws When a key cannot be moved.
+   */
+  readonly guardKeys: () => Promise<void>;
   /** @returns null when the Nimbus binary failed its check. */
   readonly startNimbus: (
     checkpoint: NimbusCheckpoint | null,
@@ -220,7 +222,7 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
         }
         // The stop may have run before this geth spawned: stop it here.
         if (deps.isStopping()) throw new FullStartError("stopped");
-        if (await deps.hasKeys()) await deps.holdKeys();
+        await deps.guardKeys();
       } catch (err) {
         await deps.stopGeth();
         fail("geth start", err);

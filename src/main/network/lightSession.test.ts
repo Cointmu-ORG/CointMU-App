@@ -40,6 +40,11 @@ vi.mock("../geth/process/orphanedGeth", () => ({
   stopNodeOrphans: vi.fn(async () => undefined),
 }));
 
+vi.mock("../validatorKeys/keyFiles", () => ({
+  removePasswordFiles: vi.fn(async () => 0),
+}));
+
+const { removePasswordFiles } = await import("../validatorKeys/keyFiles");
 const { stopNodeOrphans } = await import("../geth/process/orphanedGeth");
 const { startExplorerIndex } =
   await import("../explorerIndex/explorerIndexService");
@@ -117,6 +122,21 @@ describe("lightStartupSteps", () => {
         supervisor: SUPERVISOR,
       },
     ]);
+  });
+
+  it("removes a password file a crash left, once no Nimbus runs (N8)", async () => {
+    const order: string[] = [];
+    vi.mocked(stopNodeOrphans).mockImplementationOnce(async () => {
+      order.push("orphans");
+    });
+    vi.mocked(removePasswordFiles).mockImplementationOnce(async (root) => {
+      order.push(root);
+      return 1;
+    });
+
+    await stopNodeOrphansAtStart();
+
+    expect(order).toEqual(["orphans", "/user-data/node"]);
   });
 
   it("runs the orphan stop exactly once through the startup sequence", async () => {

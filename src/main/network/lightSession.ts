@@ -7,6 +7,7 @@ import {
   stopNodeOrphans,
 } from "../geth/process/orphanedGeth";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
+import { removePasswordFiles } from "../validatorKeys/keyFiles";
 import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
 import { broadcastGatewayStatus } from "../ipc/gatewayIpc";
 import { getActiveProfile } from "./activeNetwork";
@@ -26,9 +27,9 @@ import {
  * @throws When an orphan is still running after the kill; the later ones
  *   are not touched.
  */
-export function stopNodeOrphansAtStart(): Promise<void> {
+export async function stopNodeOrphansAtStart(): Promise<void> {
   const supervisor = resolveSupervisorPath();
-  return stopNodeOrphans([
+  await stopNodeOrphans([
     {
       client: "nimbus",
       root: nodeRoot(),
@@ -48,6 +49,8 @@ export function stopNodeOrphansAtStart(): Promise<void> {
       supervisor,
     },
   ]);
+  // A crash while Nimbus loaded its key left the keystore password (N8).
+  await removePasswordFiles(nodeRoot());
 }
 
 export interface LightStartupDeps {
