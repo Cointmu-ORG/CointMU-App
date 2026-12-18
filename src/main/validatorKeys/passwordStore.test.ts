@@ -69,6 +69,18 @@ describe("password store (N8)", () => {
     expect(await loadPassword(store, stored)).toBe(password);
   });
 
+  it("makes the node folder, which light mode alone never creates", async () => {
+    const filePath = join(dir, "node", "validator-password");
+    const store = { ...deps(fakeSafe(true, "basic_text")), filePath };
+
+    await expect(savePassword(store, "the password")).resolves.toEqual({
+      passwordStorage: PasswordStorage.FILE,
+      encryptedPassword: null,
+    });
+
+    expect(await readFile(filePath, "utf8")).toBe("the password");
+  });
+
   it("falls back to a file only the user can read", async () => {
     const store = deps(fakeSafe(true, "basic_text"));
     const password = generatePassword();

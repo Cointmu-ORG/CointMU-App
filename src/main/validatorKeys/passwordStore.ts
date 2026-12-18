@@ -3,7 +3,8 @@
  * Electron safeStorage, or a 0600 file where the system has no keychain.
  */
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { SafeStorage } from "electron";
 import { PasswordStorage } from "../../bridge/validator-keys";
 import { writeOwnerOnlyFile } from "../node/nodeFiles";
@@ -65,6 +66,8 @@ export async function savePassword(
     const encrypted = deps.safe.encryptString(password);
     return { passwordStorage, encryptedPassword: encrypted.toString("base64") };
   }
+  // Light mode alone never creates the node folder.
+  await mkdir(dirname(deps.filePath), { recursive: true });
   await writeOwnerOnlyFile(deps.filePath, password);
   return { passwordStorage, encryptedPassword: null };
 }
