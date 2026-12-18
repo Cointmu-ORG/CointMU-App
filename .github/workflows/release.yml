@@ -22,8 +22,21 @@ jobs:
       - name: Require LEGACY_RPC_URLS
         env:
           LEGACY_RPC_URLS: ${{ vars.LEGACY_RPC_URLS }}
+        # One bad entry makes the app drop the whole list (parseServerUrls). The
+        # value is never printed: workflow logs are public.
         run: |
-          if [ -z "$LEGACY_RPC_URLS" ]; then
+          IFS=',' read -r -d '' -a entries <<< "$LEGACY_RPC_URLS" || true
+          valid=0
+          for entry in "${entries[@]}"; do
+            read -r trimmed <<< "$entry" || true
+            [ -z "$trimmed" ] && continue
+            if [[ ! "$trimmed" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[^[:space:]]*)?$ ]]; then
+              echo "::error::repository variable LEGACY_RPC_URLS has an entry that is not an http(s) URL"
+              exit 1
+            fi
+            valid=$((valid + 1))
+          done
+          if [ "$valid" -eq 0 ]; then
             echo "::error::repository variable LEGACY_RPC_URLS is unset or empty: the 1.11 read-only app needs the servers' RPC list"
             exit 1
           fi
