@@ -1,75 +1,84 @@
 #!/usr/bin/env bash
-# AppImage signal matrix (#90): geth must shut down cleanly however the app
-# ends, without depending on the AppImage's FUSE mount staying up.
+# AppImage check for the read-only 1.11 app: the real AppImage must start, must
+# never run geth, and must leave no process behind however it ends. (Until 1.10
+# this was the geth signal matrix of #90; 1.11 has no geth to shut down.)
 # usage: run-matrix.sh <appimage> <workDir>
 #   Creates a fresh test profile in <workDir>, runs every row, prints a verdict
 #   table (also to $GITHUB_STEP_SUMMARY when set) and exits 1 if any row fails.
 #   Needs: libfuse2, unprivileged user namespaces with capabilities, python3,
-#   a display (e.g. xvfb-run). No mining, no network (loopback only).
+#   a display (e.g. xvfb-run). No network (loopback only).
 set -u
 IMG=$(realpath "$1"); W=$2
 HERE=$(dirname "$(realpath "$0")")
 mkdir -p "$W"; P=$(realpath "$W")/profile
-node "$HERE/mkprofile.mjs" "$P" >/dev/null
-copies=$P/xdg/CointMU/geth-bin
-results=()
-
-run() {
-  local out
-  out=$(bash "$HERE/appimage-sigtest.sh" "$P" "$IMG" "$@" 2>&1)
-  echo "$out" | grep -v '^RESULT '
-  results+=("$(echo "$out" | grep '^RESULT ' | tail -1)")
-}
-
-run term main TERM
-run int main INT
-run term2 main TERM TERM
-run int2 main INT INT
-run kill main KILL
-run slow-term main stopgeth=3 TERM
-run slow-kill main stopgeth=3 KILL
-run daemon-term daemon TERM
-run daemon-kill daemon KILL
-run held held
-# A copy changed on disk (+1 byte) must be replaced before geth runs.
-copy=$(ls "$copies"/*/geth 2>/dev/null | head -1)
-[ -n "$copy" ] && chmod u+w "$copy" && printf 'x' >> "$copy"
-run tamper main TERM
-# A noexec userData must fall back to the geth inside the mount.
-export PRE_CMD="mkdir -p '$copies' && mount -t tmpfs -o noexec,mode=0700 none '$copies'"
-run noexec main TERM
-unset PRE_CMD
-# Each geth start reports the previous run's unclean shutdown; this run catches the last one.
-run check main TERM
-
-field() { echo "$1" | tr ' ' '\n' | sed -n "s/^$2=//p"; }
-
-# Prints why a row failed; nothing when it passed.
-verdict() {
-  local r=$1 label; label=$(field "$r" label)
-  [ "$(field "$r" geth)" = "exit:0" ] || echo "geth $(field "$r" geth)"
-  [ "$(field "$r" watcher)" = "exit:0" ] || echo "watcher $(field "$r" watcher)"
-  [ "$(field "$r" sigbus)" = 0 ] || echo "SIGBUS in geth/watcher"
-  [ "$(field "$r" orphan)" = no ] || echo "geth orphaned"
-  [ "$(field "$r" leftovers)" = none ] || echo "leftovers $(field "$r" leftovers)"
-  case $label in
-    noexec) [ "$(field "$r" copy_fallback)" -ge 1 ] || echo "no fallback to the mount" ;;
-    *)
-      [ "$(field "$r" mount_maps)" = 0 ] || echo "geth runs from the mount"
-      [ "$(field "$r" mount_env)" = 0 ] || echo "mount on geth's PATH/LD_LIBRARY_PATH" ;;
-  esac
-  [ "$label" = tamper ] && { [ "$(field "$r" copy_changed)" -ge 1 ] || echo "changed copy not detected"; }
-  [ "$label" = check ] && { [ "$(field "$r" unclean_total)" = 0 ] || echo "$(field "$r" unclean_total) 'Unclean shutdown detected' line(s) in geth.log"; }
-}
-
+node "$HERE/mkprofile.mjs" "$P" >/dev/null || exit 1
+readonly TEST_CHAIN_ID=19129 START_TIMEOUT_S=120 EXIT_TIMEOUT_S=60
+# 1.10 copied and started geth within seconds of APP_READY.
+readonly GETH_WATCH_S=12
+# Logged at the end of the app's startup, after the window and the tray.
+readonly APP_READY='[Extension-Bridge] Listening on port'
+# 1.10 ran geth from a copy in this folder, so it also betrays a geth that
+# started and ended between two polls.
+readonly GETH_COPIES=$P/xdg/CointMU/geth-bin
+own_ns=$(readlink /proc/self/ns/net)
 failed=0
-table="| Row | geth | watcher | Verdict |\n|---|---|---|---|\n"
-for r in "${results[@]}"; do
-  [ -z "$r" ] && { failed=1; table+="| ? | | | FAIL: no result |\n"; continue; }
-  why=$(verdict "$r" | paste -sd ';' -)
-  [ -n "$why" ] && failed=1
-  table+="| $(field "$r" label) | $(field "$r" geth) | $(field "$r" watcher) | ${why:+FAIL: }${why:-PASS} |\n"
-done
-echo; printf "%b" "$table"
-[ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf "## AppImage signal matrix\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"
+table="| Row | main process | Verdict |\n|---|---|---|\n"
+
+# Pids in the network namespace $1. Refuses an unknown namespace or our own:
+# the caller may kill what this prints.
+in_ns() {
+  [ -n "$1" ] && [ "$1" != "$own_ns" ] || return 0
+  # -lname takes a pattern, so the brackets of "net:[123]" are escaped.
+  local pattern=${1//[/\\[}
+  find /proc -mindepth 3 -maxdepth 3 -path '/proc/[0-9]*/ns/net' \
+    -lname "${pattern//]/\\]}" 2>/dev/null | cut -d/ -f3
+}
+
+names() { local p; for p in $(in_ns "$1"); do cat "/proc/$p/comm" 2>/dev/null; done; }
+has_geth() { [ -e "$GETH_COPIES" ] || names "$1" | grep -qi geth; }
+
+# wait_for <seconds> <command...>: polls once a second; fails on timeout.
+wait_for() {
+  local left=$1; shift
+  until "$@"; do [ "$left" -gt 0 ] || return 1; left=$((left - 1)); sleep 1; done
+}
+is_empty() { [ -z "$(in_ns "$1")" ]; }
+
+# run <label> <signal> <how the main process must end, as reaper-ms.py logs it>
+run() {
+  local label=$1 signal=$2 want=$3 reaplog=$P/reap-$1.log applog=$P/app-$1.log
+  local main ns="" ended="" why=()
+  GETH_NETWORK_ID=$TEST_CHAIN_ID "$HERE/nsfuse.sh" "$P" "$label" \
+    python3 "$HERE/reaper-ms.py" "$reaplog" "$IMG"
+  wait_for "$START_TIMEOUT_S" grep -qs root-start "$reaplog"
+  main=$(awk '/root-start/ {print $2}' "$reaplog")
+  [ -n "$main" ] && ns=$(readlink "/proc/$main/ns/net")
+
+  if [ -n "$ns" ] && wait_for "$START_TIMEOUT_S" grep -qsF "$APP_READY" "$applog"; then
+    wait_for "$GETH_WATCH_S" has_geth "$ns" && why+=("geth was started")
+    kill -s "$signal" "$main"
+    wait_for "$EXIT_TIMEOUT_S" is_empty "$ns" || why+=("left running: $(names "$ns" | sort -u | paste -sd, -)")
+    ended=$(awk -v m="$main" '$2 == m && !/root-start/ {print $NF}' "$reaplog")
+    [ "$ended" = "$want" ] || why+=("main process ${ended:-did not end}, expected $want")
+  else
+    why+=("the app never started"); tail -20 "$applog"
+  fi
+
+  # A leftover app would hold the single-instance lock against the next row.
+  local p; for p in $(in_ns "$ns"); do kill -KILL "$p" 2>/dev/null; done
+  wait_for "$EXIT_TIMEOUT_S" is_empty "$ns"
+
+  local reasons; reasons=$(IFS=';'; echo "${why[*]}")
+  [ -n "$reasons" ] && failed=1
+  table+="| $label | ${ended:--} | ${reasons:+FAIL: }${reasons:-PASS} |\n"
+}
+
+# The settings store's when-exit handler cleans up, then raises the signal
+# again, so that is how the main process ends; a crash shows another one.
+run term TERM signal=15
+run int INT signal=2
+run kill KILL signal=9
+
+printf "%b" "$table"
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf "## AppImage check\n\n%b" "$table" >> "$GITHUB_STEP_SUMMARY"
 exit $failed
