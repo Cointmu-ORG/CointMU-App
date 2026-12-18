@@ -7,7 +7,8 @@ import {
   stopNodeOrphans,
 } from "../geth/process/orphanedGeth";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
-import { removePasswordFiles } from "../validatorKeys/keyFiles";
+import type { KeyStore } from "../validatorKeys/keyRecord";
+import { removeRecordedPassword } from "../validatorKeys/startGuard";
 import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
 import { broadcastGatewayStatus } from "../ipc/gatewayIpc";
 import { getActiveProfile } from "./activeNetwork";
@@ -24,10 +25,11 @@ import {
  * the 1.x data root (doc 1.5, row D). Each is found by PID file and command
  * line, and stopped by signal, or on Windows through node-supervisor.exe. No
  * client binary need exist.
+ * @param store - The settings store, which names the key of this install.
  * @throws When an orphan is still running after the kill; the later ones
  *   are not touched.
  */
-export async function stopNodeOrphansAtStart(): Promise<void> {
+export async function stopNodeOrphansAtStart(store: KeyStore): Promise<void> {
   const supervisor = resolveSupervisorPath();
   await stopNodeOrphans([
     {
@@ -50,7 +52,7 @@ export async function stopNodeOrphansAtStart(): Promise<void> {
     },
   ]);
   // A crash while Nimbus loaded its key left the keystore password (N8).
-  await removePasswordFiles(nodeRoot());
+  await removeRecordedPassword(store, nodeRoot());
 }
 
 export interface LightStartupDeps {

@@ -1,4 +1,11 @@
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { IKeystore } from "@chainsafe/bls-keystore";
@@ -76,7 +83,19 @@ describe("validator key files", () => {
     ]);
   });
 
-  it("writes the password file for the owner only, and removes every one", async () => {
+  it("removes the key's password and its half-written copy, nobody else's", async () => {
+    const other = `0x${"cd".repeat(48)}`;
+    const secrets = join(root, "nimbus", "secrets");
+    await writePasswordFile(root, other, "the only copy");
+    await writePasswordFile(root, PUBKEY, "secret");
+    await writeFile(join(secrets, `${PUBKEY}.tmp`), "sec");
+
+    expect(await removePasswordFiles(root, PUBKEY)).toBe(2);
+
+    expect(await readdir(secrets)).toEqual([other]);
+  });
+
+  it("writes the password file for the owner only", async () => {
     await writePasswordFile(root, PUBKEY, "secret");
     const secrets = join(root, "nimbus", "secrets");
     expect(await readdir(secrets)).toEqual([PUBKEY]);
@@ -85,14 +104,10 @@ describe("validator key files", () => {
       expect(await modeOf("nimbus", "secrets")).toBe(0o700);
       expect(await modeOf("nimbus", "secrets", PUBKEY)).toBe(0o600);
     }
-
-    expect(await removePasswordFiles(root)).toBe(1);
-
-    expect(await readdir(secrets)).toEqual([]);
   });
 
   it("removes nothing when there is no secrets folder", async () => {
-    expect(await removePasswordFiles(root)).toBe(0);
+    expect(await removePasswordFiles(root, PUBKEY)).toBe(0);
   });
 
   it.each(["../../x", "0xabcd", PUBKEY_HEX])(

@@ -201,7 +201,7 @@ describe.runIf(IS_ENABLED)("Nimbus and the validator key files", () => {
       const run = await startNimbus();
       try {
         expect(await firstOutcome(run)).toEqual({ keys: [pubkey] });
-        expect(await removePasswordFiles(NODE_ROOT)).toBe(1);
+        expect(await removePasswordFiles(NODE_ROOT, pubkey)).toBe(1);
         const logged = run.lines.length;
 
         await run.api.setFeeRecipient(pubkey, FEE_RECIPIENT);
@@ -232,7 +232,7 @@ describe.runIf(IS_ENABLED)("Nimbus and the validator key files", () => {
     "does not load the key when the password file is missing at the start",
     async () => {
       // A failed first test can leave the file behind.
-      await removePasswordFiles(NODE_ROOT);
+      await removePasswordFiles(NODE_ROOT, pubkey);
       const run = await startNimbus();
       try {
         const outcome = await firstOutcome(run);

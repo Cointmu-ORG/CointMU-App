@@ -274,7 +274,7 @@ export function createFullStartupDeps(
   // This start's own check: a newer start ends its steps and restarts too.
   const isStopped = stopCheckForRun();
   return {
-    stopOrphans: stopNodeOrphansAtStart,
+    stopOrphans: () => stopNodeOrphansAtStart(store),
     preflight: async () => {
       const profile = getActiveProfile();
       if (profile.chainParams !== null) {
@@ -298,9 +298,7 @@ export function createFullStartupDeps(
     waitGethReady: whenGethReady,
     stopGeth: killGethProcess,
     guardKeys: async () => {
-      const held = await holdForeignKeys(appKeyVault(store), epochNow());
-      if (held.length === 0) return;
-      console.warn(`[full:start] Moved ${held.length} keys to hold`);
+      await holdForeignKeys(appKeyVault(store), epochNow());
     },
     startNimbus: (checkpoint) => startNimbus(store, enrs, checkpoint),
     waitNimbusReady: () =>

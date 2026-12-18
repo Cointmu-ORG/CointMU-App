@@ -1,4 +1,4 @@
-import { readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -12,7 +12,7 @@ import {
   createKeyCreation,
   type KeyCreation,
 } from "./createSession";
-import { readKeyRecord, readKeyState } from "./keyRecord";
+import { KEY_STATES_KEY, readKeyRecord, readKeyState } from "./keyRecord";
 import { decryptKeystore, publicKeyOf } from "./keystore";
 import { type KeyVault, sealKey } from "./keyVault";
 import {
@@ -22,6 +22,7 @@ import {
 } from "./keyVault.fixtures";
 import { deriveSigningKey, signingKeyPath } from "./mnemonic";
 import { loadPassword } from "./passwordStore";
+import { holdForeignKeys } from "./startGuard";
 import { ValidatorKeyErrorCode } from "./validatorKeyError";
 
 const WORD_COUNT = 24;
@@ -174,6 +175,26 @@ describe("key creation", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
     expect(() => creation.begin()).toThrow(
       expect.objectContaining({ code: ValidatorKeyErrorCode.KEY_EXISTS }),
     );
+  });
+
+  it("keeps the new key in place when a full start checks keys meanwhile", async () => {
+    await mkdir(join(vault.nodeRoot, "hold"));
+    let held: Promise<readonly string[]> = Promise.resolve([]);
+    const { set } = vault.store;
+    const store = {
+      ...vault.store,
+      // The keystore is on disk now, but its record is not written yet.
+      set: (key: string, value: unknown): void => {
+        if (key === KEY_STATES_KEY) held = holdForeignKeys(vault, 0);
+        set(key, value);
+      },
+    };
+    creation = createKeyCreation({ ...vault, store });
+
+    const pubkey = await creation.confirm(answersOf(creation.begin()));
+
+    expect(await held).toEqual([]);
+    expect(await writtenKeys()).toEqual([pubkey]);
   });
 
   it("zeroes the secret key after it is encrypted", async () => {

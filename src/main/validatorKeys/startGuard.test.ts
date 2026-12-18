@@ -8,11 +8,12 @@ import {
   ValidatorKeyState,
 } from "../../bridge/validator-keys";
 import {
+  KEYMANAGER_TIMEOUT_MS,
   type KeymanagerClient,
   KeymanagerError,
 } from "../nimbus/keymanagerClient";
 import type { NimbusHandle } from "../nimbus/nimbusProcess";
-import { writeActiveKeystore } from "./keyFiles";
+import { writeActiveKeystore, writePasswordFile } from "./keyFiles";
 import {
   KEY_RECORD_KEY,
   setKeyStates,
@@ -44,6 +45,7 @@ const keystoreOf = (hex: string): IKeystore =>
 
 describe("key start guard", () => {
   let vault: KeyVault;
+  let clockMs: number;
 
   const validators = (): Promise<string[]> =>
     readdir(join(vault.nodeRoot, "nimbus", "validators")).catch(() => []);
@@ -66,7 +68,8 @@ describe("key start guard", () => {
   }
 
   beforeEach(async () => {
-    vault = await temporaryVault();
+    clockMs = TEST_NOW_MS;
+    vault = { ...(await temporaryVault()), now: () => clockMs };
     await mkdir(join(vault.nodeRoot, "hold"));
   });
   afterEach(() => rm(vault.nodeRoot, { recursive: true, force: true }));
@@ -98,6 +101,19 @@ describe("key start guard", () => {
       expect(await validators()).toEqual([]);
     });
 
+    // Nimbus v26.11.2 loads such a file with no password, whatever key it names.
+    it("holds the key's own folder when it has a remote keystore", async () => {
+      await addMyKey();
+      await writeFile(
+        join(vault.nodeRoot, "nimbus/validators", MINE, "remote_keystore.json"),
+        JSON.stringify({ pubkey: FOREIGN }),
+      );
+
+      expect(await holdForeignKeys(vault, EPOCH)).toEqual([MINE]);
+
+      expect(await validators()).toEqual([]);
+    });
+
     it("holds every key when the record is malformed", async () => {
       await addMyKey();
       vault.store.set(KEY_RECORD_KEY, { pubkey: MINE });
@@ -122,7 +138,10 @@ describe("key start guard", () => {
       epoch: EPOCH,
       api,
       feeRecipient: WALLET,
-      sleep: async () => void (sleeps += 1),
+      sleep: async (ms) => {
+        sleeps += 1;
+        clockMs += ms;
+      },
       ...over,
     });
 
@@ -140,6 +159,31 @@ describe("key start guard", () => {
         getFeeRecipient: async () => fee,
         setFeeRecipient: async (_, address) => void (fee = address),
       };
+    });
+
+    // Supervision restarts Nimbus through spawnWithKey, not the start steps.
+    it("holds a key that appeared since the last start, before each spawn", async () => {
+      await addMyKey();
+      await writeActiveKeystore(vault.nodeRoot, keystoreOf(FOREIGN_HEX));
+      let seen: string[] = [];
+
+      const { loaded } = await spawnWithKey(load(), async () => {
+        seen = await validators();
+        return handle;
+      });
+      await loaded;
+
+      expect(seen).toEqual([MINE]);
+    });
+
+    it("does not spawn when a key cannot be moved to hold", async () => {
+      await writeActiveKeystore(vault.nodeRoot, keystoreOf(FOREIGN_HEX));
+      await rm(join(vault.nodeRoot, "hold"), { recursive: true });
+      const spawn = vi.fn(async () => handle);
+
+      await expect(spawnWithKey(load(), spawn)).rejects.toThrow(/ENOENT/);
+
+      expect(spawn).not.toHaveBeenCalled();
     });
 
     it("writes the password before the spawn and removes it once loaded", async () => {
@@ -195,6 +239,27 @@ describe("key start guard", () => {
       warn.mockRestore();
     });
 
+    it("keeps the time limit when each call hangs until its timeout", async () => {
+      await addMyKey();
+      const startMs = clockMs;
+      const warn = vi.spyOn(console, "warn").mockReturnValue();
+      const listKeystores = (): Promise<string[]> => {
+        clockMs += KEYMANAGER_TIMEOUT_MS;
+        return Promise.reject(new KeymanagerError("LIST_KEYSTORES", null));
+      };
+
+      const { loaded } = await spawnWithKey(
+        load({ api: { ...api, listKeystores } }),
+        async () => handle,
+      );
+
+      expect(await loaded).toBe(false);
+      expect(clockMs - startMs).toBeLessThanOrEqual(
+        KEY_LOAD_TIMEOUT_MS + KEYMANAGER_TIMEOUT_MS + KEY_LOAD_POLL_MS,
+      );
+      warn.mockRestore();
+    });
+
     it("removes the password as soon as Nimbus exits", async () => {
       await addMyKey();
       const { loaded } = await spawnWithKey(
@@ -224,9 +289,9 @@ describe("key start guard", () => {
     });
 
     it("writes no password without a loadable key, and clears a stale one", async () => {
-      const folder = join(vault.nodeRoot, "nimbus", "secrets");
-      await mkdir(folder, { recursive: true });
-      await writeFile(join(folder, FOREIGN), "left by a crash");
+      await addMyKey();
+      setKeyStates(vault.store, [MINE], ValidatorKeyState.BLOCKED);
+      await writePasswordFile(vault.nodeRoot, MINE, "left by a crash");
       let seen: string[] | null = null;
 
       const { loaded } = await spawnWithKey(load(), async () => {
@@ -236,6 +301,22 @@ describe("key start guard", () => {
 
       expect(seen).toEqual([]);
       expect(await loaded).toBe(false);
+      expect(
+        await readdir(join(vault.nodeRoot, "hold", `${MINE}-${TEST_NOW_MS}`)),
+      ).toEqual(["validator"]);
+    });
+
+    it("moves another key to hold with its password, which may be the only copy", async () => {
+      await writeActiveKeystore(vault.nodeRoot, keystoreOf(FOREIGN_HEX));
+      await writePasswordFile(vault.nodeRoot, FOREIGN, "theirs");
+
+      await spawnWithKey(load(), async () => handle);
+
+      const secret = readFile(
+        join(vault.nodeRoot, "hold", `${FOREIGN}-${TEST_NOW_MS}`, "secret"),
+        "utf8",
+      );
+      await expect(secret).resolves.toBe("theirs");
     });
 
     it("does not spawn when the password cannot be read back", async () => {

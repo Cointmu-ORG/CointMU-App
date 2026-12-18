@@ -11,6 +11,7 @@ import { PUBKEY_PATTERN } from "./keyRecord";
 import { ValidatorKeyError, ValidatorKeyErrorCode } from "./validatorKeyError";
 
 const KEYSTORE_FILE = "keystore.json";
+const REMOTE_KEYSTORE_FILE = "remote_keystore.json";
 const SLASHING_FILE = "slashing_protection.json";
 const ERROR_NOT_FOUND = "ENOENT";
 
@@ -66,6 +67,19 @@ export async function writeActiveKeystore(
 }
 
 /**
+ * @param root - The node root, `<userData>/node`.
+ * @returns Whether the key's folder has a remote signer file. Nimbus v26.11.2
+ *   loads it without a password, also when it names another key.
+ */
+export async function hasRemoteKeystore(
+  root: string,
+  pubkey: string,
+): Promise<boolean> {
+  const folder = join(root, "nimbus", "validators", folderName(pubkey));
+  return (await listIfExists(folder)).includes(REMOTE_KEYSTORE_FILE);
+}
+
+/**
  * Writes an imported keystore to hold/, laid out like a key the exit-129 path
  * holds (nimbusExit.ts), with its EIP-3076 file next to it for phase 14.
  * @param root - The node root, `<userData>/node`.
@@ -115,12 +129,31 @@ export async function writePasswordFile(
 }
 
 /**
- * Removes every password file, also one a crash left behind.
- * @returns How many were there.
+ * Removes the password file the app wrote for its key, and a half-written
+ * one. Another key's password may be the only copy, so it stays.
+ * @returns How many files were there.
  */
-export async function removePasswordFiles(root: string): Promise<number> {
+export async function removePasswordFiles(
+  root: string,
+  pubkey: string,
+): Promise<number> {
+  const prefix = folderName(pubkey);
   const secrets = join(root, "nimbus", "secrets");
-  const names = await listIfExists(secrets);
+  const names = (await listIfExists(secrets)).filter((name) =>
+    name.startsWith(prefix),
+  );
   for (const name of names) await rm(join(secrets, name), { force: true });
   return names.length;
+}
+
+let lastChange: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs one change of the key files and their record at a time, so the start
+ * guard never sees a new key whose record is not written yet.
+ */
+export function inKeyFileOrder<T>(change: () => Promise<T>): Promise<T> {
+  const result = lastChange.then(change);
+  lastChange = result.catch(() => undefined);
+  return result;
 }

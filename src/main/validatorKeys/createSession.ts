@@ -11,7 +11,7 @@ import {
   SlashingProtection,
   ValidatorKeyState,
 } from "../../bridge/validator-keys";
-import { writeActiveKeystore } from "./keyFiles";
+import { inKeyFileOrder, writeActiveKeystore } from "./keyFiles";
 import { setKeyStates, writeKeyRecord } from "./keyRecord";
 import { assertNoKey, type KeyVault, sealKey } from "./keyVault";
 import {
@@ -73,19 +73,21 @@ async function writeCreatedKey(
     deriveSigningKey(phrase, VALIDATOR_INDEX),
     signingKeyPath(VALIDATOR_INDEX),
   );
-  assertNoKey(vault);
-  const stored = await savePassword(vault.passwords, sealed.password);
-  await writeActiveKeystore(vault.nodeRoot, sealed.keystore);
-  setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.ACTIVE_HERE);
-  writeKeyRecord(vault.store, {
-    pubkey: sealed.pubkey,
-    origin: KeyOrigin.CREATED,
-    createdAtMs: vault.now(),
-    slashingProtection: SlashingProtection.NEW_KEY,
-    signingNotBeforeEpoch: null,
-    ...stored,
+  return inKeyFileOrder(async () => {
+    assertNoKey(vault);
+    const stored = await savePassword(vault.passwords, sealed.password);
+    await writeActiveKeystore(vault.nodeRoot, sealed.keystore);
+    setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.ACTIVE_HERE);
+    writeKeyRecord(vault.store, {
+      pubkey: sealed.pubkey,
+      origin: KeyOrigin.CREATED,
+      createdAtMs: vault.now(),
+      slashingProtection: SlashingProtection.NEW_KEY,
+      signingNotBeforeEpoch: null,
+      ...stored,
+    });
+    return sealed.pubkey;
   });
-  return sealed.pubkey;
 }
 
 export function createKeyCreation(vault: KeyVault): KeyCreation {

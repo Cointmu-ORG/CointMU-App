@@ -188,7 +188,7 @@ app.whenReady().then(async () => {
       ? startFullAtLaunch(store)
       : runNodeStartup(
           lightStartupSteps({
-            stopOrphan: stopNodeOrphansAtStart,
+            stopOrphan: () => stopNodeOrphansAtStart(store),
             firstRound: gateways.firstRound,
           }),
         ));
