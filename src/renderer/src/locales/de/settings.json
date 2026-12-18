@@ -247,6 +247,7 @@
     "activeNetwork": "Aktives Netzwerk",
     "networkTitle": "Netzwerk",
     "networkDesc": "Mit welcher Kette CointMU verbunden ist",
+    "devnetName": "CointMU Devnet",
     "peers": "Peers",
     "maxPeersTitle": "Max. Peers",
     "maxPeersDesc": "Obergrenze für gleichzeitige Peer-Verbindungen",

@@ -247,6 +247,7 @@
     "activeNetwork": "Red Activa",
     "networkTitle": "Red",
     "networkDesc": "A qué cadena está conectada CointMU",
+    "devnetName": "CointMU Devnet",
     "peers": "Pares",
     "maxPeersTitle": "Máx. pares",
     "maxPeersDesc": "Límite superior de conexiones de pares simultáneas",

@@ -247,6 +247,7 @@
     "activeNetwork": "Jaringan Aktif",
     "networkTitle": "Jaringan",
     "networkDesc": "Chain yang terhubung dengan CointMU",
+    "devnetName": "CointMU Devnet",
     "peers": "Rekan",
     "maxPeersTitle": "Rekan maks",
     "maxPeersDesc": "Batas atas pada koneksi rekan bersamaan",

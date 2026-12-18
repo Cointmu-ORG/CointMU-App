@@ -1,10 +1,10 @@
 import { MAX_PEERS_OPTIONS, RECOMMENDED_MAX_PEERS } from "@/features/settings";
-import { COINTMU_NETWORK } from "@bridge/network";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { SettingsStore } from "@/features/settings";
 import { useAppStore, useIsFullNodeMode } from "@/shared/model";
 import { CustomDropdown } from "@/shared/ui";
+import { ActiveNetworkRow } from "./active-network-row.component";
 import { BootnodeSettings } from "./bootnode-settings.component";
 import { ListenPortRow } from "./listen-port-row.component";
 import { NodeModeSetting } from "./node-mode-setting.component";
@@ -49,19 +49,7 @@ export function NetworkSettings({
             {t("settings:networkSettings.activeNetwork")}
           </h3>
           <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
-            <div className="flex items-center justify-between p-4 bg-slate-50/50 dark:bg-gray-800/30">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:networkSettings.networkTitle")}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                  {t("settings:networkSettings.networkDesc")}
-                </p>
-              </div>
-              <span className="text-sm font-bold text-slate-700 dark:text-gray-300">
-                {COINTMU_NETWORK.name} · chain ID {COINTMU_NETWORK.chainId}
-              </span>
-            </div>
+            <ActiveNetworkRow />
           </div>
         </section>
 

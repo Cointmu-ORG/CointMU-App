@@ -247,6 +247,7 @@
     "activeNetwork": "Активная сеть",
     "networkTitle": "Сеть",
     "networkDesc": "К какой цепи подключен CointMU",
+    "devnetName": "CointMU Devnet",
     "peers": "Узлы",
     "maxPeersTitle": "Макс. узлов",
     "maxPeersDesc": "Верхний предел одновременных подключений",

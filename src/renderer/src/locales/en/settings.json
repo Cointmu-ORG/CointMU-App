@@ -247,6 +247,7 @@
     "activeNetwork": "Active Network",
     "networkTitle": "Network",
     "networkDesc": "Which chain CointMU is connected to",
+    "devnetName": "CointMU Devnet",
     "peers": "Peers",
     "maxPeersTitle": "Max peers",
     "maxPeersDesc": "Upper bound on simultaneous peer connections",

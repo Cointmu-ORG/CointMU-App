@@ -247,6 +247,7 @@
     "activeNetwork": "活动网络",
     "networkTitle": "网络",
     "networkDesc": "CointMU 连接到哪条链",
+    "devnetName": "CointMU Devnet",
     "peers": "节点",
     "maxPeersTitle": "最大节点数",
     "maxPeersDesc": "并发节点连接的上限",
