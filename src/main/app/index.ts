@@ -61,6 +61,7 @@ import { createQuitConfirmation } from "./quitConfirmation";
 import { getNodeMode, loadNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
+import { onEveryWindowClose } from "./windowClose";
 import { applyStoredZoom } from "./windowZoom";
 import { guardWindowShortcuts } from "./windowShortcuts";
 import {
@@ -140,6 +141,7 @@ app.whenReady().then(async () => {
     chainParams: () => getActiveProfile().chainParams,
     readSlashing: readAppSlashingProtection,
   });
+  onEveryWindowClose(app, dropValidatorSecrets);
   // Every profile: the client passes paths, the routed fetch adds the origin
   // of a gateway that passed the chain checks, or fails closed (#194).
   registerBeaconHandlers(
@@ -154,7 +156,6 @@ app.whenReady().then(async () => {
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
   const win = createWindow();
-  win.on("closed", dropValidatorSecrets);
   applyStoredZoom(store, win);
   showGethStopWait(win);
   initUpdater(win, store);
