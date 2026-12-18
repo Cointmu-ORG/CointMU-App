@@ -3,7 +3,7 @@
  * keystore Nimbus loads, the keystore in hold/ it never reads, and the
  * password file that exists only while Nimbus loads the key (3.1).
  */
-import { readdir, rm } from "node:fs/promises";
+import { readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { IKeystore } from "@chainsafe/bls-keystore";
 import { makeOwnerOnlyDirs, writeOwnerOnlyFile } from "../node/nodeFiles";
@@ -87,6 +87,19 @@ export async function writeHeldKeystore(
     join(validator, KEYSTORE_FILE),
     JSON.stringify(keystore),
   );
+}
+
+/**
+ * @param nowMs - The time writeHeldKeystore was given.
+ * @returns The EIP-3076 file an imported, held key came with.
+ */
+export function readHeldSlashingFile(
+  root: string,
+  pubkey: string,
+  nowMs: number,
+): Promise<string> {
+  const folder = join(root, "hold", `${folderName(pubkey)}-${nowMs}`);
+  return readFile(join(folder, SLASHING_FILE), "utf8");
 }
 
 /** Writes the password Nimbus reads while it loads the key (S24). */

@@ -25,7 +25,7 @@ import {
   startFullAtLaunch,
 } from "../node/nodeModeWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { isDevnetSession } from "../network/activeNetwork";
+import { getActiveProfile, isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
 import {
   lightStartupSteps,
@@ -51,6 +51,9 @@ import { registerExplorerHandlers } from "../ipc/explorerIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
+import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
+import { appKeyVault } from "../validatorKeys/appKeyVault";
+import { readAppSlashingProtection } from "../validatorKeys/appSlashingExport";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
@@ -132,6 +135,11 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
+  const dropValidatorSecrets = registerValidatorKeyHandlers({
+    vault: appKeyVault(store),
+    chainParams: () => getActiveProfile().chainParams,
+    readSlashing: readAppSlashingProtection,
+  });
   // Every profile: the client passes paths, the routed fetch adds the origin
   // of a gateway that passed the chain checks, or fails closed (#194).
   registerBeaconHandlers(
@@ -146,6 +154,7 @@ app.whenReady().then(async () => {
 
   applyContentSecurityPolicy(session.defaultSession, app.isPackaged);
   const win = createWindow();
+  win.on("closed", dropValidatorSecrets);
   applyStoredZoom(store, win);
   showGethStopWait(win);
   initUpdater(win, store);

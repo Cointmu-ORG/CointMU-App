@@ -18,7 +18,11 @@ import {
 import { readKeyRecord, readKeyState } from "./keyRecord";
 import { decryptKeystore, publicKeyOf } from "./keystore";
 import type { KeyVault } from "./keyVault";
-import { TEST_NOW_MS, temporaryVault } from "./keyVault.fixtures";
+import {
+  SCRYPT_TEST_TIMEOUT_MS,
+  TEST_NOW_MS,
+  temporaryVault,
+} from "./keyVault.fixtures";
 import {
   deriveSigningKey,
   generateValidatorMnemonic,
@@ -67,7 +71,7 @@ describe("epochs", () => {
   });
 });
 
-describe("importValidatorKey", () => {
+describe("importValidatorKey", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
   let vault: KeyVault;
   /** PBKDF2, the library default: EIP-2335 allows it. */
   let keystoreJson = "";

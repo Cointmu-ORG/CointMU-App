@@ -16,6 +16,11 @@ export const KEY_RECORD_KEY = `${VALIDATOR_SECTION}.key`;
 /** Store map pubkey → key state (R9). */
 export const KEY_STATES_KEY = `${VALIDATOR_SECTION}.keyStates`;
 
+/** @returns Whether a dotted store key is in the section only this module writes. */
+export function isValidatorSettingKey(key: string): boolean {
+  return /^validator(?:$|[.[])/.test(key);
+}
+
 /** A compressed BLS public key, as Nimbus names its folders. */
 export const PUBKEY_PATTERN = /^0x[0-9a-f]{96}$/;
 

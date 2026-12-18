@@ -17,8 +17,10 @@ import {
   SHELL_CHANNELS,
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
+  VALIDATOR_KEY_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
+import type { ValidatorKeysApi } from "../bridge/validator-keys";
 import type {
   AccountCrossCheck,
   GatewayStatus,
@@ -58,6 +60,23 @@ import type {
   TelemetryState,
   WalletActivity,
 } from "../bridge/types";
+
+const validatorKeys: ValidatorKeysApi = {
+  getSummary: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.GET_SUMMARY),
+  beginCreate: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.CREATE_BEGIN),
+  confirmCreate: (answers) =>
+    ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.CREATE_CONFIRM, answers),
+  cancelCreate: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.CREATE_CANCEL),
+  pickKeystore: (dialogText) =>
+    ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT_PICK_KEYSTORE, dialogText),
+  pickSlashingFile: (dialogText) =>
+    ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT_PICK_SLASHING, dialogText),
+  importKey: (request) =>
+    ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT, request),
+  cancelImport: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT_CANCEL),
+  exportSlashing: (dialogText) =>
+    ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.EXPORT_SLASHING, dialogText),
+};
 
 const appInfo: AppInfo = ipcRenderer.sendSync(SYSTEM_CHANNELS.GET_APP_INFO);
 const MS_PER_SECOND = 1000;
@@ -208,6 +227,7 @@ const api = {
     dismiss: (id: string): Promise<void> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
   },
+  validatorKeys,
   network: {
     getInsights: () => ipcRenderer.invoke("network:getInsights"),
     getGenesisConfig: () => ipcRenderer.invoke("network:getGenesisConfig"),

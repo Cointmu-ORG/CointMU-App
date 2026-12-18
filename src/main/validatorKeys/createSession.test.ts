@@ -15,7 +15,11 @@ import {
 import { readKeyRecord, readKeyState } from "./keyRecord";
 import { decryptKeystore, publicKeyOf } from "./keystore";
 import { type KeyVault, sealKey } from "./keyVault";
-import { TEST_NOW_MS, temporaryVault } from "./keyVault.fixtures";
+import {
+  SCRYPT_TEST_TIMEOUT_MS,
+  TEST_NOW_MS,
+  temporaryVault,
+} from "./keyVault.fixtures";
 import { deriveSigningKey, signingKeyPath } from "./mnemonic";
 import { loadPassword } from "./passwordStore";
 import { ValidatorKeyErrorCode } from "./validatorKeyError";
@@ -23,7 +27,7 @@ import { ValidatorKeyErrorCode } from "./validatorKeyError";
 const WORD_COUNT = 24;
 const WRONG = ["wrong", "wrong", "wrong"];
 
-describe("validator key creation", () => {
+describe("key creation", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
   let vault: KeyVault;
   let creation: KeyCreation;
 

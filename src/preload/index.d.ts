@@ -37,6 +37,7 @@ import type {
   WalletActivity,
 } from "../bridge/types";
 import type { BeaconApi } from "../bridge/beacon";
+import type { ValidatorKeysApi } from "../bridge/validator-keys";
 
 interface UpdaterProgress {
   percent: number;
@@ -111,6 +112,7 @@ interface CointmuAPI {
     /** Fires after a scan step changed detections, balances or the head. @returns Unsubscribe. */
     onChanged: (callback: () => void) => () => void;
   };
+  validatorKeys: ValidatorKeysApi;
   network: {
     getInsights: () => Promise<{
       isOnline: boolean;
