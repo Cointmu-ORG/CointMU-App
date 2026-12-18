@@ -21,8 +21,12 @@ const BIP39_WORDS: ReadonlySet<string> = new Set(
 
 /** A word not preceded by a backslash, so the `n` of an escaped `\n` never starts one. */
 const WORD_PATTERN = /(?<!\\)[a-z]+/gi;
-/** What may sit between two mnemonic words: whitespace, quotes, commas, brackets, JSON escapes. */
-const MNEMONIC_GAP_PATTERN = /^(?:[\s,;|"'`[\]]|\\[nrt"'\\])+$/;
+/**
+ * What may sit between two mnemonic words: whitespace, quotes, commas,
+ * brackets, JSON escapes, and the number of a numbered list ("2.", "2)", "2").
+ */
+const MNEMONIC_GAP_PATTERN =
+  /^(?:[\s,;|"'`[\]]|\\[nrt"'\\]|\d{1,2}(?!\d)[.):]?)+$/;
 /** 64+ hex chars: private keys, hashes, signed transactions, enode ids. */
 const LONG_HEX_PATTERN = /(?<![0-9a-f])(?:0x)?[0-9a-f]{64,}(?![0-9a-f])/gi;
 const ADDRESS_PATTERN = /(?<![0-9a-f])(?:0x)?[0-9a-f]{40}(?![0-9a-f])/gi;
