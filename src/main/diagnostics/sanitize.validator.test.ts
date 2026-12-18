@@ -7,6 +7,7 @@ import {
   publicKeyOf,
   signingKeyPath,
 } from "../validatorKeys";
+import { SCRYPT_TEST_TIMEOUT_MS } from "../validatorKeys/keyVault.fixtures";
 import { sanitizeLocal } from "./localSanitizer";
 import { REDACTED, sanitizeText } from "./sanitize";
 
@@ -53,7 +54,8 @@ describe.each(SANITIZERS)("validator secrets in %s", (_, sanitize) => {
     expect(result).not.toMatch(LONG_HEX);
   });
 
-  it("leaves no long hex of a whole keystore", async () => {
+  const realScrypt = { timeout: SCRYPT_TEST_TIMEOUT_MS };
+  it("leaves no long hex of a whole keystore", realScrypt, async () => {
     const keystore = await createVerifiedKeystore({
       secret: SECRET,
       password: hex(randomBytes(32)),
