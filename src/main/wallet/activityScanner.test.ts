@@ -1,13 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { ActivityKind } from "../../bridge/types";
 import { scanWalletActivity } from "./activityScanner";
-import { callGethRpc } from "../geth/rpc/rpcUtils";
+import { fetchRecentBlocks } from "./recentBlocks";
 
-vi.mock("../geth/rpc/rpcUtils", () => ({
-  callGethRpc: vi.fn(),
-  toHex: (n: number) => `0x${n.toString(16)}`,
-  safeParseHex: (v: string) => parseInt(v, 16),
-}));
+vi.mock("./recentBlocks", () => ({ fetchRecentBlocks: vi.fn() }));
 
 const ME = "0x1111111111111111111111111111111111111111";
 const OTHER = "0x2222222222222222222222222222222222222222";
@@ -16,6 +12,7 @@ const ONE_CMU_HEX = "0xde0b6b3a7640000";
 const BLOCK = {
   number: "0x2",
   timestamp: "0x64",
+  difficulty: "0x20000",
   miner: ME,
   transactions: [
     { hash: "0xa", from: ME, to: OTHER, value: ONE_CMU_HEX, input: "0x" },
@@ -28,12 +25,12 @@ const BLOCK = {
 
 describe("scanWalletActivity", () => {
   it("returns raw kinds and confirmations, with no display text", async () => {
-    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
-      if (method === "eth_blockNumber") return "0x2";
-      return (params as unknown[])[0] === "0x2" ? BLOCK : null;
+    vi.mocked(fetchRecentBlocks).mockResolvedValue({
+      head: 2,
+      blocks: [BLOCK],
     });
 
-    const items = await scanWalletActivity(8545, [ME]);
+    const items = await scanWalletActivity([ME]);
 
     expect(items.map((item) => [item.id, item.kind])).toEqual([
       ["block-0x2", ActivityKind.MINING_REWARD],
@@ -62,19 +59,17 @@ describe("scanWalletActivity", () => {
       "0xa9059cbb" +
       OTHER.slice(2).padStart(64, "0") +
       2_500_000n.toString(16).padStart(64, "0");
-    vi.mocked(callGethRpc).mockImplementation(async (_port, method, params) => {
-      if (method === "eth_blockNumber") return "0x2";
-      if ((params as unknown[])[0] !== "0x2") return null;
-      return {
-        ...BLOCK,
-        miner: OTHER,
-        transactions: [
-          { hash: "0xf", from: ME, to: TOKEN, value: "0x0", input },
-        ],
-      };
+    const block = {
+      ...BLOCK,
+      miner: OTHER,
+      transactions: [{ hash: "0xf", from: ME, to: TOKEN, value: "0x0", input }],
+    };
+    vi.mocked(fetchRecentBlocks).mockResolvedValue({
+      head: 2,
+      blocks: [block],
     });
 
-    const items = await scanWalletActivity(8545, [ME], (contract) =>
+    const items = await scanWalletActivity([ME], (contract) =>
       contract === TOKEN
         ? { name: "Dollar", symbol: "USD", decimals: 6 }
         : undefined,

@@ -1,11 +1,11 @@
-// Creates an isolated app profile for the AppImage check. Two layers keep the
-// test node off any real network:
+// Creates an isolated app profile for the AppImage check. 1.11 starts no node;
+// if a regression does, two layers keep it off any real network:
 // 1. The app runs only inside nsfuse.sh's network namespace (loopback only), so
 //    no packet leaves the machine, even if it falls back to its built-in bootnode.
 // 2. The profile itself: the only bootnode is a dead local enode (a valid key,
 //    or the app would reject it and use the built-in one); a random P2P port.
 //    The test chain id (another --networkid and datadir, so a real peer fails the
-//    handshake) is not stored here: appimage-sigtest.sh sets GETH_NETWORK_ID.
+//    handshake) is not stored here: run-matrix.sh sets GETH_NETWORK_ID.
 // usage: node mkprofile.mjs <dir>   (deletes <dir> first)
 import fs from "node:fs";
 import path from "node:path";

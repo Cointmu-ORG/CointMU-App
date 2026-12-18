@@ -40,7 +40,7 @@
     "hash": "ハッシュ:",
     "parentHash": "親ハッシュ:",
     "merkleRoot": "マークルルート:",
-    "miner": "マイナー:",
+    "miner": "ブロック生成者:",
     "nonce": "ナンス:",
     "difficulty": "難易度:",
     "blockSize": "ブロックサイズ:",

@@ -33,6 +33,7 @@ const ICON = {
 const ICON_SIZE_PX = 18;
 const DISMISS_ICON_SIZE_PX = 16;
 const LIST_ID = "announcement-list";
+const MIGRATION_FALLBACK_ID = "migration-fallback";
 const ACTION =
   "rounded-md font-medium hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current";
 
@@ -104,9 +105,27 @@ function AnnouncementRow({
  */
 export function AnnouncementBanner(): JSX.Element | null {
   const { t } = useTranslation(["common"]);
-  const { announcements, dismiss } = useAnnouncements();
+  const { announcements, hasFeed, dismiss } = useAnnouncements();
   const [isExpanded, setIsExpanded] = useState(false);
-  if (announcements.length === 0) return null;
+  if (announcements.length === 0) {
+    if (hasFeed) return null;
+    // Off campus or in a build without a feed: the migration notice still shows.
+    return (
+      <div className="shrink-0">
+        <AnnouncementRow
+          announcement={{
+            id: MIGRATION_FALLBACK_ID,
+            type: AnnouncementType.MAINTENANCE,
+            title: t("common:announcement.migrationFallback"),
+            message: "",
+            link: null,
+            isDismissible: false,
+          }}
+          onDismiss={dismiss}
+        />
+      </div>
+    );
+  }
 
   const ordered = orderAnnouncements(announcements);
   const hiddenCount = ordered.length - MAX_VISIBLE_ANNOUNCEMENTS;

@@ -23,6 +23,11 @@ export const RPC_CHANNELS = {
   CALL: "rpc:call",
 } as const;
 
+export const SERVER_CHANNELS = {
+  GET_REACHABILITY: "server:get-reachability",
+  REACHABILITY: "server:reachability",
+} as const;
+
 export const SYSTEM_CHANNELS = {
   GET_APP_INFO: "system:get-app-info",
 } as const;
@@ -86,6 +91,7 @@ export const MAINTENANCE_CHANNELS = {
 export const ANNOUNCEMENT_CHANNELS = {
   LIST: "announcements:list",
   DISMISS: "announcements:dismiss",
+  HAS_FEED: "announcements:has-feed",
 } as const;
 
 export const POS_SCHEDULE_CHANNELS = {

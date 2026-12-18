@@ -115,9 +115,6 @@ function ActivityFeed({
             <p className="text-sm font-medium text-slate-400">
               {t("dashboard:activityFeed.noActivity")}
             </p>
-            <p className="text-[10px] text-slate-400 mt-0.5">
-              {t("dashboard:activityFeed.startMining")}
-            </p>
           </div>
         )}
       </div>

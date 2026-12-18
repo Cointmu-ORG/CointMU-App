@@ -3,7 +3,7 @@ import { type JSX } from "react";
 import { useWalletUiStore } from "../model/wallet-ui.store";
 import { X } from "lucide-react";
 import { ReceiveModal } from "./receive-modal.component";
-import { SendModal } from "./send-modal.component";
+import { SendDisabledHint } from "@/shared/ui";
 import { AddAccountModal } from "./add-account-modal.component";
 import { ManageHiddenModal } from "./manage-hidden-modal.component";
 import { AddressNamesModal } from "./address-names-modal.component";
@@ -25,14 +25,13 @@ interface WalletModalsProps {
 /**
  * Modal host for the wallet view. It renders the shared overlay and close
  * control, then dispatches to the active modal body based on the wallet UI store
- * modal state. Gas estimation and transfer logic are now fully owned by SendModal.
+ * modal state. In 1.11 the send state shows only why sending is off.
  * @param props - Account data and the modal action handlers.
  * @returns The rendered modal overlay, or null when no modal is open.
  */
 function WalletModals({
   accounts,
   activeAccount,
-  activeWalletAddress,
   copied,
   onClose,
   onCopy,
@@ -68,13 +67,9 @@ function WalletModals({
           />
         )}
 
+        {/* 1.11 is read-only: the send form never renders. */}
         {modalState === "SEND" && (
-          <SendModal
-            activeAccount={activeAccount}
-            activeWalletAddress={activeWalletAddress}
-            accounts={accounts}
-            onDone={onClose}
-          />
+          <SendDisabledHint className="p-8 pr-14 text-sm text-slate-700 dark:text-gray-200" />
         )}
 
         {modalState === "ADD_ACCOUNT" && (

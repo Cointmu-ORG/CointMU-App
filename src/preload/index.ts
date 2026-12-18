@@ -13,6 +13,7 @@ import {
   EXPLORER_CHANNELS,
   NODE_CHANNELS,
   RPC_CHANNELS,
+  SERVER_CHANNELS,
   SHELL_CHANNELS,
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
@@ -39,6 +40,7 @@ import type {
   DialogText,
   ExplorerIndexStatus,
   JsonRpcEnvelope,
+  ServerReachability,
   MinerDistributionResult,
   MinerRange,
   MiningAutoStartState,
@@ -114,6 +116,17 @@ const api = {
     call: (method: string, params: unknown[] = []): Promise<JsonRpcEnvelope> =>
       ipcRenderer.invoke(RPC_CHANNELS.CALL, method, params),
   },
+  servers: {
+    getReachability: (): Promise<ServerReachability> =>
+      ipcRenderer.invoke(SERVER_CHANNELS.GET_REACHABILITY),
+    onReachability: (callback: (state: ServerReachability) => void) => {
+      const handler = (_: unknown, state: ServerReachability): void =>
+        callback(state);
+      ipcRenderer.on(SERVER_CHANNELS.REACHABILITY, handler);
+      return () =>
+        ipcRenderer.removeListener(SERVER_CHANNELS.REACHABILITY, handler);
+    },
+  },
   getCpuUsage: (): Promise<number> => ipcRenderer.invoke("get-cpu-usage"),
   getNodeStatus: (): Promise<{
     running: boolean;
@@ -164,6 +177,8 @@ const api = {
   announcements: {
     list: (): Promise<Announcement[]> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.LIST),
+    hasFeed: (): Promise<boolean> =>
+      ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.HAS_FEED),
     dismiss: (id: string): Promise<void> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
     getPosSchedule: (): Promise<PosSchedule> =>

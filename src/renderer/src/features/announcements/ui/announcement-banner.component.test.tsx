@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Announcement } from "@bridge/types";
 import { AnnouncementBanner } from "./announcement-banner.component";
@@ -14,8 +14,13 @@ vi.mock("react-i18next", () => ({
 }));
 
 const shown: { current: Announcement[] } = { current: [] };
+const feed = { hasFeed: true };
 vi.mock("../lib/announcements.hook", () => ({
-  useAnnouncements: () => ({ announcements: shown.current, dismiss: vi.fn() }),
+  useAnnouncements: () => ({
+    announcements: shown.current,
+    hasFeed: feed.hasFeed,
+    dismiss: vi.fn(),
+  }),
 }));
 
 const announcement = (overrides: Partial<Announcement>): Announcement => ({
@@ -38,8 +43,28 @@ const render = (announcements: Announcement[]): string => {
 };
 
 describe("AnnouncementBanner", () => {
+  beforeEach(() => {
+    feed.hasFeed = true;
+  });
+
   it("shows nothing without announcements", () => {
     expect(render([])).toBe("");
+  });
+
+  it("shows the static migration text when the feed is unreachable", () => {
+    feed.hasFeed = false;
+
+    const html = render([]);
+
+    expect(html).toContain("common:announcement.migrationFallback");
+    expect(html).not.toContain("common:announcement.dismiss");
+  });
+
+  it("the feed banner replaces the fallback when the feed answers", () => {
+    const html = render([announcement({ title: "From the feed" })]);
+
+    expect(html).toContain("From the feed");
+    expect(html).not.toContain("common:announcement.migrationFallback");
   });
 
   it("colors by type and names the type for screen readers", () => {

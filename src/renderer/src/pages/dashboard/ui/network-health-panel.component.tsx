@@ -1,6 +1,5 @@
 import { type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { Sparkline } from "@/shared/ui";
 import { TARGET_BLOCK_TIME_SECONDS } from "../config/dashboard.constants";
 
 interface NetworkHealthPanelProps {
@@ -9,13 +8,11 @@ interface NetworkHealthPanelProps {
   peerDisplay: string;
   difficultyDisplay: string;
   gasDisplay: string;
-  blocksPastHour: number;
-  sparklineData: number[];
 }
 
 /**
- * Network health panel summarizing chain height, peers, difficulty, suggested
- * gas, and a recent block-rate sparkbar derived from the recent block count.
+ * Network health panel summarizing chain height, peers, difficulty and
+ * suggested gas.
  * @param props - Connection state and the formatted network metric strings.
  * @returns The rendered network health panel.
  */
@@ -25,8 +22,6 @@ function NetworkHealthPanel({
   peerDisplay,
   difficultyDisplay,
   gasDisplay,
-  blocksPastHour,
-  sparklineData,
 }: NetworkHealthPanelProps): JSX.Element {
   const { t } = useTranslation();
 
@@ -50,7 +45,7 @@ function NetworkHealthPanel({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 mb-5">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4">
         <div>
           <p className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 mb-1">
             {t("dashboard:networkHealth.chainHeight")}
@@ -95,25 +90,6 @@ function NetworkHealthPanel({
           <p className="text-[10px] text-slate-400">
             {t("dashboard:networkHealth.suggestedPrice")}
           </p>
-        </div>
-      </div>
-
-      <div className="mt-6 rounded-xl bg-slate-50 dark:bg-gray-800 border border-slate-100 dark:border-gray-700 p-4 flex items-center justify-between">
-        <div>
-          <p className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 mb-0.5">
-            {t("dashboard:networkHealth.blocksPastHour")}
-          </p>
-          <p className="text-2xl font-bold text-slate-800 dark:text-gray-100 font-mono">
-            {isConnected ? blocksPastHour.toString() : "--"}
-          </p>
-        </div>
-        <div className="flex items-end h-10 w-24">
-          <Sparkline
-            data={sparklineData}
-            className="w-full h-full opacity-80"
-            color="#94a3b8"
-            strokeWidth={2}
-          />
         </div>
       </div>
     </div>

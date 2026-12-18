@@ -1,9 +1,9 @@
 import { type DerivedAccount, AccountIcon } from "@/entities/account";
-import { type JSX } from "react";
+import { type JSX, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { QRCodeSVG } from "qrcode.react";
 import { ArrowUp, ArrowDown, Check, Copy } from "lucide-react";
-import { PrivateAmount } from "@/shared/ui";
+import { PrivateAmount, SendDisabledHint } from "@/shared/ui";
 import { AccountLabelEditor } from "./account-label-editor.component";
 
 interface AccountHeroCardProps {
@@ -32,6 +32,7 @@ function AccountHeroCard({
   onRename,
 }: AccountHeroCardProps): JSX.Element {
   const { t } = useTranslation();
+  const hintId = useId();
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-slate-800 via-slate-850 to-slate-950 p-7 text-white relative overflow-hidden">
@@ -92,7 +93,9 @@ function AccountHeroCard({
         <div className="flex items-center gap-2.5">
           <button
             onClick={onSend}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-accent/20 backdrop-blur-sm text-xs font-semibold text-accent hover:bg-accent hover:text-white transition-colors"
+            disabled
+            aria-describedby={hintId}
+            className="flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-accent/20 backdrop-blur-sm text-xs font-semibold text-accent hover:bg-accent hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-accent/20 disabled:hover:text-accent"
           >
             <ArrowUp width={12} height={12} strokeWidth={2.5} />
             {t("wallet:send")}
@@ -116,6 +119,7 @@ function AccountHeroCard({
             {copied ? t("wallet:copied") : t("wallet:copyAddress")}
           </button>
         </div>
+        <SendDisabledHint id={hintId} className="mt-3 text-xs text-slate-300" />
       </div>
     </div>
   );

@@ -76,6 +76,7 @@ export function registerAnnouncementHandlers(store: AppStore): void {
   const setup = readConfig();
   if (!setup) {
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.LIST, () => []);
+    ipcMain.handle(ANNOUNCEMENT_CHANNELS.HAS_FEED, () => false);
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.DISMISS, () => undefined);
     ipcMain.handle(POS_SCHEDULE_CHANNELS.GET, () => DEFAULT_POS_SCHEDULE);
     return;
@@ -105,6 +106,9 @@ export function registerAnnouncementHandlers(store: AppStore): void {
     onVerifiedFeed: schedule.applyFeed,
   });
   ipcMain.handle(ANNOUNCEMENT_CHANNELS.LIST, () => service.list());
+  ipcMain.handle(ANNOUNCEMENT_CHANNELS.HAS_FEED, () =>
+    service.hasVerifiedFeed(),
+  );
   ipcMain.handle(ANNOUNCEMENT_CHANNELS.DISMISS, (_, id: unknown) =>
     service.dismiss(id),
   );

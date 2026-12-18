@@ -3,8 +3,6 @@ import {
   fetchBlockNumber,
   fetchPeerCount,
   fetchGasPrice,
-  fetchMiningStatus,
-  fetchHashrate,
   fetchDifficulty,
   fetchBalance,
   formatBalance,
@@ -119,12 +117,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         return;
       }
 
-      const [peers, gas, mining, hash, diff, singleBalance, balanceEntries] =
+      // No eth_mining or eth_hashrate: 1.11 does not mine, and geth 1.17
+      // servers do not have them.
+      const [peers, gas, diff, singleBalance, balanceEntries] =
         await Promise.all([
           fetchPeerCount(),
           fetchGasPrice(),
-          fetchMiningStatus(),
-          fetchHashrate(),
           fetchDifficulty(),
           address !== null ? fetchBalance(address) : Promise.resolve(null),
           Promise.all(
@@ -172,8 +170,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         blockHeight: blockResult,
         peerCount: peers,
         gasPriceGwei: gas,
-        isMining: mining,
-        hashrate: hash,
+        isMining: null,
+        hashrate: null,
         difficulty: diff,
         isConnected: true,
         loading: false,

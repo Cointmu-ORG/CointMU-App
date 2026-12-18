@@ -125,6 +125,21 @@ describe("createAnnouncementService", () => {
     ]);
   });
 
+  it("knows whether the feed has ever answered", async () => {
+    const { service } = setup([
+      new Error("offline"),
+      await feedResponse([]),
+      new Error("offline"),
+    ]);
+
+    await service.refresh();
+    expect(service.hasVerifiedFeed()).toBe(false);
+
+    await service.refresh();
+    await service.refresh();
+    expect(service.hasVerifiedFeed()).toBe(true);
+  });
+
   it("ignores a feed signed by another key", async () => {
     const { service, onFailure } = setup([
       await feedResponse([feedItem("a")], Wallet.createRandom()),

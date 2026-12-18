@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import type { SettingsStore } from "@/features/settings";
 import { LanguageSwitcher } from "./language-switcher.component";
 import { WindowSettings } from "./window-settings.component";
-import { ChainDataSettings } from "./chain-data-settings.component";
 import { TroubleshootingSettings } from "./troubleshooting-settings.component";
 import { UpdatesSettings } from "./updates-settings.component";
 
@@ -105,8 +104,6 @@ export function GeneralSettings({
           confirmQuitWhileBusy={config.confirmQuitWhileBusy}
           onUpdate={onUpdate}
         />
-
-        <ChainDataSettings />
 
         <UpdatesSettings />
 

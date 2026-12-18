@@ -6,6 +6,7 @@ import {
   isSigningMethod,
 } from "../security/rpcMethodPolicy";
 import { callGethRpcRaw } from "../geth/rpc/rpcUtils";
+import { isServerReadMethod } from "../serverRpc/readMethods";
 
 const JSON_RPC_VERSION = "2.0";
 const JSON_RPC_INVALID_REQUEST = -32600;
@@ -51,11 +52,21 @@ export function sendBridgeRpcResponse(
  * @returns An EIP-1193 4200 error envelope, or null when the method is allowed.
  */
 export function rejectBridgeRpcMethod(method: string): JsonRpcEnvelope | null {
-  if (ACCOUNT_METHODS.has(method) || isBridgeRpcAllowed(method)) return null;
-  const message = isSigningMethod(method)
-    ? `${method} is not supported in desktop mode yet: the CointMU desktop wallet cannot sign dApp requests. Switch the CointMU extension to standalone mode to sign.`
-    : `${method} is not available through the CointMU desktop bridge.`;
-  return { error: { code: EIP1193_UNSUPPORTED_METHOD, message } };
+  if (ACCOUNT_METHODS.has(method)) return null;
+  if (isBridgeRpcAllowed(method) && isServerReadMethod(method)) return null;
+  return {
+    error: { code: EIP1193_UNSUPPORTED_METHOD, message: refusalOf(method) },
+  };
+}
+
+function refusalOf(method: string): string {
+  if (isSigningMethod(method)) {
+    return `${method} is not supported in desktop mode yet: the CointMU desktop wallet cannot sign dApp requests. Switch the CointMU extension to standalone mode to sign.`;
+  }
+  if (isBridgeRpcAllowed(method)) {
+    return `${method} is turned off: this CointMU desktop version only reads. Sending returns in CointMU 2.0 after the move to Proof of Stake.`;
+  }
+  return `${method} is not available through the CointMU desktop bridge.`;
 }
 
 interface ActiveAddressStore {

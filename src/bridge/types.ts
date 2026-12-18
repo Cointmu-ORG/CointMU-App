@@ -54,6 +54,12 @@ export interface JsonRpcErrorObject {
 export type JsonRpcEnvelope =
   { readonly result: unknown } | { readonly error: JsonRpcErrorObject };
 
+/**
+ * Whether the CointMU servers answer the app's reads: "unknown" until the
+ * first call settles.
+ */
+export type ServerReachability = "unknown" | "reachable" | "unreachable";
+
 /** Version metadata the preload exposes as `window.systemInfo`. */
 export interface AppInfo {
   readonly version: string;

@@ -2,16 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAllSettings } from "./settings.service";
 
 describe("resetAllSettings", () => {
-  const order: string[] = [];
-  const set = vi.fn(async (key: string) => {
-    order.push(`set:${key}`);
-  });
-  const reset = vi.fn(async () => {
-    order.push("bootnode:reset");
-  });
+  const set = vi.fn(async (_key: string, _value: unknown) => undefined);
+  const reset = vi.fn(async () => undefined);
 
   beforeEach(() => {
-    order.length = 0;
     set.mockClear();
     reset.mockClear();
     vi.stubGlobal("window", {
@@ -53,11 +47,10 @@ describe("resetAllSettings", () => {
     expect(written["network.syncMode"]).toBe("snap");
   });
 
-  it("clears the bootnodes through the bootnode channel, after the other writes", async () => {
+  it("leaves the bootnode channel alone: 1.11 has no node and no handler for it", async () => {
     await resetAllSettings();
 
-    expect(reset).toHaveBeenCalledOnce();
-    expect(order.at(-1)).toBe("bootnode:reset");
+    expect(reset).not.toHaveBeenCalled();
   });
 
   it("fails when a write is refused, instead of reporting a partial reset as done", async () => {

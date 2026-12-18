@@ -5,7 +5,6 @@ import {
   resolveGethIpcEndpoint,
   type GethIpcEndpoint,
 } from "./ipcEndpoint";
-import { configureGethIpcPath } from "../rpc/rpcUtils";
 import type { AppStore } from "../../store/appStore";
 
 let gethIpcEndpoint: GethIpcEndpoint | null = null;
@@ -31,7 +30,6 @@ export async function prepareGethIpcEndpoint(store: AppStore): Promise<void> {
     console.error("[geth:ipc] Could not prepare a private IPC endpoint:", err);
     gethIpcEndpoint = null;
   }
-  configureGethIpcPath(gethIpcEndpoint?.path ?? null);
 }
 
 /**

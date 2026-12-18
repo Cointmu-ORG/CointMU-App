@@ -232,31 +232,27 @@ describe("settings:set and the running node", () => {
     vi.mocked(applyLoginItem).mockClear();
   });
 
-  it("restarts geth when the listen port changes", () => {
-    const { setHandler } = registerSet({ network: { listenPort: 30303 } });
+  // 1.11 runs no local node: "Reset all settings" still writes these keys, and
+  // must not start geth on the user's chain data.
+  it.each([
+    [{ network: { listenPort: 30310 } }, "network.listenPort", 30303],
+    [{ network: { maxPeers: 25 } }, "network.maxPeers", 14],
+    [
+      { advanced: { httpRpc: true, logLevel: "debug" } },
+      "advanced",
+      { httpRpc: true, logLevel: "info" },
+    ],
+  ])(
+    "never starts geth when a node setting changes: %j",
+    (stored, key, value) => {
+      const { setHandler, store } = registerSet(stored);
 
-    setHandler(null, "network.listenPort", 30310);
+      setHandler(null, key, value);
 
-    expect(restartNodeByUser).toHaveBeenCalledTimes(1);
-  });
-
-  it("restarts geth when Max peers changes", () => {
-    const { setHandler } = registerSet({ network: { maxPeers: 14 } });
-
-    setHandler(null, "network.maxPeers", 25);
-
-    expect(restartNodeByUser).toHaveBeenCalledTimes(1);
-  });
-
-  it("restarts geth when the advanced section is saved with a new log level", () => {
-    const { setHandler } = registerSet({
-      advanced: { httpRpc: true, logLevel: "info" },
-    });
-
-    setHandler(null, "advanced", { httpRpc: true, logLevel: "debug" });
-
-    expect(restartNodeByUser).toHaveBeenCalledTimes(1);
-  });
+      expect(store.set).toHaveBeenCalledWith(key, value);
+      expect(restartNodeByUser).not.toHaveBeenCalled();
+    },
+  );
 
   it("writes the login item when Launch at login changes, without a restart", () => {
     const { setHandler } = registerSet({ general: { launchAtLogin: false } });

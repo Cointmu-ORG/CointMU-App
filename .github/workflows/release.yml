@@ -13,10 +13,39 @@ permissions:
   contents: read
 
 jobs:
+  # 1.11 reads everything from the CointMU servers: an installer built
+  # without their RPC list could never show a balance. Failing here stops
+  # the draft release and every build (failure() covers ancestor jobs).
+  check-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require LEGACY_RPC_URLS
+        env:
+          LEGACY_RPC_URLS: ${{ vars.LEGACY_RPC_URLS }}
+        # One bad entry makes the app drop the whole list (parseServerUrls). The
+        # value is never printed: workflow logs are public.
+        run: |
+          IFS=',' read -r -d '' -a entries <<< "$LEGACY_RPC_URLS" || true
+          valid=0
+          for entry in "${entries[@]}"; do
+            read -r trimmed <<< "$entry" || true
+            [ -z "$trimmed" ] && continue
+            if [[ ! "$trimmed" =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[^[:space:]]*)?$ ]]; then
+              echo "::error::repository variable LEGACY_RPC_URLS has an entry that is not an http(s) URL"
+              exit 1
+            fi
+            valid=$((valid + 1))
+          done
+          if [ "$valid" -eq 0 ]; then
+            echo "::error::repository variable LEGACY_RPC_URLS is unset or empty: the 1.11 read-only app needs the servers' RPC list"
+            exit 1
+          fi
+
   # The three OS builds race to create the release when none exists, and
   # GitHub then holds two releases for one tag (as happened with v1.7.0).
   # Creating one draft first makes electron-builder upload into it.
   create-release:
+    needs: check-config
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -150,6 +179,9 @@ jobs:
           # empty build without the announcement banner.
           MAIN_VITE_ANNOUNCE_FEED_URL: ${{ vars.ANNOUNCE_FEED_URL }}
           MAIN_VITE_ANNOUNCE_SIGNER: ${{ vars.ANNOUNCE_SIGNER }}
+          # Comma-separated http(s) RPC URLs of the CointMU servers, tried
+          # in order; check-config refuses an empty value.
+          MAIN_VITE_LEGACY_RPC_URLS: ${{ vars.LEGACY_RPC_URLS }}
 
       # Runs after the upload, but a failure here fails the build job, so
       # release-notes never publishes the draft.

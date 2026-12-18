@@ -40,7 +40,7 @@
     "hash": "哈希：",
     "parentHash": "父哈希：",
     "merkleRoot": "默克尔根：",
-    "miner": "矿工：",
+    "miner": "出块者：",
     "nonce": "Nonce：",
     "difficulty": "难度：",
     "blockSize": "区块大小：",

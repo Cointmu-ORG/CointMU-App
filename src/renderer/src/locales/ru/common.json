@@ -1,6 +1,16 @@
 {
   "languageLabel": "Язык",
   "languageDescription": "Язык приложения",
+  "readOnly": {
+    "sendDisabled": "В этой версии отправка отключена. Она вернётся в CointMU 2.0 после перехода на Proof of Stake."
+  },
+  "servers": {
+    "unreachableTitle": "Нет связи с серверами CointMU",
+    "unreachableBody": "Подключитесь к сети кампуса или VPN и повторите попытку.",
+    "statusReachable": "Подключено к серверам CointMU",
+    "statusUnreachable": "Серверы CointMU недоступны",
+    "statusChecking": "Проверка серверов CointMU…"
+  },
   "sidebar": {
     "connectedTo": "Подключено к",
     "peers": "узлов",
@@ -110,6 +120,7 @@
   "announcement": {
     "dismiss": "Скрыть",
     "learnMore": "Подробнее",
+    "migrationFallback": "CointMU переходит на Proof of Stake. Цепочка остановится 5 января и запустится примерно 24 января. Ваш баланс в безопасности. Отправка вернётся в CointMU 2.0.",
     "showMore_one": "+{{count}} ещё",
     "showMore_few": "+{{count}} ещё",
     "showMore_many": "+{{count}} ещё",

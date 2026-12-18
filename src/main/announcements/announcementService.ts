@@ -43,6 +43,8 @@ export interface AnnouncementService {
   refresh: () => Promise<void>;
   /** @returns The announcements to show now. */
   list: () => Announcement[];
+  /** @returns Whether any fetch has passed verification since start. */
+  hasVerifiedFeed: () => boolean;
   /** Hides a dismissible announcement for good; anything else is ignored. */
   dismiss: (id: unknown) => void;
   /** Fetches now and every 3 hours. */
@@ -133,6 +135,7 @@ export function createAnnouncementService(
   const fetchFeed = deps.fetchFeed ?? fetch;
   const now = deps.now ?? Date.now;
   let items: readonly FeedItem[] = [];
+  let isFeedVerified = false;
   let timer: ReturnType<typeof setInterval> | null = null;
 
   const dismissedIds = (): string[] => {
@@ -147,6 +150,7 @@ export function createAnnouncementService(
       const body = await fetchFeedBody(config.feedUrl, fetchFeed);
       const feed = verifySignedFeed(body, config.signerAddress, now());
       items = feed.items;
+      isFeedVerified = true;
       // The feed holds only live items: an id gone from it has ended or been
       // withdrawn, so its dismissal is no longer needed.
       const liveIds = new Set(items.map((item) => item.id));
@@ -171,6 +175,7 @@ export function createAnnouncementService(
         appVersion,
         dismissedIds: new Set(dismissedIds()),
       }),
+    hasVerifiedFeed: () => isFeedVerified,
     dismiss: (id) => {
       const item = items.find((candidate) => candidate.id === id);
       if (!item?.isDismissible) return;

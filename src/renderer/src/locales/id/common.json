@@ -1,6 +1,16 @@
 {
   "languageLabel": "Bahasa",
   "languageDescription": "Bahasa aplikasi",
+  "readOnly": {
+    "sendDisabled": "Anda tidak dapat mengirim di versi ini. Pengiriman kembali di CointMU 2.0 setelah peralihan ke Proof of Stake."
+  },
+  "servers": {
+    "unreachableTitle": "Server CointMU tidak dapat dijangkau",
+    "unreachableBody": "Sambungkan perangkat Anda ke jaringan kampus atau VPN, lalu coba lagi.",
+    "statusReachable": "Terhubung ke server CointMU",
+    "statusUnreachable": "Server CointMU tidak terjangkau",
+    "statusChecking": "Memeriksa server CointMU…"
+  },
   "sidebar": {
     "connectedTo": "Terhubung ke",
     "peers": "rekanan",
@@ -107,6 +117,7 @@
   "announcement": {
     "dismiss": "Tutup",
     "learnMore": "Selengkapnya",
+    "migrationFallback": "CointMU beralih ke Proof of Stake. Rantai berhenti pada 5 Januari dan berjalan lagi sekitar 24 Januari. Saldo Anda aman. Pengiriman kembali di CointMU 2.0.",
     "showMore_other": "+{{count}} lainnya",
     "showLess": "Tampilkan lebih sedikit",
     "type": {

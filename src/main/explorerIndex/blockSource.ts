@@ -1,3 +1,4 @@
+import { ServerRpcClient } from "../serverRpc/serverRpcClient";
 import type { IndexedBlock } from "./blockStore";
 
 const RPC_TIMEOUT_MS = 10_000;
@@ -80,8 +81,8 @@ export function parseBlock(raw: unknown, expected: number): IndexedBlock {
  * @returns The results in request order.
  * @throws {BlockSourceError} On a transport failure, a timeout or any error entry.
  */
-async function postBatch(
-  port: number,
+export async function postBatch(
+  client: ServerRpcClient,
   requests: readonly RpcRequest[],
   signal: AbortSignal,
 ): Promise<unknown[]> {
@@ -92,15 +93,11 @@ async function postBatch(
   }));
   let replies: unknown;
   try {
-    const response = await fetch(`http://127.0.0.1:${port}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(RPC_TIMEOUT_MS)]),
-    });
-    replies = await response.json();
+    replies = await client.postBatch(body, signal);
   } catch (err) {
-    throw new BlockSourceError(`node unreachable: ${(err as Error).message}`);
+    throw new BlockSourceError(
+      `servers unreachable: ${(err as Error).message}`,
+    );
   }
   if (!Array.isArray(replies) || replies.length !== requests.length) {
     throw new BlockSourceError("node returned a malformed batch");
@@ -123,16 +120,18 @@ async function postBatch(
 }
 
 /**
- * Reads blocks from the local geth over HTTP JSON-RPC batches, so a 100-block
- * step is one request. Every call has a timeout.
- * @param getPort - Returns the current geth HTTP port.
+ * Reads blocks from the CointMU servers over HTTP JSON-RPC batches, so a
+ * 100-block step is one request. Each server gets a timeout per batch; the
+ * next one is tried when it does not answer.
+ * @param urls - The servers' RPC URLs, in the order to try them.
  * @returns The block source.
  */
-export function createHttpBlockSource(getPort: () => number): BlockSource {
+export function createHttpBlockSource(urls: readonly string[]): BlockSource {
+  const client = new ServerRpcClient(urls, RPC_TIMEOUT_MS);
   return {
     async chainHead(signal) {
       const [head, genesis, syncing] = await postBatch(
-        getPort(),
+        client,
         [
           { method: "eth_blockNumber", params: [] },
           { method: "eth_getBlockByNumber", params: [GENESIS_TAG, false] },
@@ -148,7 +147,7 @@ export function createHttpBlockSource(getPort: () => number): BlockSource {
     },
     async blocks(numbers, signal) {
       const results = await postBatch(
-        getPort(),
+        client,
         numbers.map((n) => ({
           method: "eth_getBlockByNumber",
           params: [toQuantity(n), false],

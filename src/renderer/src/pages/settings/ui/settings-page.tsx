@@ -1,11 +1,8 @@
 import {
   GeneralSettings,
   AppearanceSettings,
-  NetworkSettings,
-  MiningSettings,
   SecuritySettings,
   ConnectedSitesSettings,
-  OtherConnectionsSettings,
   ExternalSourceSettings,
   AdvancedSettings,
   AboutSettings,
@@ -23,14 +20,11 @@ import { ErrorReportingSettings } from "@/features/error-reporting";
 import {
   Sun,
   Image,
-  Zap,
-  Layers,
   Lock,
   Settings,
   Box,
   Bell,
   Globe,
-  Cable,
   Download,
   ShieldCheck,
 } from "lucide-react";
@@ -39,11 +33,8 @@ export type SettingsCategory =
   | "general"
   | "appearance"
   | "notifications"
-  | "network"
-  | "mining"
   | "security"
   | "connectedSites"
-  | "otherConnections"
   | "externalSources"
   | "advanced"
   | "privacy"
@@ -67,16 +58,6 @@ const CATEGORIES: { id: SettingsCategory; label: string; icon: JSX.Element }[] =
       icon: <Bell width={16} height={16} />,
     },
     {
-      id: "network",
-      label: "Network",
-      icon: <Zap width={16} height={16} strokeWidth={2.5} />,
-    },
-    {
-      id: "mining",
-      label: "Mining",
-      icon: <Layers width={16} height={16} />,
-    },
-    {
       id: "security",
       label: "Security",
       icon: <Lock width={16} height={16} />,
@@ -85,11 +66,6 @@ const CATEGORIES: { id: SettingsCategory; label: string; icon: JSX.Element }[] =
       id: "connectedSites",
       label: "Connected Sites",
       icon: <Globe width={16} height={16} />,
-    },
-    {
-      id: "otherConnections",
-      label: "Other Connections",
-      icon: <Cable width={16} height={16} />,
     },
     {
       id: "externalSources",
@@ -236,26 +212,8 @@ function SettingsPage({
             )}
             {activeCategory === "appearance" && <AppearanceSettings />}
             {activeCategory === "notifications" && <NotificationSettings />}
-            {activeCategory === "network" && (
-              <NetworkSettings
-                config={settings.network}
-                onUpdate={(k, v) => updateSetting("network", k, v)}
-              />
-            )}
-            {activeCategory === "mining" && (
-              <MiningSettings
-                config={settings.mining}
-                accounts={settings.accounts}
-                onUpdate={(k, v) => updateSetting("mining", k, v)}
-              />
-            )}
             {activeCategory === "security" && <SecuritySettings />}
             {activeCategory === "connectedSites" && <ConnectedSitesSettings />}
-            {activeCategory === "otherConnections" && (
-              <OtherConnectionsSettings
-                rewardAddress={settings.mining.poolAddress}
-              />
-            )}
             {activeCategory === "externalSources" && <ExternalSourceSettings />}
             {activeCategory === "advanced" && <AdvancedSettings />}
             {activeCategory === "privacy" && <ErrorReportingSettings />}

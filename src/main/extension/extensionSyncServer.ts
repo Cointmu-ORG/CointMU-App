@@ -7,6 +7,7 @@ import {
   BRIDGE_NOT_PAIRED_MESSAGE,
   BridgeAccess,
 } from "../security/bridgeOrigin";
+import { extensionBalanceText } from "./extensionBalance";
 import {
   clearPairedOrigin,
   createPairedOriginCheck,
@@ -101,7 +102,7 @@ export async function broadcastWalletState(
 
   const address = store.get("activeWalletAddress");
   const network = COINTMU_NETWORK.name;
-  let balance = "0.00";
+  let balance = extensionBalanceText(null);
 
   let accounts: string[] = [];
 
@@ -111,11 +112,7 @@ export async function broadcastWalletState(
         address,
         "latest",
       ]);
-      if (typeof balanceHex === "string" && balanceHex.startsWith("0x")) {
-        const wei = BigInt(balanceHex);
-        const eth = Number(wei) / 1e18;
-        balance = eth.toFixed(4);
-      }
+      balance = extensionBalanceText(balanceHex);
     } catch (err) {
       console.error("[extension-sync] Failed to fetch balance:", err);
     }

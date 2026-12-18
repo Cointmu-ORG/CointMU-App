@@ -1,7 +1,7 @@
-import { type JSX } from "react";
+import { type JSX, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { Wallet, Copy, ArrowUp, ArrowDown, Activity } from "lucide-react";
-import { PrivateAmount } from "@/shared/ui";
+import { Wallet, Copy, ArrowUp, ArrowDown } from "lucide-react";
+import { PrivateAmount, SendDisabledHint } from "@/shared/ui";
 import { TokenIcon } from "@/features/wallet";
 
 interface WalletOverviewCardProps {
@@ -11,7 +11,6 @@ interface WalletOverviewCardProps {
   walletLabel: string;
   onSend: () => void;
   onReceive: () => void;
-  onOpenMining: () => void;
 }
 
 /**
@@ -27,9 +26,9 @@ function WalletOverviewCard({
   walletLabel,
   onSend,
   onReceive,
-  onOpenMining,
 }: WalletOverviewCardProps): JSX.Element {
   const { t } = useTranslation(["common", "dashboard"]);
+  const hintId = useId();
 
   return (
     <div className="rounded-2xl bg-accent p-7 text-white relative overflow-hidden flex flex-col h-full">
@@ -77,7 +76,9 @@ function WalletOverviewCard({
         <div className="mt-auto flex items-center gap-2.5">
           <button
             onClick={onSend}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white hover:bg-white/25 transition-colors"
+            disabled
+            aria-describedby={hintId}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white hover:bg-white/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-white/15"
           >
             <ArrowUp className="w-3 h-3 text-white" strokeWidth={2.5} />
             {t("dashboard:walletOverview.send")}
@@ -89,14 +90,8 @@ function WalletOverviewCard({
             <ArrowDown className="w-3 h-3 text-white" strokeWidth={2.5} />
             {t("dashboard:walletOverview.receive")}
           </button>
-          <button
-            onClick={onOpenMining}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/15 backdrop-blur-sm text-xs font-semibold text-white hover:bg-white/25 transition-colors"
-          >
-            <Activity className="w-3 h-3" />
-            {t("dashboard:walletOverview.miningLive")}
-          </button>
         </div>
+        <SendDisabledHint id={hintId} className="mt-3 text-xs text-white/80" />
       </div>
     </div>
   );
