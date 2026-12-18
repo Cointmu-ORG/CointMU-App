@@ -7,6 +7,15 @@ const JSON_RPC_METHOD_NOT_FOUND = -32601;
 const JSON_RPC_INTERNAL_ERROR = -32603;
 const JSON_RPC_VERSION = "2.0";
 const READ_ONLY_MESSAGE = "is not available: this version only reads";
+/** One slow or lost call must not replace every page with the notice. */
+const FAILED_CALLS_UNTIL_UNREACHABLE = 2;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
+const HTTP_TOO_MANY_REQUESTS = 429;
+/** The server is up and refuses this one request. */
+const REFUSED_STATUSES: readonly number[] = [
+  HTTP_PAYLOAD_TOO_LARGE,
+  HTTP_TOO_MANY_REQUESTS,
+];
 
 /** No configured server answered. */
 export class ServerUnreachableError extends Error {
@@ -26,6 +35,8 @@ interface PostOptions {
 
 /** Marks a server that did not answer, so the next one is tried. */
 const NO_ANSWER = Symbol("no answer");
+/** Marks a server that is up but refused the request; the next one is tried. */
+const REFUSED = Symbol("refused");
 
 function errorEnvelope(code: number, message: string): JsonRpcEnvelope {
   return { error: { code, message } };
@@ -67,6 +78,7 @@ function toEnvelope(reply: unknown): JsonRpcEnvelope {
 export class ServerRpcClient {
   private preferredIndex = 0;
   private nextRequestId = 1;
+  private failedCalls = 0;
   private state: ServerReachability = "unknown";
   private readonly listeners = new Set<(state: ServerReachability) => void>();
 
@@ -136,17 +148,21 @@ export class ServerRpcClient {
   }
 
   private async post(options: PostOptions): Promise<unknown> {
+    let wasRefused = false;
     for (let offset = 0; offset < this.urls.length; offset++) {
       const index = (this.preferredIndex + offset) % this.urls.length;
       const reply = await this.postTo(this.urls[index] ?? "", options);
-      if (reply !== NO_ANSWER) {
+      if (reply === REFUSED) {
+        wasRefused = true;
+      } else if (reply !== NO_ANSWER) {
         this.preferredIndex = index;
+        this.failedCalls = 0;
         this.setState("reachable");
         return reply;
       }
       options.signal?.throwIfAborted();
     }
-    this.setState("unreachable");
+    if (!wasRefused) this.countFailedCall();
     throw new ServerUnreachableError(
       `no CointMU server answered (${this.urls.length} configured)`,
     );
@@ -165,6 +181,7 @@ export class ServerRpcClient {
         body: JSON.stringify(options.body),
         signal,
       });
+      if (REFUSED_STATUSES.includes(response.status)) return REFUSED;
       if (!response.ok) return NO_ANSWER;
       return (await response.json()) as unknown;
     } catch {
@@ -172,6 +189,17 @@ export class ServerRpcClient {
       return NO_ANSWER;
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  private countFailedCall(): void {
+    this.failedCalls += 1;
+    // Without servers there is nothing to wait for.
+    if (
+      this.urls.length === 0 ||
+      this.failedCalls >= FAILED_CALLS_UNTIL_UNREACHABLE
+    ) {
+      this.setState("unreachable");
     }
   }
 

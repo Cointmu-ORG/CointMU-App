@@ -1,10 +1,5 @@
 import { BrowserWindow, ipcMain } from "electron";
 import { callGethRpc } from "../geth/rpc/rpcUtils";
-import { detectedTokenMeta } from "../tokens/detectedTokens";
-import {
-  scanWalletActivity,
-  fetchNetworkInsights,
-} from "../wallet/activityScanner";
 import type { AppStore } from "../store/appStore";
 import {
   IpcErrorCode,
@@ -238,18 +233,5 @@ export class MiningController {
         }
       },
     );
-
-    ipcMain.handle("wallet:getActivity", async (_, addresses: string[]) => {
-      return scanWalletActivity(this.rpcPort, addresses, detectedTokenMeta);
-    });
-
-    /**
-     * Fetches aggregated network statistics from the local Geth node.
-     * @param {Electron.IpcMainInvokeEvent} _event - The IPC event object.
-     * @returns {Promise<object>} The aggregated network statistics payload.
-     */
-    ipcMain.handle("network:getInsights", async (_event) => {
-      return fetchNetworkInsights(this.rpcPort);
-    });
   }
 }

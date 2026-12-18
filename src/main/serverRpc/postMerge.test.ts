@@ -20,14 +20,17 @@ const server = vi.hoisted(() => ({
 
 vi.mock("./serverRpc", () => ({
   getServerRpc: () => ({
-    call: async (method: string, params: unknown[] = []) => {
-      server.calls.push(method);
-      return {
-        jsonrpc: "2.0",
-        id: 1,
-        ...(server.answer(method, params) as object),
-      };
-    },
+    postBatch: async (
+      body: { id: number; method: string; params: unknown[] }[],
+    ) =>
+      body.map(({ id, method, params }) => {
+        server.calls.push(method);
+        return {
+          jsonrpc: "2.0",
+          id,
+          ...(server.answer(method, params) as object),
+        };
+      }),
   }),
 }));
 
@@ -42,7 +45,9 @@ function answerFromFixture(method: string, params: unknown[]): unknown {
     return { result: String(LATEST.number) };
   }
   if (method === "eth_getBlockByNumber") {
-    if (params[0] !== LATEST.number) return { result: null };
+    if (params[0] !== LATEST.number) {
+      return { result: { ...LATEST, number: params[0], transactions: [] } };
+    }
     return { result: { ...LATEST, transactions: [SYNTHETIC_TX] } };
   }
   return recordedResponse(method);
@@ -83,7 +88,7 @@ describe("geth 1.17 post-merge blocks", () => {
   });
 
   it("finds a wallet's transaction in a PoS block", async () => {
-    const activity = await scanWalletActivity(0, [String(SYNTHETIC_TX.to)]);
+    const activity = await scanWalletActivity([String(SYNTHETIC_TX.to)]);
 
     expect(activity).toEqual([
       expect.objectContaining({
@@ -96,7 +101,7 @@ describe("geth 1.17 post-merge blocks", () => {
   });
 
   it("gives the fee recipient of a PoS block no mining reward", async () => {
-    const activity = await scanWalletActivity(0, [FEE_RECIPIENT]);
+    const activity = await scanWalletActivity([FEE_RECIPIENT]);
 
     expect(activity.map((item) => item.kind)).not.toContain(
       ActivityKind.MINING_REWARD,
@@ -104,7 +109,7 @@ describe("geth 1.17 post-merge blocks", () => {
   });
 
   it("builds network insights without eth_coinbase, which geth 1.17 lacks", async () => {
-    const insights = await fetchNetworkInsights(0);
+    const insights = await fetchNetworkInsights();
 
     expect(insights).toMatchObject({
       isOnline: true,

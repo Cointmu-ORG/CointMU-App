@@ -86,6 +86,7 @@ describe("ServerRpcClient", () => {
 
     const first = await client.call("eth_blockNumber", []);
     await client.call("eth_blockNumber", []);
+    await client.call("eth_blockNumber", []);
 
     expect(first).toMatchObject({ error: { code: -32603 } });
     expect(listener).toHaveBeenCalledTimes(1);
@@ -93,7 +94,40 @@ describe("ServerRpcClient", () => {
     expect(client.reachability()).toBe("unreachable");
   });
 
+  it("stays reachable when one call fails between answers", async () => {
+    const answer = (): Response =>
+      jsonResponse({ jsonrpc: "2.0", id: 1, result: "0x1" });
+    fetchMock.mockResolvedValueOnce(answer());
+    fetchMock.mockRejectedValueOnce(new TypeError("timed out"));
+    fetchMock.mockResolvedValueOnce(answer());
+    fetchMock.mockRejectedValueOnce(new TypeError("timed out"));
+    const client = new ServerRpcClient([URL_A], TIMEOUT_MS);
+    const listener = vi.fn();
+    client.onReachabilityChange(listener);
+
+    for (let i = 0; i < 4; i++) await client.call("eth_blockNumber", []);
+
+    expect(listener.mock.calls).toEqual([["reachable"]]);
+  });
+
+  it.each([413, 429])(
+    "does not call a server that answers HTTP %i unreachable",
+    async (status) => {
+      fetchMock.mockImplementation(
+        async () => new Response("refused", { status }),
+      );
+      const client = new ServerRpcClient([URL_A], TIMEOUT_MS);
+
+      const first = await client.call("eth_blockNumber", []);
+      await client.call("eth_blockNumber", []);
+
+      expect(first).toMatchObject({ error: { code: -32603 } });
+      expect(client.reachability()).not.toBe("unreachable");
+    },
+  );
+
   it("reports reachable again after a server answers", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
     fetchMock.mockResolvedValue(
       jsonResponse({ jsonrpc: "2.0", id: 1, result: "0x1" }),
@@ -102,8 +136,7 @@ describe("ServerRpcClient", () => {
     const listener = vi.fn();
     client.onReachabilityChange(listener);
 
-    await client.call("eth_blockNumber", []);
-    await client.call("eth_blockNumber", []);
+    for (let i = 0; i < 3; i++) await client.call("eth_blockNumber", []);
 
     expect(listener.mock.calls).toEqual([["unreachable"], ["reachable"]]);
   });

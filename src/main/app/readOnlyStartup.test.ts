@@ -23,6 +23,10 @@ describe("read-only main entry", () => {
     expect(NODE_LIFECYCLE.filter((name) => source.includes(name))).toEqual([]);
   });
 
+  it("answers the wallet history and explorer insights", () => {
+    expect(source).toMatch(/registerActivityHandlers\(\)/);
+  });
+
   it("reports server reachability to the window", () => {
     expect(source).toMatch(/registerServerHandlers\(win\)/);
   });

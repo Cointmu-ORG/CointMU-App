@@ -2,7 +2,6 @@ import { ipcMain } from "electron";
 import { broadcastWalletState } from "../extension/extensionSyncServer";
 import { getRpcPort } from "../geth/process/ports";
 import { isBootnodeSettingKey } from "../geth/bootnode/bootnodeSettings";
-import { restartNodeByUser } from "../geth/process/nodeRestart";
 import { applyLoginItem } from "../app/loginItem";
 import type { AppStore } from "../store/appStore";
 import { ADDRESS_NAMES_KEY } from "../../bridge/address-names";
@@ -14,12 +13,6 @@ import { applySettingRules } from "../store/settingsMigration";
 // verified feed; a renderer write would bypass the anti-rollback check.
 const ANNOUNCEMENTS_SECTION = "announcements";
 
-// Read when geth starts (spawnGethProcess); saving a new value restarts it.
-const GETH_SETTING_KEYS = [
-  "network.listenPort",
-  "network.maxPeers",
-  "advanced.logLevel",
-] as const;
 const LOGIN_ITEM_SETTING_KEYS = [
   "general.launchAtLogin",
   "general.openInBackground",
@@ -27,7 +20,7 @@ const LOGIN_ITEM_SETTING_KEYS = [
 
 /**
  * Snapshots a few dotted keys, so a write of a whole section (as "Reset all
- * settings" and the advanced store do) is compared too.
+ * settings" does) is compared too.
  */
 function readSettings(store: AppStore, keys: readonly string[]): string {
   return JSON.stringify(keys.map((key) => store.get(key)));
@@ -35,9 +28,8 @@ function readSettings(store: AppStore, keys: readonly string[]): string {
 
 /**
  * Registers the settings read/write handlers. Changing the active wallet
- * re-broadcasts wallet state to the paired extension, changing a setting
- * geth starts with restarts the node, and the login item settings are written
- * to the OS. Writes that
+ * re-broadcasts wallet state to the paired extension, and the login item
+ * settings are written to the OS. Writes that
  * would bypass a dedicated, validated channel (the bootnode list) are refused.
  * @param {AppStore} store - The electron-store instance containing user preferences.
  * @returns {void}
@@ -92,15 +84,11 @@ export function registerSettingsHandlers(store: AppStore): void {
     if (invalidKey) {
       throw new TypeError(`settings:set rejected the value of "${invalidKey}"`);
     }
-    const gethSettingsBefore = readSettings(store, GETH_SETTING_KEYS);
     const loginItemBefore = readSettings(store, LOGIN_ITEM_SETTING_KEYS);
     store.set(key, value);
     // A whole-section write (Reset to defaults) drops keys it does not list.
     const filled = applySettingRules(store.store);
     if (filled) store.store = filled;
-    if (readSettings(store, GETH_SETTING_KEYS) !== gethSettingsBefore) {
-      restartNodeByUser(store);
-    }
     if (readSettings(store, LOGIN_ITEM_SETTING_KEYS) !== loginItemBefore) {
       applyLoginItem(store);
     }

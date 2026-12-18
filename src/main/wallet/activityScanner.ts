@@ -1,9 +1,9 @@
 import { ActivityKind, type WalletActivity } from "../../bridge/types";
 import { Interface, formatUnits } from "ethers";
-import { callGethRpc, toHex, safeParseHex } from "../geth/rpc/rpcUtils";
+import { safeParseHex } from "../geth/rpc/rpcUtils";
 import { TRANSFER_SELECTOR, type TokenMeta } from "../tokens/erc20Calls";
+import { fetchRecentBlocks } from "./recentBlocks";
 
-const ACTIVITY_BLOCK_SCAN_DEPTH = 500;
 const MINING_BLOCK_REWARD = "2.00";
 const INSIGHTS_BLOCK_WINDOW = 12;
 const BLOCK_TIME_REFERENCE_DEPTH = 100;
@@ -145,15 +145,13 @@ function classifyTransaction(
 
 /**
  * Scans the most recent blocks for wallet activity attributed to the given addresses.
- * Fetches up to ACTIVITY_BLOCK_SCAN_DEPTH blocks sequentially and classifies every
- * transaction and mining reward found. Results are sorted newest-first.
- * @param {number} rpcPort - The resolved RPC port of the running Geth node.
+ * Classifies every transaction and mining reward in the recent blocks. Results
+ * are sorted newest-first.
  * @param {string[]} addresses - The wallet addresses to scan activity for.
  * @param tokenMeta - Detected token metadata, to show token sends by symbol.
  * @returns {Promise<WalletActivity[]>} The wallet activity items, newest first.
  */
 export async function scanWalletActivity(
-  rpcPort: number,
   addresses: string[],
   tokenMeta: TokenMetaLookup = () => undefined,
 ): Promise<WalletActivity[]> {
@@ -161,25 +159,15 @@ export async function scanWalletActivity(
     if (!Array.isArray(addresses) || addresses.length === 0) return [];
     const targets = new Set(addresses.map((addr) => addr.toLowerCase()));
 
-    const latestBlockHex = await callGethRpc(rpcPort, "eth_blockNumber");
-    if (!latestBlockHex) return [];
-    const latest = parseInt(latestBlockHex, 16);
-    const start = Math.max(0, latest - ACTIVITY_BLOCK_SCAN_DEPTH);
-
+    const { head, blocks } = await fetchRecentBlocks();
     const activities: WalletActivity[] = [];
 
-    for (let i = latest; i > start; i--) {
-      const block = await callGethRpc(rpcPort, "eth_getBlockByNumber", [
-        toHex(i),
-        true,
-      ]);
-      if (!block) continue;
-
+    for (const block of blocks) {
       const blockNum = parseInt(block.number, 16);
       const context: BlockContext = {
         timestamp: parseInt(block.timestamp, 16),
         blockNumber: blockNum,
-        confirmations: latest - blockNum + 1,
+        confirmations: head - blockNum + 1,
       };
 
       // After the merge (difficulty 0) the miner field is only the fee
@@ -216,44 +204,16 @@ export async function scanWalletActivity(
 }
 
 /**
- * Fetches aggregated network statistics from the local Geth node, covering the
+ * Aggregates network statistics over the recent blocks, covering the
  * latest block height, average block time, recent transaction volume, active unique
  * addresses, current mining difficulty, and a summarized block list.
- * Returns an offline payload when the node is unreachable or the chain is empty.
- * @param {number} rpcPort - The resolved RPC port of the running Geth node.
+ * Returns an offline payload when no server answers.
  * @returns {Promise<NetworkInsights>} The aggregated network statistics payload.
  */
-export async function fetchNetworkInsights(
-  rpcPort: number,
-): Promise<NetworkInsights> {
+export async function fetchNetworkInsights(): Promise<NetworkInsights> {
   try {
-    const heightHex = await callGethRpc(rpcPort, "eth_blockNumber");
-    if (!heightHex || typeof heightHex !== "string") {
-      return { ...OFFLINE_INSIGHTS };
-    }
-
-    const height = parseInt(heightHex, 16);
-    if (isNaN(height) || height < 0) {
-      return { ...OFFLINE_INSIGHTS };
-    }
-
-    const blockSettled = await Promise.allSettled(
-      Array.from({ length: INSIGHTS_BLOCK_WINDOW }, (_, i) => {
-        const blockNum = Math.max(0, height - i);
-        return callGethRpc(rpcPort, "eth_getBlockByNumber", [
-          toHex(blockNum),
-          true,
-        ]);
-      }),
-    );
-
-    const latest12Blocks = blockSettled
-      .filter(
-        (r): r is PromiseFulfilledResult<any> =>
-          r.status === "fulfilled" && r.value !== null && r.value !== undefined,
-      )
-      .map((r) => r.value)
-      .filter((b) => b && typeof b.number === "string");
+    const { head: height, blocks } = await fetchRecentBlocks();
+    const latest12Blocks = blocks.slice(0, INSIGHTS_BLOCK_WINDOW);
 
     if (latest12Blocks.length === 0) {
       return {
@@ -268,13 +228,7 @@ export async function fetchNetworkInsights(
       };
     }
 
-    const past100Block =
-      height >= BLOCK_TIME_REFERENCE_DEPTH
-        ? await callGethRpc(rpcPort, "eth_getBlockByNumber", [
-            toHex(height - BLOCK_TIME_REFERENCE_DEPTH),
-            false,
-          ])
-        : null;
+    const past100Block = blocks[BLOCK_TIME_REFERENCE_DEPTH];
 
     // No eth_coinbase: 1.11 runs no node and geth 1.17 servers lack it.
     const coinbase = "";
@@ -301,7 +255,6 @@ export async function fetchNetworkInsights(
 
     let blockTime = 0;
     if (
-      past100Block !== null &&
       past100Block !== undefined &&
       typeof past100Block.timestamp === "string" &&
       latest12Blocks[0] !== null &&

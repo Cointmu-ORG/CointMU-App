@@ -35,11 +35,6 @@ vi.mock("../geth/rpc/rpcUtils", async (importOriginal) => ({
   }),
 }));
 
-vi.mock("../wallet/activityScanner", () => ({
-  scanWalletActivity: vi.fn(),
-  fetchNetworkInsights: vi.fn(),
-}));
-
 const { ipcMain } = await import("electron");
 const { MiningController } = await import("./miningController");
 

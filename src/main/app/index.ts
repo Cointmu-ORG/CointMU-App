@@ -23,6 +23,7 @@ import { registerAppHandlers } from "../ipc/appIpc";
 import { registerNetworkHandlers } from "../ipc/networkIpc";
 import { registerNodeStatusHandlers } from "../ipc/nodeIpc";
 import { registerExplorerHandlers } from "../ipc/explorerIpc";
+import { registerActivityHandlers } from "../ipc/activityIpc";
 import { registerServerHandlers } from "../ipc/serverIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
@@ -96,6 +97,7 @@ app.whenReady().then(async () => {
     rebuild: requestIndexRebuild,
   });
   await registerTokenHandlers();
+  registerActivityHandlers();
   registerAnnouncementHandlers(store);
 
   loadNetworkId();

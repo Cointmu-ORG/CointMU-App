@@ -81,7 +81,7 @@ export function parseBlock(raw: unknown, expected: number): IndexedBlock {
  * @returns The results in request order.
  * @throws {BlockSourceError} On a transport failure, a timeout or any error entry.
  */
-async function postBatch(
+export async function postBatch(
   client: ServerRpcClient,
   requests: readonly RpcRequest[],
   signal: AbortSignal,
