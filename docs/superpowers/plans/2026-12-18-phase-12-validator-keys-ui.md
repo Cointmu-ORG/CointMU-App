@@ -67,6 +67,20 @@ Each ruling is a choice this plan makes where the doc leaves one open, with the 
 - **V16.** Carry-over minor 9: when the two checkpoints differ in epoch, the re-read waits one slot (`chainParams.slotDurationMs`, 6 s on the devnet) first. _Cost if wrong: low. A start with an empty database takes 6 s longer in that case._
 - **V17.** #241: Settings → Network shows "CointMU Devnet · chain ID 19129" when `systemInfo.devnetChainId` is set, and the mainnet values otherwise. Settings → About already reads the active profile's chain ID (`network:getGenesisConfig` returns `getActiveProfile().chainId`), so About gets a test, not a change. _Cost if wrong: low. Display only._
 
+## What changed while building
+
+The text above and the tasks below are the plan as first written. These points replace it:
+
+- **V1 and the table:** a held key lies in `hold/0x<pubkey>-<ms>/validator/keystore.json`, with `slashing_protection.json` next to `validator/`. This is the layout the exit 129 path already used.
+- **V2:** a malformed record is an error, not "no key". Otherwise the app would offer to create a second key. The guard then holds every key.
+- **V5:** main compares the words with `===`. The renderer has 3 tries and saw the words itself, so timing tells it nothing. _Cost if wrong: none found._
+- **V7:** measured on Nimbus 26.11.2. The password file is read only at the start, and a start without it is fatal (exit 1). So `startNimbus` writes it before every spawn, supervision restarts included, not the guard once. The load limit is 180 s, not 60 s. When the password cannot be read back, the start fails with Retry and the key is not moved. _Cost if wrong: medium. The password can be on disk for up to 3 minutes while a key fails to load._
+- **V11:** `signingNotBeforeEpoch` is the current epoch + 3. The current epoch has begun already, so + 2 would give less than 2 whole epochs.
+- **V12:** the export works while Nimbus runs, so there is no "stop full mode first" branch. Nimbus leaves a key that never signed out of its export, so the app adds an empty entry for it. A held, imported key gives back the file it came with. A key imported without a file has no export.
+- **V14:** the card shows the whole public key, so the user can compare it.
+- **V18 (new).** The generic `settings:get`, `settings:set` and `settings:getAll` IPC no longer reach the `validator` section, and `settings:get` refuses a key that is not a string (electron-store answered that with the whole store). _Cost if wrong: low. No renderer code read that section._
+- **Task 11:** the e2e test (`nimbusKeyLoad.e2e.test.ts`) watches the key for 30 s after the file is gone, and also runs in the `windows-nimbus-check` job.
+
 ## Review Focus
 
 1. **A crash or quit between "password file written" and "removed".** Expected: the next start and every stop remove any `secrets/` file before anything else. Test in Task 10.
