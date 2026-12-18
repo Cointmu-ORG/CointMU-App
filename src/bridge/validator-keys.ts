@@ -41,6 +41,13 @@ export const ValidatorKeyState = {
 export type ValidatorKeyState =
   (typeof ValidatorKeyState)[keyof typeof ValidatorKeyState];
 
+/** The single display of a new mnemonic. Never store or log it. */
+export interface CreateKeyDisplay {
+  readonly words: readonly string[];
+  /** Zero-based positions of the words the user types back. */
+  readonly checkPositions: readonly number[];
+}
+
 /** The key as the renderer may see it. */
 export interface ValidatorKeyInfo {
   readonly pubkey: string;
