@@ -64,7 +64,7 @@ import {
   stopOrphanedGeth,
   writeGethPidFile,
 } from "./orphanedGeth";
-import { findAvailableP2pPort, getAuthRpcPort, getRpcPort } from "./ports";
+import { findAvailableP2pPort, getAuthRpcPort } from "./ports";
 import {
   FAKE_MAIN,
   appLaunch,
@@ -73,7 +73,7 @@ import {
   windowsChildPids,
   type FakeMainLaunch,
 } from "./windowsShutdown.fixtures";
-import { callGethRpc } from "../rpc/rpcUtils";
+import { callGethIpc } from "../rpc/gethIpcClient";
 
 const IS_ENABLED = process.env.GETH_SHUTDOWN_E2E === "1";
 const IS_WINDOWS = process.platform === "win32";
@@ -87,6 +87,7 @@ const IPC_READY_LINE = "IPC endpoint opened";
 const INTERRUPT_LINE = "Got interrupt, shutting down";
 const UNCLEAN_LINE = "Unclean shutdown detected";
 const READY_TIMEOUT_MS = 90_000;
+const IPC_TIMEOUT_MS = 10_000;
 // GETH_READY_WAIT_MS, not imported: main lacks gethReadiness.ts.
 const READY_WAIT_MS = 300_000;
 const SCENARIO_TIMEOUT_MS = 240_000;
@@ -149,8 +150,11 @@ async function waitForLine(from: number, text: string): Promise<void> {
 async function expectReadyAndIsolated(from: number): Promise<void> {
   await waitForLine(from, READY_LINE);
   await waitForLine(from, IPC_READY_LINE);
-  const peers = await callGethRpc(getRpcPort(), "admin_peers");
-  expect(peers).toEqual([]);
+  const ipcPath = getGethIpcPath();
+  if (ipcPath === null) throw new Error("no IPC endpoint");
+  // Not callGethRpc: since 1.11 it reads from the servers and refuses admin_*.
+  const peers = await callGethIpc(ipcPath, "admin_peers", [], IPC_TIMEOUT_MS);
+  expect(peers).toEqual({ result: [] });
 }
 
 /**
