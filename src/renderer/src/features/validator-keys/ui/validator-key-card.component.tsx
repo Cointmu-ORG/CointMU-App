@@ -1,0 +1,119 @@
+import { useState, type JSX } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  SlashingProtection,
+  ValidatorKeyState,
+  type ValidatorKeyInfo,
+  type ValidatorKeySummary,
+} from "@bridge/validator-keys";
+import { Button, Card, Notice, type NoticeTone } from "@/shared/ui";
+import { useValidatorKey } from "../model/use-validator-key";
+import { CreateKeyDialog } from "./create-key-dialog.component";
+import { ExportSlashing } from "./export-slashing.component";
+import { ImportKeyDialog } from "./import-key-dialog.component";
+import { KeyError } from "./key-error.component";
+
+const STATE_TONES: Record<ValidatorKeyState, NoticeTone> = {
+  [ValidatorKeyState.ACTIVE_HERE]: "info",
+  [ValidatorKeyState.IMPORTED_HELD]: "warning",
+  [ValidatorKeyState.BLOCKED]: "danger",
+};
+
+function KeyDetails({
+  info,
+  minutes,
+}: {
+  info: ValidatorKeyInfo;
+  minutes: number;
+}): JSX.Element {
+  const { t } = useTranslation(["staking"]);
+  return (
+    <>
+      <p className="font-mono text-xs break-all text-slate-700 dark:text-gray-300">
+        {info.pubkey}
+      </p>
+      <Notice
+        tone={STATE_TONES[info.state]}
+        title={t(`staking:keys.state.${info.state}`, { minutes })}
+      >
+        {t("staking:keys.onePlace")}
+      </Notice>
+      {info.slashingProtection !== SlashingProtection.CONFIRMED_NONE && (
+        <ExportSlashing />
+      )}
+    </>
+  );
+}
+
+type Dialog = "none" | "create" | "import";
+
+function KeyActions({
+  summary,
+  onChanged,
+}: {
+  summary: ValidatorKeySummary;
+  onChanged: () => void;
+}): JSX.Element {
+  const { t } = useTranslation(["staking"]);
+  const [dialog, setDialog] = useState<Dialog>("none");
+  const close = (): void => {
+    setDialog("none");
+    onChanged();
+  };
+  return (
+    <>
+      <p className="text-sm text-slate-600 dark:text-gray-400">
+        {t("staking:keys.intro")}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={() => setDialog("create")}>
+          {t("staking:keys.create")}
+        </Button>
+        <Button variant="secondary" onClick={() => setDialog("import")}>
+          {t("staking:keys.import")}
+        </Button>
+      </div>
+      {dialog === "create" && <CreateKeyDialog onClose={close} />}
+      {dialog === "import" && (
+        <ImportKeyDialog
+          noSigningMinutes={summary.noSigningMinutes}
+          onClose={close}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * This install's one validator key (N14): create or import it, or see its
+ * state and export its slashing protection.
+ * @returns The card; nothing while main answers.
+ */
+export function ValidatorKeyCard(): JSX.Element | null {
+  const { t } = useTranslation(["staking"]);
+  const { result, reload } = useValidatorKey();
+  if (result === null) return null;
+
+  const body = ((): JSX.Element => {
+    if (!result.ok) return <KeyError code={result.code} />;
+    const { key, isSupported, noSigningMinutes } = result.value;
+    if (key !== null)
+      return <KeyDetails info={key} minutes={noSigningMinutes} />;
+    if (isSupported)
+      return <KeyActions summary={result.value} onChanged={reload} />;
+    return (
+      <p className="text-sm text-slate-600 dark:text-gray-400">
+        {t("staking:keys.unsupported")}
+      </p>
+    );
+  })();
+
+  return (
+    <Card padding="sm" className="space-y-4">
+      <h2 className="text-sm font-bold text-slate-800 dark:text-gray-100">
+        {t("staking:keys.title")}
+      </h2>
+      {body}
+    </Card>
+  );
+}

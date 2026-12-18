@@ -2,6 +2,7 @@ import { MAX_PEERS_OPTIONS, RECOMMENDED_MAX_PEERS } from "@/features/settings";
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import type { SettingsStore } from "@/features/settings";
+import { KeyPasswordRow } from "@/features/validator-keys";
 import { useAppStore, useIsFullNodeMode } from "@/shared/model";
 import { CustomDropdown } from "@/shared/ui";
 import { ActiveNetworkRow } from "./active-network-row.component";
@@ -50,6 +51,7 @@ export function NetworkSettings({
           </h3>
           <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
             <ActiveNetworkRow />
+            <KeyPasswordRow />
           </div>
         </section>
 

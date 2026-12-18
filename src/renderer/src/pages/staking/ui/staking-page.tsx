@@ -9,6 +9,7 @@ import {
   ValidatorView,
   useTrackedValidators,
 } from "@/features/staking-validator";
+import { ValidatorKeyCard } from "@/features/validator-keys";
 import { isDelegationAvailable, useAppStore } from "@/shared/model";
 import { DotPill, Notice, type DotPillTone } from "@/shared/ui";
 import { StakingEntry } from "./staking-entry.component";
@@ -102,11 +103,14 @@ export function StakingPage({
     }
     if (tab === "validator") {
       return (
-        <ValidatorView
-          snapshot={state.snapshot}
-          onReload={reload}
-          onBrowsePools={openPools}
-        />
+        <div className="space-y-5">
+          <ValidatorKeyCard />
+          <ValidatorView
+            snapshot={state.snapshot}
+            onReload={reload}
+            onBrowsePools={openPools}
+          />
+        </div>
       );
     }
     return (

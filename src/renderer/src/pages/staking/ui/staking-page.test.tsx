@@ -29,6 +29,9 @@ vi.mock("@/features/staking-validator", () => ({
     onBrowsePools === null ? "pools-unwired" : "pools-wired",
   useTrackedValidators: () => [],
 }));
+vi.mock("@/features/validator-keys", () => ({
+  ValidatorKeyCard: () => "key-card",
+}));
 const snapshotState = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("@/entities/validator", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/validator")>()),
