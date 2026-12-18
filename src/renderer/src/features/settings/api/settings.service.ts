@@ -7,7 +7,6 @@ import {
   SyncMode,
   ThemeMode,
 } from "@bridge/setting-values";
-import { resetBootnodes } from "./bootnode.service";
 
 /**
  * Network defaults, written key by key: the generic setter refuses the
@@ -26,8 +25,7 @@ const NETWORK_DEFAULTS: Readonly<Record<string, unknown>> = {
  * Overwrites all mutable settings sections in electron-store with their
  * factory defaults. Wallet identity keys (mnemonic, accounts, activeWalletAddress)
  * are intentionally left untouched so the user does not lose access to funds.
- * Custom bootnodes are cleared last, through the bootnode channel, so a node
- * restart it triggers starts with the other defaults already written.
+ * Custom bootnodes stay: 1.11 has no local node and no bootnode channel.
  * @returns A promise that resolves once every section has been written.
  */
 async function resetAllSettings(): Promise<void> {
@@ -79,7 +77,6 @@ async function resetAllSettings(): Promise<void> {
     }),
     setSetting("notificationHistory", []),
   ]);
-  await resetBootnodes();
 }
 
 export { resetAllSettings };

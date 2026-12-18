@@ -1,14 +1,7 @@
-import {
-  LOG_LEVELS,
-  type NodeLogLevel,
-  useAdvancedStore,
-} from "@/features/settings";
+import { useAdvancedStore } from "@/features/settings";
 import { purgeSecondaryAccounts } from "@/entities/wallet";
 import { useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
-import { CustomDropdown } from "@/shared/ui";
-import { LOG_LEVEL_LABEL_KEYS } from "@/shared/lib";
-import { LogLevel } from "@bridge/setting-values";
 
 /**
  * Formats a byte count into a compact human-readable size string.
@@ -27,21 +20,14 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * Advanced settings pane. Self-contained: developer preferences come from
- * the advanced store, and the storage section reads the live datadir and chain
- * database size from the main process via IPC.
+ * Advanced settings pane. Self-contained: the storage section reads the
+ * datadir and chain database size from the main process via IPC.
  * @returns The Advanced Settings form component.
  */
 export function AdvancedSettings(): JSX.Element {
   const { t } = useTranslation();
-  const settings = useAdvancedStore((s) => s.settings);
   const storage = useAdvancedStore((s) => s.storage);
-  const updateSettings = useAdvancedStore((s) => s.updateSettings);
   const fetchStorageInfo = useAdvancedStore((s) => s.fetchStorageInfo);
-
-  // A warn or error level (offered up to 1.7.4) runs geth at info (gethArgs.ts).
-  const shownLogLevel =
-    settings.logLevel === LogLevel.DEBUG ? LogLevel.DEBUG : LogLevel.INFO;
 
   useEffect(() => {
     void fetchStorageInfo();
@@ -112,36 +98,6 @@ export function AdvancedSettings(): JSX.Element {
               >
                 {t("settings:advanced.revealBtn")}
               </button>
-            </div>
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-[10px] font-bold tracking-widest uppercase text-slate-400 dark:text-gray-400 mb-3">
-            {t("settings:advanced.diagnostics")}
-          </h3>
-          <div className="bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 rounded-xl divide-y divide-slate-100 dark:divide-gray-800 shadow-sm">
-            <div className="flex items-center justify-between p-4">
-              <div>
-                <p className="text-sm font-bold text-slate-800 dark:text-gray-100">
-                  {t("settings:advanced.logLevelTitle")}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                  {t("settings:advanced.logLevelDesc")}
-                </p>
-              </div>
-              <div className="w-48">
-                <CustomDropdown<NodeLogLevel>
-                  options={LOG_LEVELS}
-                  selected={shownLogLevel}
-                  onSelect={(val) => updateSettings({ logLevel: val })}
-                  renderSelected={(selected) =>
-                    t(LOG_LEVEL_LABEL_KEYS[selected ?? LogLevel.INFO])
-                  }
-                  renderOption={(option) => t(LOG_LEVEL_LABEL_KEYS[option])}
-                  compact
-                />
-              </div>
             </div>
           </div>
         </section>

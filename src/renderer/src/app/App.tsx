@@ -11,7 +11,6 @@ import {
 } from "@/features/settings";
 import { getSetting } from "@/shared/api";
 import { useUpdater } from "@/shared/lib";
-import { useBlockFoundNotifications } from "@/features/mining";
 import { ServersUnreachable } from "@/features/servers";
 import { useAppStore } from "@/shared/model";
 import { useAuthStore } from "@/features/auth";
@@ -108,7 +107,6 @@ function App(): JSX.Element {
   };
 
   const accountsKey = accounts.map((a) => a.address).join(",");
-  useBlockFoundNotifications(accountsKey ? accountsKey.split(",") : []);
 
   useEffect(() => {
     const loadingTimer = setTimeout(

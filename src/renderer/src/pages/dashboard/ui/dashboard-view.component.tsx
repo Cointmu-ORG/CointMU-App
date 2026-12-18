@@ -5,9 +5,6 @@ import {
   DASHBOARD_TICK_INTERVAL_MS,
   ACTIVITY_PAGE_SIZE,
   ACTIVITY_POLL_INTERVAL_MS,
-  PAST_HOUR_MS,
-  SPARKLINE_BUCKET_MS,
-  SPARKLINE_WINDOW_MS,
   TARGET_BLOCK_TIME_SECONDS,
 } from "../config/dashboard.constants";
 import { useState, useEffect, type JSX } from "react";
@@ -15,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { usePagination } from "@/shared/lib";
 import { useRecentBlocks } from "@/entities/block";
 import { useAppStore } from "@/shared/model";
-import { useMiningStore } from "@/features/mining";
 import { useWalletUiStore } from "@/features/wallet";
 import { ActivityCacheService } from "@/features/wallet";
 import type { WalletActivity } from "@bridge/types";
@@ -23,9 +19,8 @@ import {
   formatBlockNumber,
   formatHashrate,
   formatDifficulty,
-  isWithinLastDay,
 } from "@/shared/lib";
-import { resolveHistoryAddresses, filterFoundBlocks } from "@/features/wallet";
+import { resolveHistoryAddresses } from "@/features/wallet";
 import { DashboardHeader } from "./dashboard-header.component";
 import { WalletOverviewCard } from "./wallet-overview-card.component";
 
@@ -44,8 +39,8 @@ interface DashboardProps {
 
 /**
  * Primary dashboard view orchestrator. It sources global network and balance
- * state from the app store, found blocks from the mining store, and the
- * wallet activity history over IPC, derives the formatted display values,
+ * state from the app store and the wallet activity history over IPC, derives
+ * the formatted display values,
  * and composes the layout from focused presentational sub-components. Navigation
  * intents are forwarded to the application router.
  * @param props - The active wallet address and the view navigation callback.
@@ -67,7 +62,6 @@ function DashboardPage({
   const { t, i18n } = useTranslation(["common", "dashboard"]);
   const nameOf = useAddressNameOf();
 
-  const foundBlocks = useMiningStore((s) => s.foundBlocks);
   const historyFilter = useAppStore((s) => s.historyFilter);
   const setHistoryFilter = useAppStore((s) => s.setHistoryFilter);
 
@@ -117,38 +111,6 @@ function DashboardPage({
     );
     return () => clearInterval(tickInterval);
   }, []);
-
-  const scopedFoundBlocks = filterFoundBlocks(foundBlocks, historyAddresses);
-  const minedBlocksCount = scopedFoundBlocks.filter((block) =>
-    isWithinLastDay(block.timestamp),
-  ).length;
-  const blocksPastHour = scopedFoundBlocks.filter(
-    (block) => Date.now() - block.timestamp * 1000 <= PAST_HOUR_MS,
-  ).length;
-
-  const sparklineData = Array(6).fill(0);
-  if (isConnected) {
-    const now = Date.now();
-    const bucketSizeMs = SPARKLINE_BUCKET_MS;
-    scopedFoundBlocks.forEach((block) => {
-      const ageMs = now - block.timestamp * 1000;
-      if (ageMs <= SPARKLINE_WINDOW_MS) {
-        const bucketIndex = 5 - Math.floor(ageMs / bucketSizeMs);
-        if (bucketIndex >= 0 && bucketIndex < 6) {
-          sparklineData[bucketIndex]++;
-        }
-      }
-    });
-
-    const isFlat = sparklineData.every((val) => val === sparklineData[0]);
-    if (isFlat) {
-      const seed = difficulty !== null && difficulty > 0 ? difficulty % 10 : 3;
-      for (let i = 0; i < 6; i++) {
-        sparklineData[i] =
-          sparklineData[0] + Math.floor(Math.abs(Math.sin(seed + i)) * 4);
-      }
-    }
-  }
 
   const networkHashrateRaw =
     isConnected && difficulty !== null && difficulty > 0
@@ -219,8 +181,7 @@ function DashboardPage({
             <Skeleton className="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 h-48" />
             <Skeleton className="rounded-2xl bg-white dark:bg-gray-900 border border-slate-200 dark:border-gray-800 h-48" />
           </div>
-          <div className="grid grid-cols-3 gap-5">
-            <SkeletonCard />
+          <div className="grid grid-cols-2 gap-5">
             <SkeletonCard />
             <SkeletonCard />
           </div>
@@ -270,14 +231,11 @@ function DashboardPage({
             peerDisplay={peerDisplay}
             difficultyDisplay={difficultyDisplay}
             gasDisplay={gasDisplay}
-            blocksPastHour={blocksPastHour}
-            sparklineData={sparklineData}
           />
         </div>
 
         <DashboardStatsGrid
           isConnected={isConnected}
-          minedBlocksCount={minedBlocksCount}
           hashrateDisplay={networkHashrateDisplay}
           smartContractsCount={smartContractsCount}
         />
