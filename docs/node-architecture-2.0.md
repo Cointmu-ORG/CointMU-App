@@ -659,7 +659,8 @@ Electron `safeStorage`; where no OS keychain is available it falls back to a 060
 so in Settings. Nimbus reads each password from a file in `secrets/` named after the pubkey [S24].
 The app writes that file (0600) just before Nimbus starts and removes it once the keymanager API
 lists the key as loaded, Nimbus exits, or 3 minutes pass. Every app start also removes a file that
-a crash left. Verified in Phase 12 (2026-12-18, `nimbusKeyLoad.e2e.test.ts`, Nimbus 26.11.2):
+a crash left. The app removes only the file of its own key: another key's file may be the only copy
+of its password, so it moves to `hold/` with the keystore. Verified in Phase 12 (2026-12-18, `nimbusKeyLoad.e2e.test.ts`, Nimbus 26.11.2):
 
 - Nimbus reads the file only while it starts. With the file gone, listing the key and reading or
   setting its fee recipient still work, and the key stays loaded.
@@ -669,6 +670,9 @@ a crash left. Verified in Phase 12 (2026-12-18, `nimbusKeyLoad.e2e.test.ts`, Nim
 - On Windows, Nimbus refuses a password file that only inherits the user-only ACL of its folder
   ("File has insecure permissions"). The app sets the ACL on each such file itself, while the file
   is still empty.
+- Nimbus loads a `remote_keystore.json` in a key folder **without** any password, whatever key it
+  names (measured 2026-12-18, Linux). So the key guard runs before **every** spawn, restarts after a
+  crash included, and a key folder that has such a file moves to `hold/`.
 
 On Linux the app also uses the 0600 file (`<userData>/node/validator-password`, which Nimbus never
 reads) when Electron reports the `basic_text` backend: that one encrypts with a key every Electron
@@ -676,8 +680,9 @@ app knows.
 
 **Backup screen:** the mnemonic once, a 3-word check, "Export slashing protection"
 ([3.3](#33-safety-against-slashing)), and the message that the mnemonic alone can rebuild the keys.
-The mnemonic stays in main for at most 15 minutes and 3 wrong checks. JavaScript cannot zero a
-string, so the app can only drop it.
+The mnemonic stays in main for at most 15 minutes and 3 wrong checks, and closing the window drops
+it, also when that only hides the window to the tray. JavaScript cannot zero a string, so the app can
+only drop it.
 
 **Import existing keys:** EIP-2335 keystore plus password, and an EIP-3076 slashing protection file
 [S13]. Without the file, the user must confirm that the key has not signed anywhere for at least

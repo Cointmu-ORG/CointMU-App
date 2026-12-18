@@ -80,6 +80,7 @@ The text above and the tasks below are the plan as first written. These points r
 - **V14:** the card shows the whole public key, so the user can compare it.
 - **V18 (new).** The generic `settings:get`, `settings:set` and `settings:getAll` IPC no longer reach the `validator` section, and `settings:get` refuses a key that is not a string (electron-store answered that with the whole store). _Cost if wrong: low. No renderer code read that section._
 - **Task 11:** the e2e test (`nimbusKeyLoad.e2e.test.ts`) watches the key for 30 s after the file is gone, and also runs in the `windows-nimbus-check` job.
+- **After the whole-branch review (2026-12-18):** the guard runs before every spawn, not only the first (V1), and holds a key folder with a `remote_keystore.json`. Only the app's own password file is removed, and the 180 s limit is measured with a clock (V7). Closing to the tray also ends the create session (V6). The settings IPC refuses a key with a backslash, which electron-store drops (V18).
 
 ## Review Focus
 
