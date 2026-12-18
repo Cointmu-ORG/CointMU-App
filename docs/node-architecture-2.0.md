@@ -666,6 +666,9 @@ a crash left. Verified in Phase 12 (2026-12-18, `nimbusKeyLoad.e2e.test.ts`, Nim
 - A start **without** the file ends with "Unable to load keystore" and exit code 1. So the app
   writes it before **every** spawn, restarts after a crash included, and does not start Nimbus when
   it cannot read the password back.
+- On Windows, Nimbus refuses a password file that only inherits the user-only ACL of its folder
+  ("File has insecure permissions"). The app sets the ACL on each such file itself, while the file
+  is still empty.
 
 On Linux the app also uses the 0600 file (`<userData>/node/validator-password`, which Nimbus never
 reads) when Electron reports the `basic_text` backend: that one encrypts with a key every Electron

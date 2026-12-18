@@ -110,7 +110,19 @@ async function startNimbus(): Promise<Run> {
   return { handle, lines, api };
 }
 
-/** Waits until the keymanager answers; returns the keys it lists. */
+/**
+ * Waits until the keymanager answers.
+ * @returns The keys it lists, or the exit code of a Nimbus that ended first.
+ */
+function firstOutcome(
+  run: Run,
+): Promise<{ keys: string[] } | { exitCode: number | null }> {
+  return Promise.race([
+    firstList(run).then((keys) => ({ keys })),
+    run.handle.exited.then((exitCode) => ({ exitCode })),
+  ]);
+}
+
 async function firstList(run: Run): Promise<string[]> {
   const deadline = Date.now() + LISTED_TIMEOUT_MS;
   for (;;) {
@@ -188,7 +200,7 @@ describe.runIf(IS_ENABLED)("Nimbus and the validator key files", () => {
       await writePasswordFile(NODE_ROOT, pubkey, password);
       const run = await startNimbus();
       try {
-        expect(await firstList(run)).toEqual([pubkey]);
+        expect(await firstOutcome(run)).toEqual({ keys: [pubkey] });
         expect(await removePasswordFiles(NODE_ROOT)).toBe(1);
         const logged = run.lines.length;
 
@@ -219,12 +231,11 @@ describe.runIf(IS_ENABLED)("Nimbus and the validator key files", () => {
   it(
     "does not load the key when the password file is missing at the start",
     async () => {
+      // A failed first test can leave the file behind.
+      await removePasswordFiles(NODE_ROOT);
       const run = await startNimbus();
       try {
-        const outcome = await Promise.race([
-          firstList(run).then((keys) => ({ keys })),
-          run.handle.exited.then((exitCode) => ({ exitCode })),
-        ]);
+        const outcome = await firstOutcome(run);
         results.startWithoutPassword = outcome;
         expect(outcome).not.toEqual({ keys: [pubkey] });
       } finally {
