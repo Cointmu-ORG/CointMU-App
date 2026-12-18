@@ -27,6 +27,16 @@ const LOGIN_ITEM_SETTING_KEYS = [
 ] as const;
 
 /**
+ * electron-store drops a backslash from a key, so `\validator` names the
+ * validator section but passes every check below. No setting name has one.
+ */
+function refuseEscapedKey(channel: string, key: string): void {
+  if (key.includes("\\")) {
+    throw new TypeError(`${channel} refuses a key with a backslash`);
+  }
+}
+
+/**
  * Snapshots a few dotted keys, so a write of a whole section (as "Reset all
  * settings" and the advanced store do) is compared too.
  */
@@ -49,6 +59,7 @@ export function registerSettingsHandlers(store: AppStore): void {
     if (typeof key !== "string") {
       throw new TypeError("settings:get expects a string key");
     }
+    refuseEscapedKey("settings:get", key);
     if (isValidatorSettingKey(key)) {
       throw new Error("settings:get cannot read the validator key section");
     }
@@ -59,6 +70,7 @@ export function registerSettingsHandlers(store: AppStore): void {
     if (typeof key !== "string") {
       throw new TypeError("settings:set expects a string key");
     }
+    refuseEscapedKey("settings:set", key);
     if (isBootnodeSettingKey(key)) {
       throw new Error(
         `settings:set cannot write "${key}"; use the bootnode settings channel`,

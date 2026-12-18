@@ -102,6 +102,16 @@ describe("settings reads", () => {
       expect(() => get?.(null, key)).toThrow(TypeError);
     },
   );
+
+  // electron-store drops the backslash, so this names the validator section.
+  it.each(["\\validator", "\\validator.key"])(
+    "refuses to read the escaped key %s",
+    (key) => {
+      const get = registerReads().get("settings:get");
+
+      expect(() => get?.(null, key)).toThrow(/backslash/);
+    },
+  );
 });
 
 describe("settings:set", () => {
@@ -137,6 +147,17 @@ describe("settings:set", () => {
       expect(store.set).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    "\\validator.keyStates",
+    "\\announcements.posSwitch",
+    "\\network.bootnodes",
+  ])("refuses the escaped key %s", (key) => {
+    const { setHandler, store } = registerSet();
+
+    expect(() => setHandler(null, key, {})).toThrow(/backslash/);
+    expect(store.set).not.toHaveBeenCalled();
+  });
 
   it("refuses an object of many keys", () => {
     const { setHandler, store } = registerSet();
