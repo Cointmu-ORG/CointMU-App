@@ -247,6 +247,12 @@
     "activeNetwork": "Jaringan Aktif",
     "networkTitle": "Jaringan",
     "networkDesc": "Chain yang terhubung dengan CointMU",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "Kata sandi kunci validator",
+      "safe-storage": "Disimpan di keychain sistem Anda",
+      "file": "Disimpan di file yang hanya dapat dibaca akun pengguna Anda (keychain sistem tidak ditemukan)"
+    },
     "peers": "Rekan",
     "maxPeersTitle": "Rekan maks",
     "maxPeersDesc": "Batas atas pada koneksi rekan bersamaan",

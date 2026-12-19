@@ -22,23 +22,32 @@ const ERROR_NOT_FOUND = "ENOENT";
 const TEMP_SUFFIX = ".tmp";
 
 const runFile = promisify(execFile);
-// The folders, joined with a character no Windows path contains.
-const OWNER_ONLY_DIRS_ENV = "COINTMU_OWNER_ONLY_DIRS";
+// The paths, joined with a character no Windows path contains.
+const OWNER_ONLY_PATHS_ENV = "COINTMU_OWNER_ONLY_PATHS";
 const PATH_SEPARATOR = "|";
 // Nimbus accepts exactly one ACE: the process's own user (token SID), full
-// control, OI|CI (nim-stew checkCurrentUserOnlyACL). A fresh protected DACL
-// drops the explicit BUILTIN\Administrators ACE an elevated process's new
-// folders get, which icacls /inheritance:r /grant:r keeps.
+// control, OI|CI on a folder and no flag on a file, so a file that inherits
+// its folder's ACE is refused (nim-stew checkCurrentUserOnlyACL). A fresh
+// protected DACL drops the explicit BUILTIN\Administrators ACE an elevated
+// process's new folders get, which icacls /inheritance:r /grant:r keeps.
 const OWNER_ONLY_ACL_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
   "$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User",
-  "$rule = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')",
-  `foreach ($dir in $env:${OWNER_ONLY_DIRS_ENV}.Split('${PATH_SEPARATOR}')) {`,
-  "  $acl = New-Object Security.AccessControl.DirectorySecurity",
+  `foreach ($path in $env:${OWNER_ONLY_PATHS_ENV}.Split('${PATH_SEPARATOR}')) {`,
+  "  if ([IO.Directory]::Exists($path)) {",
+  "    $item = New-Object IO.DirectoryInfo $path",
+  "    $acl = New-Object Security.AccessControl.DirectorySecurity",
+  "    $inherit = 'ContainerInherit,ObjectInherit'",
+  "  } else {",
+  "    $item = New-Object IO.FileInfo $path",
+  "    $acl = New-Object Security.AccessControl.FileSecurity",
+  "    $inherit = 'None'",
+  "  }",
+  "  $rule = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', $inherit, 'None', 'Allow')",
   "  $acl.SetAccessRuleProtection($true, $false)",
   "  $acl.AddAccessRule($rule)",
   // .NET, not Set-Acl: a PSModulePath inherited from pwsh 7 breaks autoload.
-  "  (New-Object IO.DirectoryInfo $dir).SetAccessControl($acl)",
+  "  $item.SetAccessControl($acl)",
   "}",
 ].join("\n");
 
@@ -74,28 +83,53 @@ async function ensureSecret(path: string): Promise<void> {
     await chmod(path, OWNER_ONLY_FILE);
     return;
   }
-  const temp = path + TEMP_SUFFIX;
-  await writeFile(temp, randomBytes(SECRET_BYTES).toString("hex"), {
-    mode: OWNER_ONLY_FILE,
-  });
-  await rename(temp, path);
+  await writeOwnerOnlyFile(path, randomBytes(SECRET_BYTES).toString("hex"));
 }
 
-/** 0700 on POSIX; on Windows the one-ACE user-only ACL Nimbus checks [S24]. */
-async function makeOwnerOnlyDirs(dirs: readonly string[]): Promise<void> {
-  for (const dir of dirs) {
-    await mkdir(dir, { recursive: true, mode: OWNER_ONLY_DIR });
-    if (process.platform !== "win32") await chmod(dir, OWNER_ONLY_DIR);
-  }
-  if (process.platform !== "win32") return;
+/** Gives existing files and folders the one-ACE user-only ACL Nimbus checks [S24]. */
+async function restrictToUserOnWindows(
+  paths: readonly string[],
+): Promise<void> {
   await runFile(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-Command", OWNER_ONLY_ACL_SCRIPT],
     {
       windowsHide: true,
-      env: { ...process.env, [OWNER_ONLY_DIRS_ENV]: dirs.join(PATH_SEPARATOR) },
+      env: {
+        ...process.env,
+        [OWNER_ONLY_PATHS_ENV]: paths.join(PATH_SEPARATOR),
+      },
     },
   );
+}
+
+/**
+ * Writes a file only its user can read: 0600 on POSIX, a user-only ACL on
+ * Windows. A temp file and a rename, so it is never half there.
+ */
+export async function writeOwnerOnlyFile(
+  path: string,
+  text: string,
+): Promise<void> {
+  const temp = path + TEMP_SUFFIX;
+  if (process.platform === "win32") {
+    // Restricted while still empty; the write and the rename keep the ACL.
+    await writeFile(temp, "");
+    await restrictToUserOnWindows([temp]);
+  }
+  await writeFile(temp, text, { mode: OWNER_ONLY_FILE });
+  await rename(temp, path);
+}
+
+/** 0700 on POSIX; on Windows the one-ACE user-only ACL Nimbus checks [S24]. */
+export async function makeOwnerOnlyDirs(
+  dirs: readonly string[],
+): Promise<void> {
+  for (const dir of dirs) {
+    await mkdir(dir, { recursive: true, mode: OWNER_ONLY_DIR });
+    if (process.platform !== "win32") await chmod(dir, OWNER_ONLY_DIR);
+  }
+  if (process.platform === "win32") await restrictToUserOnWindows(dirs);
 }
 
 async function copyChainConfig(

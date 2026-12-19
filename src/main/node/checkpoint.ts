@@ -36,6 +36,13 @@ export type CheckpointResult =
   /** Neither gateway serves the light-client bootstrap of the agreed root. */
   | { readonly kind: "no-bootstrap" };
 
+/** Minor 9: a gateway one epoch behind usually catches up within a slot. */
+export interface SlotWait {
+  readonly sleep: (ms: number) => Promise<void>;
+  /** The profile's slot duration. */
+  readonly slotMs: number;
+}
+
 const BOOTSTRAP_ROUTE = "/eth/v1/beacon/light_client/bootstrap/";
 
 /** An unreachable gateway or a malformed answer both count as no answer. */
@@ -96,16 +103,20 @@ async function bootstrapGateway(
 /**
  * The finalized checkpoint two gateways agree on, for Nimbus's
  * `--trusted-block-root` (R14, R15). Different epochs usually mean one
- * gateway finalized a moment later, so the pair is read once more; still
+ * gateway finalized a moment later, so the pair is read once more after one
+ * slot (minor 9); still
  * different, it is a mismatch.
  * @param pair - The selector's beacon pair, or null with fewer than two.
+ * @param wait - The sleep before the re-read and the profile's slot length.
  * @returns The agreed checkpoint, too-few-gateways, or mismatch.
  */
 export async function readAgreedCheckpoint(
   pair: CheckedPair | null,
+  wait: SlotWait,
 ): Promise<CheckpointResult> {
   if (pair === null) return { kind: "too-few-gateways" };
   for (let read = 1; read <= MAX_READS; read++) {
+    if (read > 1) await wait.sleep(wait.slotMs);
     const [mine, theirs] = await Promise.all([
       readValid(pair.primary),
       readValid(pair.secondary),

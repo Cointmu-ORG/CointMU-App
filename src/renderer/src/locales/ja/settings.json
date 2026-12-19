@@ -247,6 +247,12 @@
     "activeNetwork": "アクティブなネットワーク",
     "networkTitle": "ネットワーク",
     "networkDesc": "CointMUが接続しているチェーン",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "バリデーター鍵のパスワード",
+      "safe-storage": "システムのキーチェーンに保存されています",
+      "file": "お使いのユーザーアカウントだけが読めるファイルに保存されています（システムのキーチェーンが見つかりませんでした）"
+    },
     "peers": "ピア",
     "maxPeersTitle": "最大ピア数",
     "maxPeersDesc": "同時ピア接続の上限",

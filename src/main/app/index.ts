@@ -25,7 +25,7 @@ import {
   startFullAtLaunch,
 } from "../node/nodeModeWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { isDevnetSession } from "../network/activeNetwork";
+import { getActiveProfile, isDevnetSession } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
 import {
   lightStartupSteps,
@@ -51,6 +51,9 @@ import { registerExplorerHandlers } from "../ipc/explorerIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
+import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
+import { appKeyVault } from "../validatorKeys/appKeyVault";
+import { readAppSlashingProtection } from "../validatorKeys/appSlashingExport";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
@@ -58,6 +61,7 @@ import { createQuitConfirmation } from "./quitConfirmation";
 import { getNodeMode, loadNodeMode, NodeMode } from "../network/nodeMode";
 import { setupTray } from "./traySetup";
 import { showGethStopWait } from "./gethStopNotice";
+import { onEveryWindowClose } from "./windowClose";
 import { applyStoredZoom } from "./windowZoom";
 import { guardWindowShortcuts } from "./windowShortcuts";
 import {
@@ -132,6 +136,12 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
+  const dropValidatorSecrets = registerValidatorKeyHandlers({
+    vault: appKeyVault(store),
+    chainParams: () => getActiveProfile().chainParams,
+    readSlashing: readAppSlashingProtection,
+  });
+  onEveryWindowClose(app, dropValidatorSecrets);
   // Every profile: the client passes paths, the routed fetch adds the origin
   // of a gateway that passed the chain checks, or fails closed (#194).
   registerBeaconHandlers(
@@ -179,7 +189,7 @@ app.whenReady().then(async () => {
       ? startFullAtLaunch(store)
       : runNodeStartup(
           lightStartupSteps({
-            stopOrphan: stopNodeOrphansAtStart,
+            stopOrphan: () => stopNodeOrphansAtStart(store),
             firstRound: gateways.firstRound,
           }),
         ));

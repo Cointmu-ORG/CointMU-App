@@ -247,6 +247,12 @@
     "activeNetwork": "Aktives Netzwerk",
     "networkTitle": "Netzwerk",
     "networkDesc": "Mit welcher Kette CointMU verbunden ist",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "Passwort des Validator-Schlüssels",
+      "safe-storage": "Im Schlüsselbund Ihres Systems gespeichert",
+      "file": "In einer Datei gespeichert, die nur Ihr Benutzerkonto lesen kann (kein Schlüsselbund im System gefunden)"
+    },
     "peers": "Peers",
     "maxPeersTitle": "Max. Peers",
     "maxPeersDesc": "Obergrenze für gleichzeitige Peer-Verbindungen",

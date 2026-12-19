@@ -247,6 +247,12 @@
     "activeNetwork": "Red Activa",
     "networkTitle": "Red",
     "networkDesc": "A qué cadena está conectada CointMU",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "Contraseña de la clave del validador",
+      "safe-storage": "Guardada en el llavero de tu sistema",
+      "file": "Guardada en un archivo que solo tu cuenta de usuario puede leer (no se encontró un llavero del sistema)"
+    },
     "peers": "Pares",
     "maxPeersTitle": "Máx. pares",
     "maxPeersDesc": "Límite superior de conexiones de pares simultáneas",

@@ -658,16 +658,37 @@ Library rules:
 Electron `safeStorage`; where no OS keychain is available it falls back to a 0600 file and says
 so in Settings. Nimbus reads each password from a file in `secrets/` named after the pubkey [S24].
 The app writes that file (0600) just before Nimbus starts and removes it once the keymanager API
-lists the key as loaded. Whether Nimbus needs the file again later (for example after a keymanager
-call) is **UNVERIFIED**; if it does, the file stays for the life of the process, and the fallback
-is a persistent 0600 file.
+lists the key as loaded, Nimbus exits, or 3 minutes pass. Every app start also removes a file that
+a crash left. The app removes only the file of its own key: another key's file may be the only copy
+of its password, so it moves to `hold/` with the keystore. Verified in Phase 12 (2026-12-18, `nimbusKeyLoad.e2e.test.ts`, Nimbus 26.11.2):
+
+- Nimbus reads the file only while it starts. With the file gone, listing the key and reading or
+  setting its fee recipient still work, and the key stays loaded.
+- A start **without** the file ends with "Unable to load keystore" and exit code 1. So the app
+  writes it before **every** spawn, restarts after a crash included, and does not start Nimbus when
+  it cannot read the password back.
+- On Windows, Nimbus refuses a password file that only inherits the user-only ACL of its folder
+  ("File has insecure permissions"). The app sets the ACL on each such file itself, while the file
+  is still empty.
+- Nimbus loads a `remote_keystore.json` in a key folder **without** any password, whatever key it
+  names (measured 2026-12-18, Linux). So the key guard runs before **every** spawn, restarts after a
+  crash included, and a key folder that has such a file moves to `hold/`.
+
+On Linux the app also uses the 0600 file (`<userData>/node/validator-password`, which Nimbus never
+reads) when Electron reports the `basic_text` backend: that one encrypts with a key every Electron
+app knows.
 
 **Backup screen:** the mnemonic once, a 3-word check, "Export slashing protection"
 ([3.3](#33-safety-against-slashing)), and the message that the mnemonic alone can rebuild the keys.
+The mnemonic stays in main for at most 15 minutes and 3 wrong checks, and closing the window drops
+it, also when that only hides the window to the tray. JavaScript cannot zero a string, so the app can
+only drop it.
 
 **Import existing keys:** EIP-2335 keystore plus password, and an EIP-3076 slashing protection file
 [S13]. Without the file, the user must confirm that the key has not signed anywhere for at least
-the last 2 epochs, and the guard checks still run.
+the last 2 epochs, and the guard checks still run. The app encrypts the key again with a random
+password, so it never stores the user's own. The key goes to `hold/` and does not run before the
+phase 14 checks exist.
 
 ### 3.2 Deposit
 
@@ -739,7 +760,10 @@ goes through the existing wallet signing and approval path, with the decoded fie
 - **Slashing protection database.** Nimbus imports and exports the EIP-3076 interchange format
   (`nimbus_beacon_node slashingdb import|export` [S22]). The keymanager API's key deletion returns
   the key's slashing protection data in the same format [S32], so "Move validator" can take it while
-  Nimbus runs. Chain-data actions never move, copy or delete `validators/`, `secrets/`, `hold/` or
+  Nimbus runs. `slashingdb export --validator=<pubkey>` works while another Nimbus runs on the same
+  database, and leaves out a key that never signed, so the app adds an empty entry for it (both
+  verified in Phase 12). A key imported without its file has no export: an empty one would claim
+  that it never signed. Chain-data actions never move, copy or delete `validators/`, `secrets/`, `hold/` or
   the slashing database.
 - **Hard guard: one key never runs in two places from this app.**
   1. The app holds a single-instance lock (`app.requestSingleInstanceLock` in `app/index.ts`), and

@@ -48,6 +48,19 @@ export const EXPLORER_CHANNELS = {
   REBUILD_INDEX: "explorer:rebuild-index",
 } as const;
 
+/** Enum commands only: no channel takes a path, a URL or a public key (N11). */
+export const VALIDATOR_KEY_CHANNELS = {
+  GET_SUMMARY: "validator:get-summary",
+  CREATE_BEGIN: "validator:create-begin",
+  CREATE_CONFIRM: "validator:create-confirm",
+  CREATE_CANCEL: "validator:create-cancel",
+  IMPORT_PICK_KEYSTORE: "validator:import-pick-keystore",
+  IMPORT_PICK_SLASHING: "validator:import-pick-slashing",
+  IMPORT: "validator:import",
+  IMPORT_CANCEL: "validator:import-cancel",
+  EXPORT_SLASHING: "validator:export-slashing",
+} as const;
+
 export const SHELL_CHANNELS = {
   SET_TEXT: "shell:set-text",
   GET_CAPABILITIES: "shell:get-capabilities",

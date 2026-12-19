@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { KEY_STATES_KEY } from "../validatorKeys/keyRecord";
 import { DOPPELGANGER_EXIT_CODE } from "./nimbusExit";
 import {
   FIXTURE_PUBKEY,
@@ -18,7 +19,6 @@ import {
 } from "./nimbusExit.fixtures";
 import { type NimbusHandle, spawnNimbus } from "./nimbusProcess";
 import {
-  KEY_STATES_KEY,
   type NimbusSupervisionDeps,
   superviseNimbus,
 } from "./nimbusSupervision";

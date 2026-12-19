@@ -1,5 +1,5 @@
 import { create } from "@chainsafe/bls-keystore";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/deposit-cli-v1.3.0.json";
 import {
   createVerifiedKeystore,
@@ -7,6 +7,23 @@ import {
   publicKeyOf,
 } from "./keystore";
 import { ValidatorKeyErrorCode } from "./validatorKeyError";
+
+/** Every secret key the library decrypted, to see that it was zeroed. */
+const decryptedSecrets = vi.hoisted((): Uint8Array[] => []);
+vi.mock("@chainsafe/bls-keystore", async (importOriginal) => {
+  const library =
+    await importOriginal<typeof import("@chainsafe/bls-keystore")>();
+  const decrypt: typeof library.decrypt = async (...args) => {
+    const secret = await library.decrypt(...args);
+    decryptedSecrets.push(secret);
+    return secret;
+  };
+  return { ...library, decrypt };
+});
+
+beforeEach(() => {
+  decryptedSecrets.length = 0;
+});
 
 // scrypt with n = 262144 takes about a second per call.
 const SCRYPT_TEST_TIMEOUT_MS = 30_000;
@@ -120,6 +137,7 @@ describe("decryptKeystore", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
         code: ValidatorKeyErrorCode.KEYSTORE_MISMATCH,
       }),
     );
+    expect(decryptedSecrets.map(hex)).toEqual(["00".repeat(32)]);
   });
 
   it("refuses something that is not a keystore", async () => {
@@ -150,6 +168,17 @@ describe("createVerifiedKeystore", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
     expect(hex(await decryptKeystore(keystore, PASSWORD))).toBe(
       EIP_2335_SECRET,
     );
+  });
+
+  it("zeroes the copy of the secret that its check decrypts", async () => {
+    await createVerifiedKeystore({
+      secret: SECRET,
+      password: PASSWORD,
+      path: PATH,
+    });
+
+    expect(decryptedSecrets.map(hex)).toEqual(["00".repeat(32)]);
+    expect(hex(SECRET)).toBe(EIP_2335_SECRET);
   });
 
   it("refuses a library result with another public key", async () => {

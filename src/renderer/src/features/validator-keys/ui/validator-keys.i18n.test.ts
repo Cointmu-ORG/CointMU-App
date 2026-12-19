@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  PasswordStorage,
+  ValidatorKeyErrorCode,
+  ValidatorKeyState,
+} from "@bridge/validator-keys";
+
+const LOCALES = ["de", "en", "es", "id", "ja", "ru", "zh"] as const;
+
+interface StakingText {
+  readonly keys?: {
+    readonly state?: Record<string, string>;
+    readonly error?: Record<string, string>;
+    readonly rebuild?: string;
+  };
+}
+interface SettingsText {
+  readonly networkSettings: { readonly keyPassword?: Record<string, string> };
+}
+
+const staking = import.meta.glob<StakingText>(
+  "../../../locales/*/staking.json",
+  { eager: true, import: "default" },
+);
+const settings = import.meta.glob<SettingsText>(
+  "../../../locales/*/settings.json",
+  { eager: true, import: "default" },
+);
+
+describe.each(LOCALES)("validator key text in %s", (locale) => {
+  const keys = staking[`../../../locales/${locale}/staking.json`]?.keys;
+  const rows =
+    settings[`../../../locales/${locale}/settings.json`]?.networkSettings;
+
+  it("has a text for every state, error and password place", () => {
+    expect(Object.keys(keys?.state ?? {}).sort()).toEqual(
+      Object.values(ValidatorKeyState).sort(),
+    );
+    expect(Object.keys(keys?.error ?? {}).sort()).toEqual(
+      Object.values(ValidatorKeyErrorCode).sort(),
+    );
+    expect(rows?.keyPassword).toMatchObject(
+      Object.fromEntries(
+        Object.values(PasswordStorage).map((place) => [
+          place,
+          expect.any(String),
+        ]),
+      ),
+    );
+  });
+
+  it("names the 24 words in the rebuild message", () => {
+    expect(keys?.rebuild).toContain("24");
+  });
+});
+
+it("speaks to the user as Anda in Indonesian", () => {
+  const text = JSON.stringify(
+    staking["../../../locales/id/staking.json"]?.keys ?? {},
+  );
+  expect(text).toContain("Anda");
+  expect(text).not.toMatch(/\b(?:kamu|kau|engkau)\b/i);
+});

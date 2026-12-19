@@ -40,6 +40,11 @@ vi.mock("../geth/process/orphanedGeth", () => ({
   stopNodeOrphans: vi.fn(async () => undefined),
 }));
 
+vi.mock("../validatorKeys/startGuard", () => ({
+  removeRecordedPassword: vi.fn(async () => undefined),
+}));
+
+const { removeRecordedPassword } = await import("../validatorKeys/startGuard");
 const { stopNodeOrphans } = await import("../geth/process/orphanedGeth");
 const { startExplorerIndex } =
   await import("../explorerIndex/explorerIndexService");
@@ -48,6 +53,7 @@ const { runNodeStartup } = await import("../geth/process/nodeStartup");
 const { lightStartupSteps, stopNodeOrphansAtStart } =
   await import("./lightSession");
 
+const STORE = { get: () => undefined, set: () => undefined };
 const DEV_RUN = {
   rpcUrl: "http://devnet.test:8545",
   beaconUrl: "http://devnet.test:5052",
@@ -91,7 +97,7 @@ describe("lightStartupSteps", () => {
   it("stops Nimbus, then the 2.0 geth, then the 1.x geth, through node-supervisor.exe", async () => {
     await runNodeStartup(
       lightStartupSteps({
-        stopOrphan: stopNodeOrphansAtStart,
+        stopOrphan: () => stopNodeOrphansAtStart(STORE),
         firstRound: Promise.resolve(),
       }),
     );
@@ -117,6 +123,24 @@ describe("lightStartupSteps", () => {
         supervisor: SUPERVISOR,
       },
     ]);
+  });
+
+  it("removes a password file a crash left, once no Nimbus runs (N8)", async () => {
+    const order: string[] = [];
+    vi.mocked(stopNodeOrphans).mockImplementationOnce(async () => {
+      order.push("orphans");
+    });
+    vi.mocked(removeRecordedPassword).mockImplementationOnce(async () => {
+      order.push("password");
+    });
+
+    await stopNodeOrphansAtStart(STORE);
+
+    expect(order).toEqual(["orphans", "password"]);
+    expect(removeRecordedPassword).toHaveBeenLastCalledWith(
+      STORE,
+      "/user-data/node",
+    );
   });
 
   it("runs the orphan stop exactly once through the startup sequence", async () => {

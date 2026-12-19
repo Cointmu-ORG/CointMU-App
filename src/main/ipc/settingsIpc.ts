@@ -9,6 +9,7 @@ import { ADDRESS_NAMES_KEY } from "../../bridge/address-names";
 import { CHAIN_DATA_ROOT_KEY, findInvalidSetting } from "../store/settingRules";
 import { ACCOUNTS_KEY, hasInvalidAccountLabel } from "../store/accountLabels";
 import { applySettingRules } from "../store/settingsMigration";
+import { isValidatorSettingKey } from "../validatorKeys/keyRecord";
 
 // Dismissals and the PoS schedule override are written only by main from the
 // verified feed; a renderer write would bypass the anti-rollback check.
@@ -24,6 +25,16 @@ const LOGIN_ITEM_SETTING_KEYS = [
   "general.launchAtLogin",
   "general.openInBackground",
 ] as const;
+
+/**
+ * electron-store drops a backslash from a key, so `\validator` names the
+ * validator section but passes every check below. No setting name has one.
+ */
+function refuseEscapedKey(channel: string, key: string): void {
+  if (key.includes("\\")) {
+    throw new TypeError(`${channel} refuses a key with a backslash`);
+  }
+}
 
 /**
  * Snapshots a few dotted keys, so a write of a whole section (as "Reset all
@@ -43,12 +54,23 @@ function readSettings(store: AppStore, keys: readonly string[]): string {
  * @returns {void}
  */
 export function registerSettingsHandlers(store: AppStore): void {
-  ipcMain.handle("settings:get", (_, key) => store.get(key));
+  ipcMain.handle("settings:get", (_, key: unknown) => {
+    // electron-store answers a key that is no string with the whole store.
+    if (typeof key !== "string") {
+      throw new TypeError("settings:get expects a string key");
+    }
+    refuseEscapedKey("settings:get", key);
+    if (isValidatorSettingKey(key)) {
+      throw new Error("settings:get cannot read the validator key section");
+    }
+    return store.get(key);
+  });
   ipcMain.handle("settings:set", (_, key: unknown, value: unknown) => {
     // electron-store also accepts an object of many keys; only one dotted key is allowed here.
     if (typeof key !== "string") {
       throw new TypeError("settings:set expects a string key");
     }
+    refuseEscapedKey("settings:set", key);
     if (isBootnodeSettingKey(key)) {
       throw new Error(
         `settings:set cannot write "${key}"; use the bootnode settings channel`,
@@ -60,6 +82,12 @@ export function registerSettingsHandlers(store: AppStore): void {
     ) {
       throw new Error(
         `settings:set cannot write "${key}"; only the announcement feed writes it`,
+      );
+    }
+    // A renderer write could release a key that the guard blocked.
+    if (isValidatorSettingKey(key)) {
+      throw new Error(
+        `settings:set cannot write "${key}"; use the validator key channels`,
       );
     }
     if (key === CHAIN_DATA_ROOT_KEY) {
@@ -108,5 +136,11 @@ export function registerSettingsHandlers(store: AppStore): void {
       void broadcastWalletState(store, getRpcPort());
     }
   });
-  ipcMain.handle("settings:getAll", () => store.store);
+  ipcMain.handle("settings:getAll", () =>
+    Object.fromEntries(
+      Object.entries(store.store).filter(
+        ([key]) => !isValidatorSettingKey(key),
+      ),
+    ),
+  );
 }

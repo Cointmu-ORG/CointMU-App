@@ -47,8 +47,7 @@ function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
     spawnGeth: record("geth", undefined),
     waitGethReady: record("geth ready", true),
     stopGeth: record("stop geth", undefined),
-    hasKeys: record("guard", false),
-    holdKeys: record("hold", undefined),
+    guardKeys: record("guard", undefined),
     startNimbus: record("nimbus", nimbus),
     waitNimbusReady: record("nimbus ready", undefined),
     onNimbusStarted: () => calls.push("supervise"),
@@ -199,10 +198,18 @@ describe("fullStartupSteps", () => {
     ]);
   });
 
-  it("moves keys to hold before Nimbus when validators is not empty", async () => {
-    await run(okDeps({ hasKeys: record("guard", true) }));
+  it("starts no Nimbus when a key cannot be moved to hold", async () => {
+    const guardKeys = (): Promise<void> =>
+      Promise.reject(new Error("hold is read-only"));
 
-    expect(calls.slice(5, 8)).toEqual(["guard", "hold", "nimbus"]);
+    await run(okDeps({ guardKeys }));
+
+    expect(calls).not.toContain("nimbus");
+    expect(calls.slice(-3)).toEqual([
+      "stop geth",
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
   });
 
   it("opens the gate when the preflight refuses, and reports the block reason", async () => {

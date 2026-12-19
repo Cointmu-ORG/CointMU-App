@@ -78,10 +78,11 @@ export async function hasValidatorKeys(root: string): Promise<boolean> {
 }
 
 /**
- * Moves every validator key, keystore and secret together, out of Nimbus's
- * reach into `hold/<pubkey>-<nowMs>/` (N10). Nothing is deleted.
+ * Moves validator keys, keystore and secret together, out of Nimbus's reach
+ * into `hold/<pubkey>-<nowMs>/` (N10). Nothing is deleted.
  * @param root - The node root, `<userData>/node`.
  * @param nowMs - Names the hold folder, so a later hold never overwrites one.
+ * @param shouldHold - Picks the keys to move; every key by default.
  * @returns The pubkeys moved.
  * @throws When a key cannot be moved; that key stays where it was, and the
  *   caller must not restart Nimbus.
@@ -89,11 +90,12 @@ export async function hasValidatorKeys(root: string): Promise<boolean> {
 export async function moveValidatorKeysToHold(
   root: string,
   nowMs: number,
+  shouldHold: (pubkey: string) => boolean = () => true,
 ): Promise<readonly string[]> {
   const validators = join(root, "nimbus", "validators");
   const secrets = join(root, "nimbus", "secrets");
   const moved: string[] = [];
-  for (const pubkey of await listPubkeys(validators)) {
+  for (const pubkey of (await listPubkeys(validators)).filter(shouldHold)) {
     const target = join(root, "hold", `${pubkey}-${nowMs}`);
     await mkdir(target, { mode: OWNER_ONLY_DIR });
     await rename(join(validators, pubkey), join(target, "validator"));

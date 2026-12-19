@@ -247,6 +247,12 @@
     "activeNetwork": "活动网络",
     "networkTitle": "网络",
     "networkDesc": "CointMU 连接到哪条链",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "验证者密钥的密码",
+      "safe-storage": "保存在系统钥匙串中",
+      "file": "保存在仅您的用户账户可读取的文件中（未找到系统钥匙串）"
+    },
     "peers": "节点",
     "maxPeersTitle": "最大节点数",
     "maxPeersDesc": "并发节点连接的上限",

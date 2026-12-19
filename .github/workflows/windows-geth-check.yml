@@ -14,13 +14,15 @@ name: Windows geth check
 # geth and Nimbus, with the devnet chain config and no peers (phase 10a, R12):
 # readiness, loopback-only API ports, the keymanager token, Nimbus stopped
 # before geth with its graceful log, the orphan stop, and on Windows the
-# CTRL_BREAK control that shows Nimbus needs CTRL_C.
+# CTRL_BREAK control that shows Nimbus needs CTRL_C. A second step checks how
+# Nimbus treats a validator key's password file (phase 12, V7 and V12).
 on:
   pull_request:
     paths:
       - "src/main/geth/**"
       - "src/main/nimbus/**"
       - "src/main/node/**"
+      - "src/main/validatorKeys/**"
       - "src/main/network/chain-config/**"
       - "src/main/nodeBinaries/**"
       - "resources/node-binaries/**"
@@ -232,6 +234,13 @@ jobs:
           NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
         run: npx vitest run src/main/nimbus/nimbusShutdown.e2e.test.ts
 
+      - name: Validator key load check
+        env:
+          NIMBUS_E2E: "1"
+          NIMBUS_E2E_USER_DATA: ${{ steps.nodes.outputs.userdata }}
+          NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
+        run: npx vitest run src/main/nimbus/nimbusKeyLoad.e2e.test.ts
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -274,6 +283,13 @@ jobs:
           NIMBUS_E2E_USER_DATA: ${{ runner.temp }}/nimbus-userdata
           NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
         run: npx vitest run src/main/nimbus/nimbusShutdown.e2e.test.ts
+
+      - name: Validator key load check
+        env:
+          NIMBUS_E2E: "1"
+          NIMBUS_E2E_USER_DATA: ${{ runner.temp }}/nimbus-userdata
+          NIMBUS_E2E_EVIDENCE_DIR: ${{ runner.temp }}/nimbus-e2e
+        run: npx vitest run src/main/nimbus/nimbusKeyLoad.e2e.test.ts
 
       - name: Upload logs
         if: always()

@@ -1,0 +1,133 @@
+/**
+ * The validator key of this install as main shows it to the renderer
+ * (docs/node-architecture-2.0.md 3.1). No type here carries a secret, except
+ * CreateKeyDisplay: the one time the mnemonic is shown.
+ */
+
+import type { DialogText } from "./types";
+
+/** Where the key came from. */
+export const KeyOrigin = {
+  CREATED: "created",
+  IMPORTED: "imported",
+} as const;
+export type KeyOrigin = (typeof KeyOrigin)[keyof typeof KeyOrigin];
+
+/** Where the keystore password is kept (N8). */
+export const PasswordStorage = {
+  SAFE_STORAGE: "safe-storage",
+  /** A 0600 file, when the system has no keychain. */
+  FILE: "file",
+} as const;
+export type PasswordStorage =
+  (typeof PasswordStorage)[keyof typeof PasswordStorage];
+
+/** What is known about the key's signing history. */
+export const SlashingProtection = {
+  NEW_KEY: "new-key",
+  FILE: "file",
+  /** No file: the user confirmed no signature in the last 2 epochs. */
+  CONFIRMED_NONE: "confirmed-none",
+} as const;
+export type SlashingProtection =
+  (typeof SlashingProtection)[keyof typeof SlashingProtection];
+
+/** Key states of phase 12; phase 14 owns the rest of the state machine. */
+export const ValidatorKeyState = {
+  ACTIVE_HERE: "active-here",
+  /** Doppelganger exit (R9): the key was moved to hold/. */
+  BLOCKED: "blocked",
+  /** Imported, in hold/, until phase 14's checks release it. */
+  IMPORTED_HELD: "imported-held",
+} as const;
+export type ValidatorKeyState =
+  (typeof ValidatorKeyState)[keyof typeof ValidatorKeyState];
+
+/** The single display of a new mnemonic. Never store or log it. */
+export interface CreateKeyDisplay {
+  readonly words: readonly string[];
+  /** Zero-based positions of the words the user types back. */
+  readonly checkPositions: readonly number[];
+}
+
+/** The key as the renderer may see it. */
+export interface ValidatorKeyInfo {
+  readonly pubkey: string;
+  readonly origin: KeyOrigin;
+  readonly state: ValidatorKeyState;
+  readonly passwordStorage: PasswordStorage;
+  readonly slashingProtection: SlashingProtection;
+}
+
+/** Why a validator key operation was refused. Messages never carry key material. */
+export const ValidatorKeyErrorCode = {
+  /** Not a valid 24-word BIP-39 English mnemonic. */
+  INVALID_MNEMONIC: "INVALID_MNEMONIC",
+  /** A library result disagrees with blst (public key or decrypted secret). */
+  KEYSTORE_MISMATCH: "KEYSTORE_MISMATCH",
+  WRONG_PASSWORD: "WRONG_PASSWORD",
+  /** A malformed argument: index, address, fork version, keystore shape. */
+  INVALID_INPUT: "INVALID_INPUT",
+  /** The keychain or the password file did not give the password back. */
+  PASSWORD_UNAVAILABLE: "PASSWORD_UNAVAILABLE",
+  /** This install already has its one validator key (N14). */
+  KEY_EXISTS: "KEY_EXISTS",
+  /** This install has no validator key. */
+  NO_KEY: "NO_KEY",
+  /** No key creation is open: it ended, was cancelled or timed out. */
+  NO_SESSION: "NO_SESSION",
+  /** The 3-word check failed; nothing was written. */
+  CHECK_FAILED: "CHECK_FAILED",
+  /** Not an EIP-3076 file of this key on this network. */
+  INVALID_SLASHING_FILE: "INVALID_SLASHING_FILE",
+  /** The key was imported without a file, so its history is not known. */
+  NO_SLASHING_HISTORY: "NO_SLASHING_HISTORY",
+  /** Nimbus did not export its slashing protection. */
+  EXPORT_FAILED: "EXPORT_FAILED",
+  /** The network has no chain parameters yet. */
+  UNSUPPORTED_NETWORK: "UNSUPPORTED_NETWORK",
+  /** Anything else; the log says more. */
+  UNKNOWN: "UNKNOWN",
+} as const;
+export type ValidatorKeyErrorCode =
+  (typeof ValidatorKeyErrorCode)[keyof typeof ValidatorKeyErrorCode];
+
+/** Every validator IPC answer: a failure crosses as its code only. */
+export type ValidatorKeyResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly code: ValidatorKeyErrorCode };
+
+export interface ImportRequest {
+  /** The password of the picked keystore. */
+  readonly password: string;
+  /** The user confirmed there is no slashing protection file. */
+  readonly isWithoutSlashingFile: boolean;
+}
+
+export interface ValidatorKeySummary {
+  readonly key: ValidatorKeyInfo | null;
+  /** False on a network without chain parameters (mainnet today). */
+  readonly isSupported: boolean;
+  /** How long 2 epochs last on this network, in minutes; 0 if unsupported. */
+  readonly noSigningMinutes: number;
+}
+
+type Answer<T> = Promise<ValidatorKeyResult<T>>;
+
+/** `window.api.validatorKeys`. The file dialogs open in main. */
+export interface ValidatorKeysApi {
+  getSummary: () => Answer<ValidatorKeySummary>;
+  beginCreate: () => Answer<CreateKeyDisplay>;
+  /** @returns The new public key. */
+  confirmCreate: (answers: readonly string[]) => Answer<string>;
+  cancelCreate: () => Answer<void>;
+  /** @returns The picked keystore's public key; null when none was picked. */
+  pickKeystore: (dialogText: DialogText) => Answer<string | null>;
+  /** @returns Whether a file was picked. */
+  pickSlashingFile: (dialogText: DialogText) => Answer<boolean>;
+  /** @returns The imported public key. */
+  importKey: (request: ImportRequest) => Answer<string>;
+  cancelImport: () => Answer<void>;
+  /** @returns Whether the file was saved. */
+  exportSlashing: (dialogText: DialogText) => Answer<boolean>;
+}

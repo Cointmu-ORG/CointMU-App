@@ -1,0 +1,171 @@
+import { randomBytes } from "node:crypto";
+import { readdir, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { create } from "@chainsafe/bls-keystore";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  KeyOrigin,
+  SlashingProtection,
+  ValidatorKeyState,
+} from "../../bridge/validator-keys";
+import type { ChainParams } from "../network/networkProfiles";
+import {
+  currentEpoch,
+  epochLengthMs,
+  importValidatorKey,
+  mayLoadKey,
+} from "./importKey";
+import { readKeyRecord, readKeyState } from "./keyRecord";
+import { decryptKeystore, publicKeyOf } from "./keystore";
+import type { KeyVault } from "./keyVault";
+import {
+  SCRYPT_TEST_TIMEOUT_MS,
+  TEST_NOW_MS,
+  temporaryVault,
+} from "./keyVault.fixtures";
+import {
+  deriveSigningKey,
+  generateValidatorMnemonic,
+  signingKeyPath,
+} from "./mnemonic";
+import { loadPassword } from "./passwordStore";
+import { exportableInterchange } from "./slashingInterchange";
+import { ValidatorKeyErrorCode } from "./validatorKeyError";
+
+const USER_PASSWORD = "a password the user also uses elsewhere";
+const SLOT_MS = 6000;
+const EPOCH_MS = 32 * SLOT_MS;
+const PARAMS: ChainParams = {
+  genesisValidatorsRoot: `0x${"4c".repeat(32)}`,
+  // 10 epochs and a bit before now.
+  beaconGenesisTime: (TEST_NOW_MS - 10 * EPOCH_MS - 60_000) / 1000,
+  slotDurationMs: SLOT_MS,
+  depositContract: { address: `0x${"00".repeat(20)}`, block: 0 },
+};
+
+const SECRET = deriveSigningKey(generateValidatorMnemonic(), 0);
+const PUBKEY = `0x${Buffer.from(publicKeyOf(SECRET)).toString("hex")}`;
+const SLASHING = exportableInterchange(null, {
+  pubkey: PUBKEY,
+  genesisValidatorsRoot: PARAMS.genesisValidatorsRoot,
+});
+
+describe("epochs", () => {
+  const genesisMs = PARAMS.beaconGenesisTime * 1000;
+
+  it("counts 32 slots from the beacon genesis", () => {
+    expect(epochLengthMs(PARAMS)).toBe(EPOCH_MS);
+    expect(currentEpoch(PARAMS, genesisMs)).toBe(0);
+    expect(currentEpoch(PARAMS, genesisMs + EPOCH_MS - 1)).toBe(0);
+    expect(currentEpoch(PARAMS, genesisMs + EPOCH_MS)).toBe(1);
+  });
+
+  it("is epoch 0 before the genesis", () => {
+    expect(currentEpoch(PARAMS, genesisMs - EPOCH_MS)).toBe(0);
+  });
+
+  it("lets a key load from its first allowed epoch on", () => {
+    expect(mayLoadKey({ signingNotBeforeEpoch: 13 }, 12)).toBe(false);
+    expect(mayLoadKey({ signingNotBeforeEpoch: 13 }, 13)).toBe(true);
+    expect(mayLoadKey({ signingNotBeforeEpoch: null }, 0)).toBe(true);
+  });
+});
+
+describe("importValidatorKey", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
+  let vault: KeyVault;
+  /** PBKDF2, the library default: EIP-2335 allows it. */
+  let keystoreJson = "";
+
+  const importKey = (over: Record<string, unknown> = {}): Promise<string> =>
+    importValidatorKey(vault, PARAMS, {
+      keystoreJson,
+      password: USER_PASSWORD,
+      slashingJson: SLASHING,
+      ...over,
+    });
+
+  beforeAll(async () => {
+    const keystore = await create(
+      USER_PASSWORD,
+      SECRET,
+      publicKeyOf(SECRET),
+      signingKeyPath(0),
+    );
+    keystoreJson = JSON.stringify(keystore);
+  });
+  beforeEach(async () => {
+    vault = await temporaryVault();
+  });
+  afterEach(() => rm(vault.nodeRoot, { recursive: true, force: true }));
+
+  it("holds the key, encrypted again with a password of its own", async () => {
+    expect(await importKey()).toBe(PUBKEY);
+
+    expect(await readdir(vault.nodeRoot)).toEqual(["hold"]);
+    const folder = join(vault.nodeRoot, "hold", `${PUBKEY}-${TEST_NOW_MS}`);
+    const keystore: unknown = JSON.parse(
+      await readFile(join(folder, "validator", "keystore.json"), "utf8"),
+    );
+    expect(keystore).toMatchObject({
+      crypto: { kdf: { function: "scrypt" } },
+      path: signingKeyPath(0),
+    });
+    const record = readKeyRecord(vault.store);
+    expect(record).toMatchObject({
+      pubkey: PUBKEY,
+      origin: KeyOrigin.IMPORTED,
+      slashingProtection: SlashingProtection.FILE,
+      signingNotBeforeEpoch: null,
+    });
+    expect(readKeyState(vault.store, PUBKEY)).toBe(
+      ValidatorKeyState.IMPORTED_HELD,
+    );
+    if (record === null) throw new Error("no record");
+    const password = await loadPassword(vault.passwords, record);
+    expect(password).not.toBe(USER_PASSWORD);
+    expect(await decryptKeystore(keystore, password)).toEqual(SECRET);
+    expect(
+      await readFile(join(folder, "slashing_protection.json"), "utf8"),
+    ).toBe(SLASHING);
+  });
+
+  it("keeps a key without a slashing file silent for 2 whole epochs", async () => {
+    await importKey({ slashingJson: null });
+
+    // Now is inside epoch 10, so epochs 11 and 12 are the first 2 whole ones.
+    expect(readKeyRecord(vault.store)).toMatchObject({
+      slashingProtection: SlashingProtection.CONFIRMED_NONE,
+      signingNotBeforeEpoch: 13,
+    });
+  });
+
+  it.each([
+    ["a wrong password", { password: "no" }, "WRONG_PASSWORD"],
+    ["a keystore that is not JSON", { keystoreJson: "{" }, "INVALID_INPUT"],
+    ["another JSON file", { keystoreJson: "{}" }, "INVALID_INPUT"],
+    [
+      "a slashing file of another key",
+      {
+        slashingJson: exportableInterchange(null, {
+          pubkey: `0x${randomBytes(48).toString("hex")}`,
+          genesisValidatorsRoot: PARAMS.genesisValidatorsRoot,
+        }),
+      },
+      "INVALID_SLASHING_FILE",
+    ],
+  ])("writes nothing for %s", async (_, over, code) => {
+    await expect(importKey(over)).rejects.toMatchObject({ code });
+
+    expect(await readdir(vault.nodeRoot)).toEqual([]);
+    expect(readKeyRecord(vault.store)).toBeNull();
+  });
+
+  it("refuses the same or another key when there is one (N14)", async () => {
+    await importKey();
+
+    await expect(importKey()).rejects.toMatchObject({
+      code: ValidatorKeyErrorCode.KEY_EXISTS,
+    });
+    expect(await readdir(join(vault.nodeRoot, "hold"))).toHaveLength(1);
+  });
+});

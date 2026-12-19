@@ -16,6 +16,8 @@ import {
 const ROOT_A = `0x${"aa".repeat(32)}`;
 const ROOT_B = `0x${"bb".repeat(32)}`;
 const FINALITY_PATH = "/eth/v1/beacon/states/head/finality_checkpoints";
+const DEVNET_SLOT_MS = 6000;
+const NO_WAIT = { sleep: async () => {}, slotMs: DEVNET_SLOT_MS };
 
 function gateway(id: string, overrides: Partial<FakeGatewayState> = {}) {
   const fake = createFakeGateway(overrides);
@@ -59,10 +61,10 @@ describe("readAgreedCheckpoint", () => {
       finalizedCheckpoint: { epoch: "12", root: ROOT_A },
     });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({
       kind: "agreed",
@@ -83,10 +85,10 @@ describe("readAgreedCheckpoint", () => {
       finalizedCheckpoint: { epoch: "12", root: ROOT_A },
     });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({
       kind: "agreed",
@@ -106,10 +108,10 @@ describe("readAgreedCheckpoint", () => {
       hasLightClientBootstrap: false,
     });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({ kind: "no-bootstrap" });
   });
@@ -122,10 +124,10 @@ describe("readAgreedCheckpoint", () => {
       finalizedCheckpoint: { epoch: "12", root: ROOT_B },
     });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({ kind: "mismatch" });
   });
@@ -140,10 +142,10 @@ describe("readAgreedCheckpoint", () => {
       { epoch: "13", root: ROOT_B },
     );
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({
       kind: "agreed",
@@ -152,6 +154,46 @@ describe("readAgreedCheckpoint", () => {
       gateway: a.endpoint,
     });
     expect(b.reads()).toBe(2);
+  });
+
+  it("waits one slot before re-reading checkpoints one epoch apart (minor 9)", async () => {
+    const a = gateway("a", {
+      finalizedCheckpoint: { epoch: "13", root: ROOT_B },
+    });
+    const b = changingAfterFirstRead(
+      "b",
+      { epoch: "12", root: ROOT_A },
+      { epoch: "13", root: ROOT_B },
+    );
+    const waits: Array<{ ms: number; readsBefore: number }> = [];
+    const sleep = async (ms: number): Promise<void> => {
+      waits.push({ ms, readsBefore: b.reads() });
+    };
+
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      { sleep, slotMs: DEVNET_SLOT_MS },
+    );
+
+    expect(result.kind).toBe("agreed");
+    expect(waits).toEqual([{ ms: DEVNET_SLOT_MS, readsBefore: 1 }]);
+  });
+
+  it("does not wait when the first read agrees", async () => {
+    const a = gateway("a", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+    });
+    const b = gateway("b", {
+      finalizedCheckpoint: { epoch: "12", root: ROOT_A },
+    });
+    const waits: number[] = [];
+
+    await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      { sleep: async (ms) => void waits.push(ms), slotMs: DEVNET_SLOT_MS },
+    );
+
+    expect(waits).toEqual([]);
   });
 
   it("is mismatch when the epochs still differ on the second read", async () => {
@@ -164,17 +206,17 @@ describe("readAgreedCheckpoint", () => {
       { epoch: "12", root: ROOT_A },
     );
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({ kind: "mismatch" });
     expect(b.reads()).toBe(2);
   });
 
   it("is too-few-gateways with one gateway", async () => {
-    expect(await readAgreedCheckpoint(null)).toEqual({
+    expect(await readAgreedCheckpoint(null, NO_WAIT)).toEqual({
       kind: "too-few-gateways",
     });
   });
@@ -183,10 +225,10 @@ describe("readAgreedCheckpoint", () => {
     const a = gateway("a");
     const b = gateway("b", { isDown: true });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({ kind: "too-few-gateways" });
   });
@@ -199,10 +241,10 @@ describe("readAgreedCheckpoint", () => {
       finalizedCheckpoint: { epoch: "12", root: "0x1234" },
     });
 
-    const result = await readAgreedCheckpoint({
-      primary: a.endpoint,
-      secondary: b.endpoint,
-    });
+    const result = await readAgreedCheckpoint(
+      { primary: a.endpoint, secondary: b.endpoint },
+      NO_WAIT,
+    );
 
     expect(result).toEqual({ kind: "too-few-gateways" });
   });

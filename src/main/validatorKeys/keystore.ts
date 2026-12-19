@@ -83,7 +83,9 @@ export async function createVerifiedKeystore(
   );
   // decryptKeystore also checks the keystore's pubkey against its secret.
   const decrypted = await decryptKeystore(keystore, input.password);
-  if (!bytesEqual(decrypted, input.secret)) {
+  const isSame = bytesEqual(decrypted, input.secret);
+  decrypted.fill(0);
+  if (!isSame) {
     throw mismatch("New keystore does not decrypt to the secret key");
   }
   return keystore;
@@ -115,10 +117,14 @@ export async function decryptKeystore(
     }
     throw error;
   }
-  const pubkey = Buffer.from(publicKeyOf(secret)).toString("hex");
-  if (pubkey !== checked.pubkey.toLowerCase()) {
-    throw mismatch("Keystore secret does not match its public key");
+  let isMatch = false;
+  try {
+    const pubkey = Buffer.from(publicKeyOf(secret)).toString("hex");
+    isMatch = pubkey === checked.pubkey.toLowerCase();
+  } finally {
+    if (!isMatch) secret.fill(0);
   }
+  if (!isMatch) throw mismatch("Keystore secret does not match its public key");
   return secret;
 }
 

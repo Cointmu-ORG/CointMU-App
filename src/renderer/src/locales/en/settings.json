@@ -247,6 +247,12 @@
     "activeNetwork": "Active Network",
     "networkTitle": "Network",
     "networkDesc": "Which chain CointMU is connected to",
+    "devnetName": "CointMU Devnet",
+    "keyPassword": {
+      "title": "Validator key password",
+      "safe-storage": "Kept in your system's keychain",
+      "file": "Kept in a file only your user account can read (no system keychain was found)"
+    },
     "peers": "Peers",
     "maxPeersTitle": "Max peers",
     "maxPeersDesc": "Upper bound on simultaneous peer connections",

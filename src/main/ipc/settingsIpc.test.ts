@@ -68,6 +68,52 @@ function registerSet(data: Record<string, unknown> = {}): {
   return { setHandler, store };
 }
 
+describe("settings reads", () => {
+  const data = { validator: { key: { encryptedPassword: "sealed" } }, a: 1 };
+
+  function registerReads(): Map<string, Handler> {
+    const handlers = new Map<string, Handler>();
+    vi.mocked(ipcMain.handle).mockImplementation((channel, handler) => {
+      handlers.set(channel, handler as Handler);
+    });
+    registerSettingsHandlers(createDottedStore({ ...data }));
+    return handlers;
+  }
+
+  it("leaves the validator key section out of settings:getAll", () => {
+    expect(registerReads().get("settings:getAll")?.(null)).toEqual({ a: 1 });
+  });
+
+  it.each(["validator", "validator.key", "validator.key.encryptedPassword"])(
+    "refuses to read %s",
+    (key) => {
+      const get = registerReads().get("settings:get");
+
+      expect(() => get?.(null, key)).toThrow(/validator key/);
+    },
+  );
+
+  // electron-store answers a key that is no string with the whole store.
+  it.each([undefined, null, ["validator"], {}])(
+    "refuses to read the key %j",
+    (key) => {
+      const get = registerReads().get("settings:get");
+
+      expect(() => get?.(null, key)).toThrow(TypeError);
+    },
+  );
+
+  // electron-store drops the backslash, so this names the validator section.
+  it.each(["\\validator", "\\validator.key"])(
+    "refuses to read the escaped key %s",
+    (key) => {
+      const get = registerReads().get("settings:get");
+
+      expect(() => get?.(null, key)).toThrow(/backslash/);
+    },
+  );
+});
+
 describe("settings:set", () => {
   it.each(["network", "network.bootnodes", "network.bootnodes.0"])(
     "refuses %s, which only the bootnode channel may write",
@@ -89,6 +135,27 @@ describe("settings:set", () => {
     expect(() =>
       setHandler(null, key, { issuedAtMs: 1, schedule: null }),
     ).toThrow(/announcement feed/);
+    expect(store.set).not.toHaveBeenCalled();
+  });
+
+  it.each(["validator", "validator.key", "validator.keyStates.0xab"])(
+    "refuses %s, which only the validator key code writes",
+    (key) => {
+      const { setHandler, store } = registerSet();
+
+      expect(() => setHandler(null, key, {})).toThrow(/validator key/);
+      expect(store.set).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    "\\validator.keyStates",
+    "\\announcements.posSwitch",
+    "\\network.bootnodes",
+  ])("refuses the escaped key %s", (key) => {
+    const { setHandler, store } = registerSet();
+
+    expect(() => setHandler(null, key, {})).toThrow(/backslash/);
     expect(store.set).not.toHaveBeenCalled();
   });
 

@@ -32,15 +32,19 @@ import { getGatewaySelector } from "../network/gatewayRpc";
 import { NODE_PINS } from "../nodeBinaries/pins";
 import { buildNimbusArgs, type NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import { nimbusBootstrapEnrs } from "../nimbus/nimbusBootnodes";
-import {
-  hasValidatorKeys,
-  moveValidatorKeysToHold,
-} from "../nimbus/nimbusExit";
+import { createKeymanagerClient } from "../nimbus/keymanagerClient";
 import { type NimbusHandle, spawnNimbus } from "../nimbus/nimbusProcess";
 import { waitForNimbusHealth } from "../nimbus/nimbusReadiness";
 import { superviseNimbus } from "../nimbus/nimbusSupervision";
 import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
+import { appKeyVault } from "../validatorKeys/appKeyVault";
+import { currentEpoch } from "../validatorKeys/importKey";
+import {
+  holdForeignKeys,
+  type KeyLoadDeps,
+  spawnWithKey,
+} from "../validatorKeys/startGuard";
 import { stopNodeOrphansAtStart } from "../network/lightSession";
 import { isNimbusDbEmpty, readAgreedCheckpoint } from "./checkpoint";
 import { CHECKPOINT_PATHS, startCheckpointProxy } from "./checkpointProxy";
@@ -89,6 +93,12 @@ function feeRecipient(store: AppStore): string | null {
   return typeof address === "string" && ADDRESS.test(address) ? address : null;
 }
 
+/** The active network's epoch; the preflight refuses one without chain params. */
+function epochNow(): number {
+  const params = getActiveProfile().chainParams;
+  return params === null ? 0 : currentEpoch(params, Date.now());
+}
+
 /** How a start may get a missing binary: the switch asked first, launch and Retry never download. */
 export interface FullStartOptions {
   readonly confirmDownload: (sizeBytes: number) => Promise<boolean>;
@@ -132,24 +142,41 @@ async function startNimbus(
   checkpoint: NimbusCheckpoint | null,
 ): Promise<NimbusHandle | null> {
   const files = nodeFilePaths(nodeRoot(), getActiveProfile().id);
-  const handle = await spawnNimbus({
-    args: buildNimbusArgs({
-      files,
-      authRpcPort: getAuthRpcPort(),
-      ports: getNimbusPorts(),
-      bootstrapEnrs: enrs,
-      feeRecipient: feeRecipient(store),
-      checkpoint,
+  const wallet = feeRecipient(store);
+  const keyLoad: KeyLoadDeps = {
+    vault: appKeyVault(store),
+    epoch: epochNow(),
+    api: createKeymanagerClient({
+      port: () => getNimbusPorts().keymanager,
+      tokenPath: files.keymanagerTokenPath,
+      fetch,
     }),
-    nodeRoot: nodeRoot(),
-    resolveLaunch: () => resolveNodeLaunch("nimbus"),
-    spawn,
-    platform: process.platform,
-    supervisor: resolveSupervisorPath(),
-    onLine: (line) => nimbusLog.info(line),
-  });
+    feeRecipient: wallet,
+    sleep,
+  };
+  const { handle, loaded } = await spawnWithKey(keyLoad, () =>
+    spawnNimbus({
+      args: buildNimbusArgs({
+        files,
+        authRpcPort: getAuthRpcPort(),
+        ports: getNimbusPorts(),
+        bootstrapEnrs: enrs,
+        feeRecipient: wallet,
+        checkpoint,
+      }),
+      nodeRoot: nodeRoot(),
+      resolveLaunch: () => resolveNodeLaunch("nimbus"),
+      spawn,
+      platform: process.platform,
+      supervisor: resolveSupervisorPath(),
+      onLine: (line) => nimbusLog.info(line),
+    }),
+  );
   // Tracked before it is ready, so a quit during the start stops it first.
   trackNimbus(handle);
+  loaded.catch((err: unknown) => {
+    console.error("[validator:load] Key load check failed:", err);
+  });
   return handle;
 }
 
@@ -167,7 +194,9 @@ function blockWith(
 async function readGatewayForkSchedule(): Promise<
   readonly ForkScheduleEntry[] | null
 > {
-  const endpoint = await getGatewaySelector()?.beaconEndpoint();
+  // Minor 7: never the local node, which may be the Nimbus that is restarting.
+  const pair = await getGatewaySelector()?.beaconGatewayPair();
+  const endpoint = pair?.primary;
   if (!endpoint) return null;
   try {
     const data = await getBeaconData(
@@ -245,7 +274,7 @@ export function createFullStartupDeps(
   // This start's own check: a newer start ends its steps and restarts too.
   const isStopped = stopCheckForRun();
   return {
-    stopOrphans: stopNodeOrphansAtStart,
+    stopOrphans: () => stopNodeOrphansAtStart(store),
     preflight: async () => {
       const profile = getActiveProfile();
       if (profile.chainParams !== null) {
@@ -268,11 +297,8 @@ export function createFullStartupDeps(
     spawnGeth: () => spawnGethProcess(store),
     waitGethReady: whenGethReady,
     stopGeth: killGethProcess,
-    hasKeys: () => hasValidatorKeys(nodeRoot()),
-    holdKeys: async () => {
-      // R8: no guard checks before phase 14, so no key runs unchecked.
-      const moved = await moveValidatorKeysToHold(nodeRoot(), Date.now());
-      console.warn(`[full:start] Guard placeholder held ${moved.length} keys`);
+    guardKeys: async () => {
+      await holdForeignKeys(appKeyVault(store), epochNow());
     },
     startNimbus: (checkpoint) => startNimbus(store, enrs, checkpoint),
     waitNimbusReady: () =>
@@ -293,7 +319,12 @@ export function createFullStartupDeps(
       ),
     readAgreedCheckpoint: async () =>
       readAgreedCheckpoint(
-        checkedPair((await getGatewaySelector()?.beaconPair()) ?? null),
+        checkedPair((await getGatewaySelector()?.beaconGatewayPair()) ?? null),
+        {
+          sleep,
+          // The preflight refused a profile without chain params already.
+          slotMs: getActiveProfile().chainParams?.slotDurationMs ?? 0,
+        },
       ),
     openCheckpointProxy: (gateway) =>
       startCheckpointProxy({
