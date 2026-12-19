@@ -1,6 +1,7 @@
 import { ActivityKind, type WalletActivity } from "../../bridge/types";
 import { Interface, formatUnits } from "ethers";
 import { safeParseHex } from "../geth/rpc/rpcUtils";
+import { isServerOutage } from "../serverRpc/serverRpc";
 import { TRANSFER_SELECTOR, type TokenMeta } from "../tokens/erc20Calls";
 import { fetchRecentBlocks } from "./recentBlocks";
 
@@ -198,7 +199,9 @@ export async function scanWalletActivity(
     activities.sort((a, b) => b.timestamp - a.timestamp);
     return activities;
   } catch (err) {
-    console.error("[activity] Failed to scan wallet activity:", err);
+    if (!isServerOutage()) {
+      console.error("[activity] Failed to scan wallet activity:", err);
+    }
     return [];
   }
 }
@@ -310,7 +313,7 @@ export async function fetchNetworkInsights(): Promise<NetworkInsights> {
       coinbase,
     };
   } catch (err) {
-    console.error("[insights] Fatal error:", err);
+    if (!isServerOutage()) console.error("[insights] Fatal error:", err);
     return { ...OFFLINE_INSIGHTS };
   }
 }
