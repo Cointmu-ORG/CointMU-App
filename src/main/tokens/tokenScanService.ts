@@ -4,6 +4,7 @@ import { TOKEN_CHANNELS } from "../../bridge/ipc-channels";
 import { getNetworkId } from "../geth/process/networkConfig";
 import { getRpcPort } from "../geth/process/ports";
 import { callGethRpcRaw } from "../geth/rpc/rpcUtils";
+import { isServerOutage } from "../serverRpc/serverRpc";
 import type { AppStore } from "../store/appStore";
 import { setActiveScanner } from "./detectedTokens";
 import { TRANSFER_TOPIC, type EthCall } from "./erc20Calls";
@@ -152,7 +153,9 @@ async function runStep(scanner: TokenScanner): Promise<number> {
     const outcome = await scanner.step();
     return outcome === ScanOutcome.BUSY ? BUSY_PAUSE_MS : FOLLOW_INTERVAL_MS;
   } catch (err) {
-    console.warn("[tokens] Scan step failed:", (err as Error).message);
+    if (!isServerOutage()) {
+      console.warn("[tokens] Scan step failed:", (err as Error).message);
+    }
     return ERROR_BACKOFF_MS;
   }
 }
