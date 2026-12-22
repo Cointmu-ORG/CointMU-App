@@ -7,6 +7,7 @@ import {
   stopNodeOrphans,
 } from "../geth/process/orphanedGeth";
 import { startExplorerIndex } from "../explorerIndex/explorerIndexService";
+import { recordOrphanRunEnd } from "../validatorKeys/keyGuard";
 import type { KeyStore } from "../validatorKeys/keyRecord";
 import { removeRecordedPassword } from "../validatorKeys/startGuard";
 import { reportGatewayChainFailure } from "../diagnostics/gatewayReporting";
@@ -31,7 +32,7 @@ import {
  */
 export async function stopNodeOrphansAtStart(store: KeyStore): Promise<void> {
   const supervisor = resolveSupervisorPath();
-  await stopNodeOrphans([
+  const stopped = await stopNodeOrphans([
     {
       client: "nimbus",
       root: nodeRoot(),
@@ -51,6 +52,9 @@ export async function stopNodeOrphansAtStart(store: KeyStore): Promise<void> {
       supervisor,
     },
   ]);
+  if (stopped.some((target) => target.client === "nimbus")) {
+    recordOrphanRunEnd(store, Date.now());
+  }
   // A crash while Nimbus loaded its key left the keystore password (N8).
   await removeRecordedPassword(store, nodeRoot());
 }

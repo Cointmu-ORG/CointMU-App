@@ -48,6 +48,7 @@ function okDeps(over: Partial<FullStartupDeps> = {}): FullStartupDeps {
     waitGethReady: record("geth ready", true),
     stopGeth: record("stop geth", undefined),
     guardKeys: record("guard", undefined),
+    holdKeysForOrphan: record("hold for orphan", undefined),
     startNimbus: record("nimbus", nimbus),
     waitNimbusReady: record("nimbus ready", undefined),
     onNimbusStarted: () => calls.push("supervise"),
@@ -139,9 +140,26 @@ describe("fullStartupSteps", () => {
 
     expect(calls).toEqual([
       "orphans",
+      "hold for orphan",
       `block ${NodeBlockReason.FULL_START_FAILED}`,
       "gate",
     ]);
+  });
+
+  it("still refuses when the keys cannot be held after a surviving orphan", async () => {
+    const stopOrphans = (): Promise<void> =>
+      Promise.reject(new Error("nimbus 4242 still running"));
+    const holdKeysForOrphan = (): Promise<void> =>
+      Promise.reject(new Error("EBUSY"));
+    const error = vi.spyOn(console, "error").mockReturnValue();
+
+    await run(okDeps({ stopOrphans, holdKeysForOrphan }));
+
+    expect(calls).toEqual([
+      `block ${NodeBlockReason.FULL_START_FAILED}`,
+      "gate",
+    ]);
+    error.mockRestore();
   });
 
   it("does not spawn Nimbus when geth is not ready, and stops geth", async () => {

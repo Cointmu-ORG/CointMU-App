@@ -338,7 +338,7 @@ async function startFakeMain(isDetached: boolean): Promise<FakeMain> {
 }
 
 /** The next start's stop of a 2.0 geth orphan, as stopNodeOrphansAtStart does. */
-function stopGethOrphan(): Promise<void> {
+function stopGethOrphan(): Promise<boolean> {
   return stopOrphanedNode({
     client: "geth",
     root: nodeRoot(),

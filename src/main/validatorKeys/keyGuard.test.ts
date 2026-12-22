@@ -9,11 +9,17 @@ import {
   ValidatorKeyState,
 } from "../../bridge/validator-keys";
 import { writeActiveKeystore, writeHeldKeystore } from "./keyFiles";
-import { guardKeys, type KeyGuardDeps } from "./keyGuard";
+import {
+  guardKeys,
+  holdKeysForOrphan,
+  type KeyGuardDeps,
+  recordOrphanRunEnd,
+} from "./keyGuard";
 import {
   readClearEpochs,
   readHoldReason,
   readKeyState,
+  readLastRunEndMs,
   setHoldReason,
   setKeyStates,
   setLastRunEndMs,
@@ -247,6 +253,34 @@ describe("guardKeys (phase 14 L5, L6)", () => {
 
     expect(readKeyState(vault.store, MINE)).toBe(ValidatorKeyState.HELD);
     expect(readHoldReason(vault.store, MINE)).toBe(HoldReason.UNCHECKED);
+  });
+
+  it("holds the key as orphan when an older Nimbus may still run it (L9)", async () => {
+    await activeKey();
+
+    await holdKeysForOrphan(vault);
+
+    expect(await validators()).toEqual([]);
+    expect(readKeyState(vault.store, MINE)).toBe(ValidatorKeyState.HELD);
+    expect(readHoldReason(vault.store, MINE)).toBe(HoldReason.ORPHAN);
+    expect(readLastRunEndMs(vault.store, MINE)).toBe(TEST_NOW_MS + 5);
+  });
+
+  it("leaves a blocked key blocked when an orphan stop fails", async () => {
+    await activeKey();
+    setKeyStates(vault.store, [MINE], ValidatorKeyState.BLOCKED);
+
+    await holdKeysForOrphan(vault);
+
+    expect(readKeyState(vault.store, MINE)).toBe(ValidatorKeyState.BLOCKED);
+  });
+
+  it("records the stop of an orphan Nimbus as the key's last run", () => {
+    record();
+
+    recordOrphanRunEnd(vault.store, 777);
+
+    expect(readLastRunEndMs(vault.store, MINE)).toBe(777);
   });
 
   it("throws when a key cannot be moved, so Nimbus does not start", async () => {

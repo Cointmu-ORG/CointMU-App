@@ -3,7 +3,7 @@
  * and 4; phase 14 L5, L6). It runs the liveness check for the install's key,
  * acts on keyDecision.ts, and moves every key that may not load to hold/.
  */
-import { ValidatorKeyState } from "../../bridge/validator-keys";
+import { HoldReason, ValidatorKeyState } from "../../bridge/validator-keys";
 import { moveValidatorKeysToHold } from "../nimbus/nimbusExit";
 import { mayLoadKey } from "./importKey";
 import { decideKey, type KeyDecision, nextClearEpochs } from "./keyDecision";
@@ -23,6 +23,7 @@ import {
   readLastRunEndMs,
   setHoldReason,
   setKeyStates,
+  setLastRunEndMs,
   type ValidatorKeyRecord,
   writeClearEpochs,
 } from "./keyRecord";
@@ -149,6 +150,37 @@ async function apply(
     setHoldReason(store, pubkey, decision.reason);
   }
   return NOTHING;
+}
+
+/**
+ * The orphan stop could not confirm that an older Nimbus is gone (doc 3.3
+ * guard 2, L9): an active key is held until the liveness check releases it.
+ * @param vault - The key record and the node root.
+ * @throws When a key cannot be moved.
+ */
+export function holdKeysForOrphan(vault: KeyVault): Promise<void> {
+  return inKeyFileOrder(async () => {
+    const record = readRecordOrNone(vault.store);
+    const nowMs = vault.now();
+    if (record !== null) {
+      const { pubkey } = record;
+      setLastRunEndMs(vault.store, [pubkey], nowMs);
+      if (readKeyState(vault.store, pubkey) === ValidatorKeyState.ACTIVE_HERE) {
+        setKeyStates(vault.store, [pubkey], ValidatorKeyState.HELD);
+        setHoldReason(vault.store, pubkey, HoldReason.ORPHAN);
+      }
+    }
+    await moveValidatorKeysToHold(vault.nodeRoot, nowMs);
+  });
+}
+
+/**
+ * An orphan Nimbus of this app was stopped: it may have run the key until
+ * now, so the guard skips the epochs before (L4).
+ */
+export function recordOrphanRunEnd(store: KeyStore, nowMs: number): void {
+  const record = readRecordOrNone(store);
+  if (record !== null) setLastRunEndMs(store, [record.pubkey], nowMs);
 }
 
 /**

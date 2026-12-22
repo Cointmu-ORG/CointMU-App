@@ -20,6 +20,7 @@ import { guardKeys, type KeyGuardDeps, readRecordOrNone } from "./keyGuard";
 import {
   type KeyStore,
   readKeyState,
+  setLastRunEndMs,
   type ValidatorKeyRecord,
 } from "./keyRecord";
 import type { KeyVault } from "./keyVault";
@@ -199,11 +200,11 @@ export async function spawnWithKey(
       await removePasswordFiles(vault.nodeRoot, record.pubkey);
     }
   }
-  return {
-    handle,
-    loaded:
-      handle === null
-        ? Promise.resolve(false)
-        : finishLoad(deps, record.pubkey, handle),
-  };
+  if (handle === null) return { handle, loaded: Promise.resolve(false) };
+  // Until it exits, the key may sign here: the guard skips those epochs (L4).
+  const { pubkey } = record;
+  void handle.exited.then(() =>
+    setLastRunEndMs(vault.store, [pubkey], vault.now()),
+  );
+  return { handle, loaded: finishLoad(deps, pubkey, handle) };
 }

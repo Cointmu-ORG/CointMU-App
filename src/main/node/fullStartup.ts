@@ -36,6 +36,8 @@ export interface FullStartupDeps {
    * @throws When a key cannot be moved.
    */
   readonly guardKeys: () => Promise<void>;
+  /** L9: an orphan may still run the key, so it goes to hold/. */
+  readonly holdKeysForOrphan: () => Promise<void>;
   /** @returns null when the Nimbus binary failed its check. */
   readonly startNimbus: (
     checkpoint: NimbusCheckpoint | null,
@@ -203,7 +205,13 @@ export function fullStartupSteps(deps: FullStartupDeps): NodeStartupSteps {
       }
     },
     prepareIpc: async () => {
-      if (orphanError !== null) return fail("Orphan stop", orphanError);
+      if (orphanError !== null) {
+        await deps.holdKeysForOrphan().catch((err: unknown) => {
+          // The start is refused anyway; the next one runs the guard again.
+          console.error("[full:start] Keys not held after the orphan:", err);
+        });
+        return fail("Orphan stop", orphanError);
+      }
       try {
         const check = await checkFullStart(deps);
         if (check.kind === "refused") return refuse(check.refusal);

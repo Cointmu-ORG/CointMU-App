@@ -16,6 +16,7 @@ import type { NimbusHandle } from "../nimbus/nimbusProcess";
 import { writeActiveKeystore, writePasswordFile } from "./keyFiles";
 import {
   KEY_RECORD_KEY,
+  readLastRunEndMs,
   setKeyStates,
   type ValidatorKeyRecord,
   writeKeyRecord,
@@ -269,6 +270,19 @@ describe("key start guard", () => {
         KEY_LOAD_TIMEOUT_MS + KEYMANAGER_TIMEOUT_MS + KEY_LOAD_POLL_MS,
       );
       warn.mockRestore();
+    });
+
+    it("records when a Nimbus that had the key ends, whatever the cause (L4)", async () => {
+      await addMyKey();
+      await spawnWithKey(load(), async () => handle);
+      expect(readLastRunEndMs(vault.store, MINE)).toBe(0);
+      clockMs += 60_000;
+
+      exit(0);
+
+      await vi.waitFor(() =>
+        expect(readLastRunEndMs(vault.store, MINE)).toBe(clockMs),
+      );
     });
 
     it("removes the password as soon as Nimbus exits", async () => {

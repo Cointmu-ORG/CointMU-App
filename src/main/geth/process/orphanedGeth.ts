@@ -270,26 +270,29 @@ function supervisorWaitMs(target: OrphanTarget): number {
  * command line proves it is our client is signalled; anything else (a reused
  * PID) is left alone and the stale record is dropped.
  * @param target - See OrphanTarget.
- * @returns Resolves once no recorded client can still hold its data.
+ * @returns Once no recorded client can still hold its data: whether one of
+ *   ours was running until now (a Nimbus may have run the key, L4).
  * @throws When the recorded client cannot be signalled (e.g. EPERM), or is
  *   still running after the kill; its record is kept for the next start.
  */
-export async function stopOrphanedNode(target: OrphanTarget): Promise<void> {
+export async function stopOrphanedNode(target: OrphanTarget): Promise<boolean> {
   const { client, root } = target;
   const file = pidFilePath(client, root);
   let pid: number | null;
   try {
     pid = parsePidFile(readFileSync(file, "utf8"));
   } catch {
-    return;
+    return false;
   }
 
   const commandLine = pid === null ? null : await readCommandLine(pid);
+  let isOurs = false;
   if (
     pid !== null &&
     commandLine !== null &&
     isOwnNodeCommandLine(commandLine, client, root, process.platform)
   ) {
+    isOurs = true;
     console.warn(
       `[node:orphan] Stopping ${client} ${pid} left by a previous run`,
     );
@@ -310,6 +313,7 @@ export async function stopOrphanedNode(target: OrphanTarget): Promise<void> {
     }
   }
   rmSync(file, { force: true });
+  return isOurs;
 }
 
 /**
@@ -317,11 +321,16 @@ export async function stopOrphanedNode(target: OrphanTarget): Promise<void> {
  * (doc 2.3: Nimbus first, it holds the validator keys; then geth).
  * @param targets - The orphans to stop, in order.
  * @param stopOne - Stops one orphan; tests pass a fake.
+ * @returns The targets that had a client of ours running.
  * @throws What stopping one threw; the later ones are not touched.
  */
 export async function stopNodeOrphans(
   targets: readonly OrphanTarget[],
-  stopOne: (target: OrphanTarget) => Promise<void> = stopOrphanedNode,
-): Promise<void> {
-  for (const target of targets) await stopOne(target);
+  stopOne: (target: OrphanTarget) => Promise<boolean> = stopOrphanedNode,
+): Promise<readonly OrphanTarget[]> {
+  const stopped: OrphanTarget[] = [];
+  for (const target of targets) {
+    if (await stopOne(target)) stopped.push(target);
+  }
+  return stopped;
 }
