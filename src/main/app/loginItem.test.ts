@@ -1,6 +1,20 @@
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "electron";
-import { applyLoginItem, syncLoginItemFromOs } from "./loginItem";
+import {
+  applyLoginItem,
+  isLoginItemSupported,
+  repointLoginItem,
+  syncLoginItemFromOs,
+} from "./loginItem";
 
 vi.mock("electron", () => ({
   app: {
@@ -61,15 +75,91 @@ describe("login item", () => {
     ]);
   });
 
-  it("leaves Linux alone", () => {
+  it("does nothing in development", () => {
+    Object.assign(app, { isPackaged: false });
+    try {
+      const store = createStore({ launchAtLogin: true });
+      expect(isLoginItemSupported()).toBe(false);
+      syncLoginItemFromOs(store);
+      applyLoginItem(store);
+      expect(store.set).not.toHaveBeenCalled();
+      expect(app.setLoginItemSettings).not.toHaveBeenCalled();
+    } finally {
+      Object.assign(app, { isPackaged: true });
+    }
+  });
+});
+
+describe("login item on Linux", () => {
+  let config: string;
+  const entry = (): string => join(config, "autostart", "cointmu.desktop");
+  const execLine = (): string | undefined =>
+    readFileSync(entry(), "utf8")
+      .split("\n")
+      .find((line) => line.startsWith("Exec="));
+
+  beforeEach(() => {
+    vi.clearAllMocks();
     setPlatform("linux");
-    const store = createStore({ launchAtLogin: true, openInBackground: false });
+    config = mkdtempSync(join(tmpdir(), "cointmu-login-"));
+    vi.stubEnv("XDG_CONFIG_HOME", config);
+    vi.stubEnv("APPIMAGE", "/apps/cointmu-2.0.0.AppImage");
+  });
+  afterEach(() => {
+    setPlatform(REAL_PLATFORM);
+    vi.unstubAllEnvs();
+    rmSync(config, { recursive: true, force: true });
+  });
 
+  it("writes and removes the autostart entry for the AppImage", () => {
+    applyLoginItem(createStore({ launchAtLogin: true }));
+    expect(execLine()).toBe('Exec="/apps/cointmu-2.0.0.AppImage"');
+
+    applyLoginItem(createStore({ launchAtLogin: false }));
+    expect(existsSync(entry())).toBe(false);
+  });
+
+  it("starts the installed executable without an AppImage", () => {
+    vi.stubEnv("APPIMAGE", undefined);
+    applyLoginItem(createStore({ launchAtLogin: true }));
+    expect(execLine()).toBe(`Exec="${process.execPath}"`);
+  });
+
+  it("does not trust the stored default: no entry means off", () => {
+    const store = createStore({ launchAtLogin: true });
     syncLoginItemFromOs(store);
-    applyLoginItem(store);
+    expect(store.set).toHaveBeenCalledWith("general.launchAtLogin", false);
+    expect(existsSync(entry())).toBe(false);
+  });
 
-    expect(app.getLoginItemSettings).not.toHaveBeenCalled();
-    expect(app.setLoginItemSettings).not.toHaveBeenCalled();
-    expect(store.set).not.toHaveBeenCalled();
+  it("points an enabled entry at the file that runs now", () => {
+    applyLoginItem(createStore({ launchAtLogin: true }));
+    vi.stubEnv("APPIMAGE", "/moved/cointmu.AppImage");
+
+    const store = createStore({});
+    syncLoginItemFromOs(store);
+
+    expect(execLine()).toBe('Exec="/moved/cointmu.AppImage"');
+    expect(store.set).toHaveBeenCalledWith("general.launchAtLogin", true);
+  });
+
+  it("follows an AppImage that an update renamed, only when it is on", () => {
+    repointLoginItem("/apps/cointmu-2.1.0.AppImage");
+    expect(existsSync(entry())).toBe(false);
+
+    applyLoginItem(createStore({ launchAtLogin: true }));
+    repointLoginItem("/apps/cointmu-2.1.0.AppImage");
+    expect(execLine()).toBe('Exec="/apps/cointmu-2.1.0.AppImage"');
+  });
+
+  it("takes the setting back and fails when the entry cannot be written", () => {
+    writeFileSync(join(config, "autostart"), "a file, not a folder");
+    const store = createStore({ launchAtLogin: true });
+
+    expect(() => applyLoginItem(store)).toThrow();
+    expect(store.set).toHaveBeenCalledWith("general.launchAtLogin", false);
+    // Startup and the updater go on without it.
+    expect(() => syncLoginItemFromOs(store)).not.toThrow();
+    expect(() => repointLoginItem("/x")).not.toThrow();
   });
 });

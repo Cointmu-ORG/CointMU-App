@@ -13,6 +13,8 @@ import { answer } from "./validatorAnswer";
 export interface ValidatorRunStateIpcDeps {
   readonly store: KeyStore;
   readonly watch: RunStateWatch;
+  /** See ValidatorPower. */
+  readonly takeSleepMs: () => number | null;
 }
 
 function requireNoArguments(args: readonly unknown[]): void {
@@ -30,6 +32,10 @@ export function registerValidatorRunStateHandlers(
       return deps.watch.current();
     },
   );
+  ipcMain.handle(CHANNELS.TAKE_SLEEP_MS, (_, ...args: unknown[]) => {
+    requireNoArguments(args);
+    return deps.takeSleepMs();
+  });
   ipcMain.handle(CHANNELS.CONFIRM_OTHER_STOPPED, (_, ...args: unknown[]) => {
     requireNoArguments(args);
     return answer(async () => {

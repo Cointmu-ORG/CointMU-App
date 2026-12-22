@@ -82,6 +82,8 @@ describe("validator key UI", () => {
       exportSlashing: vi.fn(() => ok(true)),
       getRunState: vi.fn(async () => null),
       onRunState: vi.fn(() => () => undefined),
+      takeSleepMs: vi.fn(async () => null),
+      onSleepReport: vi.fn(() => () => undefined),
       confirmOtherStopped: vi.fn(() => ok(undefined)),
       moveOut: vi.fn(() => ok(true)),
     };

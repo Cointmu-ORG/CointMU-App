@@ -95,6 +95,16 @@
     "body": "Die App hat ihn hier gestoppt und den Schlüssel beiseitegelegt, damit er nicht wegen doppelten Signierens bestraft wird. Stoppen Sie zuerst die andere Kopie. Drücken Sie dann die Schaltfläche: Die App prüft das Netzwerk erneut, bevor der Schlüssel hier läuft.",
     "action": "Ich habe die andere gestoppt"
   },
+  "online": {
+    "autoStartTitle": "CointMU bei der Anmeldung starten?",
+    "autoStartBody": "Ihr Validator läuft nur, solange CointMU geöffnet ist. Mit dem Start bei der Anmeldung läuft er nach einem Neustart des Computers wieder. Sie können das in den Einstellungen ändern.",
+    "autoStartAction": "Bei der Anmeldung starten",
+    "autoStartFailed": "Das konnte nicht eingeschaltet werden. Details stehen in den Protokollen in den Einstellungen.",
+    "updateNote": "Ihr Validator läuft. Nach dem Neustart wartet er etwa 2 Epochen, bevor er wieder attestiert.",
+    "sleptTitle": "Ihr Validator war offline",
+    "sleptMinutes": "Der Computer war {{minutes}} Min. im Ruhezustand. Der Validator hat in dieser Zeit seine Aufgaben verpasst. Offline zu sein führt nicht zu Slashing.",
+    "sleptHours": "Der Computer war {{hours}} Std. {{minutes}} Min. im Ruhezustand. Der Validator hat in dieser Zeit seine Aufgaben verpasst. Offline zu sein führt nicht zu Slashing."
+  },
   "moveOut": {
     "action": "Zu einer anderen Installation umziehen",
     "hint": "Nimmt den Schlüssel aus dieser App und speichert ihn mit seinem Signierverlauf, damit er anderswo laufen kann.",

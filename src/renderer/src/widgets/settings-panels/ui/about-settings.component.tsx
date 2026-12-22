@@ -1,4 +1,5 @@
 import { UPTIME_REFRESH_MS, EXTERNAL_LINKS } from "@/features/settings";
+import { ValidatorUpdateNote } from "@/features/validator-keys";
 import { useState, useEffect, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdater } from "@/shared/lib";
@@ -223,6 +224,7 @@ export function AboutSettings(): JSX.Element {
                       version: updater.info?.version ?? "unknown",
                     })}
                   </p>
+                  <ValidatorUpdateNote />
                 </div>
                 <button
                   onClick={() => updater.install()}

@@ -93,6 +93,13 @@ const validatorKeys: ValidatorKeysApi = {
     return () =>
       ipcRenderer.removeListener(VALIDATOR_RUN_CHANNELS.RUN_STATE, handler);
   },
+  takeSleepMs: () => ipcRenderer.invoke(VALIDATOR_RUN_CHANNELS.TAKE_SLEEP_MS),
+  onSleepReport: (callback) => {
+    const handler = (): void => callback();
+    ipcRenderer.on(VALIDATOR_RUN_CHANNELS.SLEEP_REPORT, handler);
+    return () =>
+      ipcRenderer.removeListener(VALIDATOR_RUN_CHANNELS.SLEEP_REPORT, handler);
+  },
   confirmOtherStopped: () =>
     ipcRenderer.invoke(VALIDATOR_RUN_CHANNELS.CONFIRM_OTHER_STOPPED),
   moveOut: (request) =>

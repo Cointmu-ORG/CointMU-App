@@ -25,7 +25,7 @@ import {
   startFullAtLaunch,
 } from "../node/nodeModeWiring";
 import { NODE_CHANNELS } from "../../bridge/ipc-channels";
-import { getActiveProfile, isDevnetSession } from "../network/activeNetwork";
+import { getActiveProfile } from "../network/activeNetwork";
 import { createBeaconClient } from "../beacon/beaconClient";
 import {
   lightStartupSteps,
@@ -54,7 +54,10 @@ import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
 import { registerValidatorDepositHandlers } from "../ipc/validatorDepositIpc";
 import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
 import { startHeldKeyWatch } from "../validatorKeys/appHeldKeyWatch";
-import { startValidatorRunState } from "./validatorRunState";
+import {
+  isValidatorRunningNow,
+  startValidatorRunState,
+} from "./validatorRunState";
 import { appDepositSession } from "../validatorDeposit/appDeposit";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
 import {
@@ -182,12 +185,13 @@ app.whenReady().then(async () => {
   applyStoredZoom(store, win);
   showGethStopWait(win);
   initUpdater(win, store);
-  registerShellHandlers(
-    // Devnet mode shows no tray, as before 2.0.
-    isDevnetSession() ? Promise.resolve(false) : setupTray(store, win),
-  );
+  registerShellHandlers(setupTray(store, win));
   // Asks only in full mode, which can start later in this run (C1).
-  setQuitConfirmation(createQuitConfirmation(store, win, getRpcPort));
+  setQuitConfirmation(
+    createQuitConfirmation(store, win, getRpcPort, () =>
+      isValidatorRunningNow(store),
+    ),
+  );
 
   const extSyncServer = startExtensionSyncServer(store, getRpcPort(), win);
 

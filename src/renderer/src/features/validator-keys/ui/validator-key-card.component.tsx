@@ -8,6 +8,7 @@ import {
 } from "@bridge/validator-keys";
 import { Button, Card, Notice, type NoticeTone } from "@/shared/ui";
 import { useValidatorKey } from "../model/use-validator-key";
+import { AutoStartOffer } from "./auto-start-offer.component";
 import { CreateKeyDialog } from "./create-key-dialog.component";
 import { ExportSlashing } from "./export-slashing.component";
 import { ImportKeyDialog } from "./import-key-dialog.component";
@@ -45,6 +46,8 @@ function KeyDetails({
       >
         {t("staking:keys.onePlace")}
       </Notice>
+      {(info.state === ValidatorKeyState.ACTIVE_HERE ||
+        info.state === ValidatorKeyState.HELD) && <AutoStartOffer />}
       {info.state === ValidatorKeyState.ACTIVE_HERE && deposit}
       {info.slashingProtection !== SlashingProtection.CONFIRMED_NONE && (
         <ExportSlashing />

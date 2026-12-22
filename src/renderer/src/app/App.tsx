@@ -36,6 +36,7 @@ import { FirstRunNotice } from "@/features/error-reporting";
 import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
 import { AnnouncementBanner } from "@/features/announcements";
 import { GatewayBanner } from "@/features/gateway-status";
+import { useValidatorSleepReport } from "@/features/validator-keys";
 
 const Staking = lazy(() =>
   import("@/pages/staking").then((m) => ({ default: m.StakingPage })),
@@ -78,6 +79,7 @@ function App(): JSX.Element {
   const [settingsTab, setSettingsTab] = useState<string>("general");
   const updater = useUpdater();
   useShellText();
+  useValidatorSleepReport();
 
   useEffect(() => {
     void useNotificationStore.getState().hydrate();

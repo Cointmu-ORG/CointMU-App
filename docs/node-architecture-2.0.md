@@ -528,8 +528,9 @@ offers full mode.
 - After waking, Nimbus catches up and validates again. Doppelganger detection runs when Nimbus
   starts ("you will miss two attestations when restarting" [S19]), not after a sleep.
 - Sleep cannot be fully prevented: Electron's `prevent-app-suspension` blocker keeps the system
-  from idle sleep, not from a closed lid or the user's "Sleep" [S28] (per-platform behavior
-  **UNVERIFIED**, checked in Phase 15).
+  from idle sleep, not from a closed lid or the user's "Sleep" [S28]. On Linux it is best effort:
+  on a desktop without GNOME's session manager or `org.freedesktop.PowerManagement` (measured on
+  Hyprland, 2026-12-22) it reports started but blocks nothing. Windows and macOS: **UNVERIFIED**.
 
 ### 2.6 Switching between light and full while the app runs
 

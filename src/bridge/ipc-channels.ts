@@ -74,6 +74,10 @@ export const VALIDATOR_RUN_CHANNELS = {
   RUN_STATE: "validator:run-state",
   /** "I stopped the other one" on the blocked alert. */
   CONFIRM_OTHER_STOPPED: "validator:confirm-other-stopped",
+  /** Main says that a sleep waits to be shown (phase 15 O9). */
+  SLEEP_REPORT: "validator:sleep-report",
+  /** Takes the sleep's length in ms, once. */
+  TAKE_SLEEP_MS: "validator:take-sleep-ms",
 } as const;
 
 /** The 32 CMU deposit (design 3.2): an enum and a signed transaction come in. */

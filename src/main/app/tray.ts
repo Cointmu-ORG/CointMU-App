@@ -1,18 +1,12 @@
-import {
-  Menu,
-  Tray,
-  nativeImage,
-  type MenuItemConstructorOptions,
-} from "electron";
-import { join } from "node:path";
+import { Menu, Tray, type MenuItemConstructorOptions } from "electron";
 import { getShellText, fillText, onShellTextChange } from "./shellText";
 import type { ShellText } from "../../bridge/types";
 import { ValidatorRunState } from "../../bridge/validator-keys";
 import type { NodeStatus } from "../geth/rpc/nodeStatus";
-import { paintBadge } from "./trayBadge";
+import { badgeColorOf } from "./trayBadge";
+import { trayIcon } from "./trayIcon";
 
 const TRAY_REFRESH_MS = 5_000;
-const TRAY_ICON_SIZE_PX = process.platform === "win32" ? 16 : 32;
 
 /** What the tray menu does; wired by the app entry. */
 export interface TrayActions {
@@ -99,23 +93,7 @@ let lastStatus: NodeStatus = {
 };
 
 let validatorState: ValidatorRunState | null = null;
-
-function trayIcon(): Electron.NativeImage {
-  const file = process.platform === "win32" ? "icon.ico" : "icon.png";
-  return nativeImage
-    .createFromPath(join(__dirname, "../../resources", file))
-    .resize({ width: TRAY_ICON_SIZE_PX, height: TRAY_ICON_SIZE_PX });
-}
-
-function blockedTrayIcon(): Electron.NativeImage {
-  const icon = trayIcon();
-  const size = icon.getSize();
-  if (size.width !== size.height) return icon;
-  return nativeImage.createFromBitmap(
-    paintBadge(icon.toBitmap(), size.width),
-    size,
-  );
-}
+let onValidatorState: ((state: ValidatorRunState | null) => void) | null = null;
 
 function render(actions: TrayActions): void {
   if (!tray) return;
@@ -149,11 +127,7 @@ async function refresh(actions: TrayActions): Promise<void> {
  */
 export function showTray(actions: TrayActions): void {
   if (tray) return;
-  tray = new Tray(
-    validatorState === ValidatorRunState.BLOCKED
-      ? blockedTrayIcon()
-      : trayIcon(),
-  );
+  tray = new Tray(trayIcon(badgeColorOf(validatorState)));
   activeActions = actions;
   tray.on("click", actions.showWindow);
   stopTextListener = onShellTextChange(() => render(actions));
@@ -183,17 +157,27 @@ export function setTrayStopWaiting(isWaiting: boolean): void {
 }
 
 /**
- * @param state - The validator's run state; null when there is no key. A
- *   blocked validator puts a red dot on the icon.
+ * @param state - The validator's run state; null when there is no key. The
+ *   dot on the icon shows it.
  */
 export function setTrayValidatorState(state: ValidatorRunState | null): void {
-  const wasBlocked = validatorState === ValidatorRunState.BLOCKED;
+  const before = badgeColorOf(validatorState);
   validatorState = state;
-  const isBlocked = state === ValidatorRunState.BLOCKED;
-  if (tray && wasBlocked !== isBlocked) {
-    tray.setImage(isBlocked ? blockedTrayIcon() : trayIcon());
-  }
+  const color = badgeColorOf(state);
+  if (tray && before !== color) tray.setImage(trayIcon(color));
   if (activeActions) render(activeActions);
+  onValidatorState?.(state);
+}
+
+/**
+ * @param listener - Hears the validator's run state: the current one now, and
+ *   each new one (traySetup.ts shows or hides the tray by it).
+ */
+export function onTrayValidatorState(
+  listener: (state: ValidatorRunState | null) => void,
+): void {
+  onValidatorState = listener;
+  listener(validatorState);
 }
 
 /** @returns True while the tray icon is shown. */

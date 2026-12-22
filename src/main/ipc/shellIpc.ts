@@ -1,6 +1,7 @@
 import { ipcMain } from "electron";
 import { SHELL_CHANNELS } from "../../bridge/ipc-channels";
 import type { ShellCapabilities } from "../../bridge/types";
+import { isLoginItemSupported } from "../app/loginItem";
 import { parseShellText, setShellText } from "../app/shellText";
 
 /**
@@ -18,6 +19,7 @@ export function registerShellHandlers(traySupport: Promise<boolean>): void {
     SHELL_CHANNELS.GET_CAPABILITIES,
     async (): Promise<ShellCapabilities> => ({
       isTraySupported: await traySupport,
+      isLoginItemSupported: isLoginItemSupported(),
     }),
   );
 }
