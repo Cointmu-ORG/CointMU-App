@@ -26,6 +26,13 @@ const TEXT: ShellText = {
   fullDownloadDetail: "About {{size}}.",
   fullDownloadConfirm: "Download",
   fullDownloadCancel: "Cancel",
+  depositTitle: "Deposit",
+  depositMessage: "Send?",
+  depositDetail: "Final.",
+  depositWithdrawal: "To",
+  depositKey: "Key",
+  depositConfirm: "Send",
+  depositCancel: "Cancel",
 };
 
 describe("describeTrayStatus", () => {

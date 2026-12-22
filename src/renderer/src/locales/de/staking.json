@@ -56,8 +56,60 @@
       "INVALID_SLASHING_FILE": "Diese Slashing-Schutz-Datei gehört nicht zu diesem Schlüssel in diesem Netzwerk.",
       "NO_SLASHING_HISTORY": "Dieser Schlüssel wurde ohne seine Signaturhistorie importiert, daher gibt es nichts zu exportieren.",
       "EXPORT_FAILED": "Der Export ist fehlgeschlagen. Starten Sie einmal den Vollmodus und versuchen Sie es erneut.",
+      "KEY_NOT_ACTIVE": "Die App zahlt nur für einen Schlüssel ein, der hier läuft. Dieser läuft hier nicht.",
+      "NO_WALLET": "Wählen Sie zuerst ein Wallet-Konto.",
+      "DEPOSIT_SENT": "Für diesen Schlüssel wurde bereits eine Einzahlung gesendet. Senden Sie keine zweite.",
+      "DEPOSIT_UNCHECKED": "Zum Prüfen der Einzahlung braucht es zwei Server oder Ihren eigenen synchronen Node. Es wurde nichts gesendet. Versuchen Sie es später erneut.",
+      "DEPOSIT_CONTRACT_MISMATCH": "Die Server sind sich beim Einzahlungsvertrag nicht einig. Es wurde nichts gesendet.",
+      "ALREADY_ON_CHAIN": "Das Netzwerk kennt diesen Schlüssel bereits, er braucht keine Einzahlung. Es wurde nichts gesendet.",
+      "DEPOSIT_DATA_INVALID": "Die Einzahlung hat die Prüfungen der App nicht bestanden. Es wurde nichts gesendet.",
+      "DEPOSIT_EXPIRED": "Diese Einzahlung ist nicht mehr gültig. Gehen Sie zurück und beginnen Sie neu.",
+      "DEPOSIT_TX_MISMATCH": "Die signierte Transaktion ist nicht die geprüfte Einzahlung. Es wurde nichts gesendet.",
+      "DEPOSIT_DECLINED": "Sie haben die Einzahlung abgebrochen. Es wurde nichts gesendet.",
+      "BROADCAST_FAILED": "Das Netzwerk hat die Transaktion abgelehnt. Es wurde nichts gesendet.",
+      "BROADCAST_UNKNOWN": "Kein Server sagt, ob die Einzahlung gesendet wurde. Senden Sie sie nicht noch einmal; die App prüft weiter.",
       "UNSUPPORTED_NETWORK": "In diesem Netzwerk gibt es noch keine Validatoren.",
       "UNKNOWN": "Etwas ist schiefgelaufen. Details finden Sie in den Protokollen unter Einstellungen."
+    }
+  },
+  "validatorDeposit": {
+    "intro": "Das Netzwerk nimmt diesen Validator nach einer Einzahlung von {{amount}} CMU auf.",
+    "noAccount": "Erstellen oder wählen Sie ein Wallet-Konto, um {{amount}} CMU für diesen Validator einzuzahlen.",
+    "action": "{{amount}} CMU einzahlen",
+    "title": "Validator-Einzahlung",
+    "warnTitle": "Vor der Einzahlung",
+    "warn": {
+      "irreversible": "Eine Einzahlung lässt sich nicht abbrechen oder rückgängig machen.",
+      "locked": "Die {{amount}} CMU bleiben gesperrt, bis der Validator austritt und das Netzwerk sie zurückzahlt.",
+      "online": "Der Validator muss online bleiben: Computer an, verbunden und Vollmodus aktiv.",
+      "slashing": "Signiert dieser Schlüssel an zwei Orten, kann der Validator geslasht werden: Er verliert einen Teil des Stakes und wird entfernt."
+    },
+    "offlineTitle": "Was Offline-Zeit kostet",
+    "offlineBody": "Ein Validator, der offline ist, verliert etwa so viel, wie er verdient hätte. Kann das Netzwerk nicht finalisieren, wachsen die Verluste schnell. Bei {{ejection}} CMU entfernt das Netzwerk den Validator.",
+    "withdrawalTo": "Auszahlungen gehen an Ihr aktives Wallet-Konto. Das lässt sich später nicht ändern.",
+    "sweep": "Alles über {{amount}} CMU wird automatisch dorthin ausgezahlt (0x01).",
+    "advanced": "Erweitert: Compounding (0x02)",
+    "compoundingBody": "Belohnungen bleiben im Stake und bringen selbst Belohnungen, statt ausgezahlt zu werden. Um sie zu entnehmen, müssen Sie einen Auszahlungsantrag senden, was diese App noch nicht kann. Ein Wechsel zurück zu 0x01 ist nicht möglich.",
+    "compoundingUse": "Compounding verwenden (0x02)",
+    "typeAmount": "Geben Sie {{amount}} ein, um den Betrag in CMU zu bestätigen",
+    "review": "Einzahlung prüfen",
+    "preparing": "Wird geprüft…",
+    "accountChanged": "Das aktive Konto hat sich geändert. Schließen Sie dieses Fenster und beginnen Sie neu.",
+    "insufficient": "Dieses Konto braucht {{amount}} CMU plus die Netzwerkgebühr.",
+    "contract": "Einzahlungsvertrag",
+    "fieldKey": "Validator-Schlüssel",
+    "fieldCredentials": "Auszahlungsdaten",
+    "fieldSignature": "Einzahlungssignatur",
+    "fieldRoot": "Einzahlungsdaten-Root",
+    "state": {
+      "pending": {
+        "title": "Einzahlung gesendet",
+        "body": "Sie wartet auf die Aufnahme in einen Block. Senden Sie keine zweite."
+      },
+      "included": {
+        "title": "Einzahlung ist in der Chain",
+        "body": "Das Netzwerk muss den Validator nun aktivieren, was Stunden oder länger dauern kann. Lassen Sie den Vollmodus laufen."
+      }
     }
   },
   "mock": {

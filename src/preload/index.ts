@@ -17,9 +17,11 @@ import {
   SHELL_CHANNELS,
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
+  VALIDATOR_DEPOSIT_CHANNELS,
   VALIDATOR_KEY_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
+import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorKeysApi } from "../bridge/validator-keys";
 import type {
   AccountCrossCheck,
@@ -76,6 +78,15 @@ const validatorKeys: ValidatorKeysApi = {
   cancelImport: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT_CANCEL),
   exportSlashing: (dialogText) =>
     ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.EXPORT_SLASHING, dialogText),
+};
+
+const validatorDeposit: ValidatorDepositApi = {
+  getState: () => ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.GET_STATE),
+  prepare: (kind) =>
+    ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.PREPARE, kind),
+  submit: (signedTransaction) =>
+    ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.SUBMIT, signedTransaction),
+  cancel: () => ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.CANCEL),
 };
 
 const appInfo: AppInfo = ipcRenderer.sendSync(SYSTEM_CHANNELS.GET_APP_INFO);
@@ -228,6 +239,7 @@ const api = {
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
   },
   validatorKeys,
+  validatorDeposit,
   network: {
     getInsights: () => ipcRenderer.invoke("network:getInsights"),
     getGenesisConfig: () => ipcRenderer.invoke("network:getGenesisConfig"),

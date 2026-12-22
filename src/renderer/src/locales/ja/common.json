@@ -90,6 +90,13 @@
     "fullDownloadTitle": "フルノードモード",
     "fullDownloadMessage": "ノードソフトウェアをダウンロードしますか？",
     "fullDownloadDetail": "フルノードモードでは、このコンピューターで geth と Nimbus を実行します。最初にダウンロードします（約 {{size}}）。",
+    "depositTitle": "バリデーターの入金",
+    "depositMessage": "バリデーターの入金を送信しますか？",
+    "depositDetail": "この操作は取り消せません。バリデーターが退出し、ネットワークが払い戻すまで、ステークはロックされます。",
+    "depositWithdrawal": "引き出し先",
+    "depositKey": "バリデーター鍵",
+    "depositConfirm": "入金を送信",
+    "depositCancel": "キャンセル",
     "fullDownloadConfirm": "ダウンロード",
     "fullDownloadCancel": "キャンセル"
   },

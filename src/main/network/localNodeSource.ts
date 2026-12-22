@@ -3,6 +3,9 @@ import type { RoutedEndpoint } from "./gatewayHttp";
 /** C2: a local head at most this many slots behind the gateways' is caught up. */
 export const LOCAL_HEAD_MAX_LAG_SLOTS = 2;
 
+/** The selector's id of our own geth and Nimbus. */
+export const LOCAL_ENDPOINT_ID = "local";
+
 const DECIMAL = /^\d+$/;
 
 /** What decides whether the local node may serve reads. */

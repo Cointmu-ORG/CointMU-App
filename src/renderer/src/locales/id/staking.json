@@ -56,8 +56,60 @@
       "INVALID_SLASHING_FILE": "File perlindungan slashing ini bukan untuk kunci ini di jaringan ini.",
       "NO_SLASHING_HISTORY": "Kunci ini diimpor tanpa riwayat tanda tangannya, jadi tidak ada yang dapat diekspor.",
       "EXPORT_FAILED": "Ekspor gagal. Mulai mode penuh sekali, lalu coba lagi.",
+      "KEY_NOT_ACTIVE": "Aplikasi hanya mengirim deposit untuk kunci yang berjalan di sini. Kunci ini tidak.",
+      "NO_WALLET": "Pilih akun wallet terlebih dahulu.",
+      "DEPOSIT_SENT": "Deposit untuk kunci ini sudah dikirim. Jangan kirim yang kedua.",
+      "DEPOSIT_UNCHECKED": "Pemeriksaan deposit membutuhkan dua server, atau node Anda sendiri yang sudah sinkron. Tidak ada yang dikirim. Coba lagi nanti.",
+      "DEPOSIT_CONTRACT_MISMATCH": "Server-server tidak sepakat tentang kontrak deposit. Tidak ada yang dikirim.",
+      "ALREADY_ON_CHAIN": "Jaringan sudah mengenal kunci ini, jadi tidak perlu deposit. Tidak ada yang dikirim.",
+      "DEPOSIT_DATA_INVALID": "Deposit tidak lolos pemeriksaan aplikasi. Tidak ada yang dikirim.",
+      "DEPOSIT_EXPIRED": "Deposit ini tidak berlaku lagi. Kembali dan mulai lagi.",
+      "DEPOSIT_TX_MISMATCH": "Transaksi yang ditandatangani bukan deposit yang sudah diperiksa. Tidak ada yang dikirim.",
+      "DEPOSIT_DECLINED": "Anda membatalkan deposit. Tidak ada yang dikirim.",
+      "BROADCAST_FAILED": "Jaringan menolak transaksi. Tidak ada yang dikirim.",
+      "BROADCAST_UNKNOWN": "Tidak ada server yang memastikan apakah deposit terkirim. Jangan kirim lagi; aplikasi terus memeriksa.",
       "UNSUPPORTED_NETWORK": "Jaringan ini belum memiliki validator.",
       "UNKNOWN": "Terjadi kesalahan. Buka log di Pengaturan untuk melihat detailnya."
+    }
+  },
+  "validatorDeposit": {
+    "intro": "Jaringan menerima validator ini setelah deposit sebesar {{amount}} CMU.",
+    "noAccount": "Buat atau pilih akun wallet untuk mengirim deposit {{amount}} CMU bagi validator ini.",
+    "action": "Deposit {{amount}} CMU",
+    "title": "Deposit validator",
+    "warnTitle": "Sebelum Anda mengirim deposit",
+    "warn": {
+      "irreversible": "Deposit tidak dapat dibatalkan atau ditarik kembali.",
+      "locked": "{{amount}} CMU terkunci sampai validator keluar dan jaringan mengembalikannya.",
+      "online": "Validator harus tetap online: komputer ini menyala, terhubung, dan mode penuh berjalan.",
+      "slashing": "Jika kunci ini menandatangani di dua tempat, validator dapat terkena slashing: sebagian stake hilang dan validator dikeluarkan."
+    },
+    "offlineTitle": "Kerugian saat offline",
+    "offlineBody": "Validator yang offline kehilangan kira-kira sebesar yang seharusnya diperoleh. Jika jaringan tidak bisa mencapai finalisasi, kerugian tumbuh dengan cepat. Pada {{ejection}} CMU jaringan mengeluarkan validator.",
+    "withdrawalTo": "Penarikan dikirim ke akun wallet aktif Anda. Ini tidak dapat diubah nanti.",
+    "sweep": "Semua di atas {{amount}} CMU dibayarkan ke akun itu secara otomatis (0x01).",
+    "advanced": "Lanjutan: compounding (0x02)",
+    "compoundingBody": "Reward tetap berada di stake dan ikut menghasilkan reward, bukan dibayarkan. Untuk mengambilnya Anda harus mengirim permintaan penarikan, yang belum bisa dilakukan aplikasi ini. Anda tidak dapat kembali ke 0x01.",
+    "compoundingUse": "Gunakan compounding (0x02)",
+    "typeAmount": "Ketik {{amount}} untuk mengonfirmasi jumlah dalam CMU",
+    "review": "Tinjau deposit",
+    "preparing": "Memeriksa…",
+    "accountChanged": "Akun aktif telah berubah. Tutup jendela ini dan mulai lagi.",
+    "insufficient": "Akun ini membutuhkan {{amount}} CMU ditambah biaya jaringan.",
+    "contract": "Kontrak deposit",
+    "fieldKey": "Kunci validator",
+    "fieldCredentials": "Kredensial penarikan",
+    "fieldSignature": "Tanda tangan deposit",
+    "fieldRoot": "Root data deposit",
+    "state": {
+      "pending": {
+        "title": "Deposit terkirim",
+        "body": "Deposit menunggu dimasukkan ke dalam blok. Jangan kirim yang kedua."
+      },
+      "included": {
+        "title": "Deposit sudah ada di chain",
+        "body": "Sekarang jaringan harus mengaktifkan validator, yang bisa memakan waktu berjam-jam atau lebih. Biarkan mode penuh berjalan."
+      }
     }
   },
   "mock": {

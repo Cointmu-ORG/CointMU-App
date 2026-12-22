@@ -51,7 +51,9 @@ import { registerExplorerHandlers } from "../ipc/explorerIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
+import { registerValidatorDepositHandlers } from "../ipc/validatorDepositIpc";
 import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
+import { appDepositSession } from "../validatorDeposit/appDeposit";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
 import { readAppSlashingProtection } from "../validatorKeys/appSlashingExport";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
@@ -136,12 +138,16 @@ app.whenReady().then(async () => {
   await registerTokenHandlers();
   registerAnnouncementHandlers(store);
   registerActivityHandlers(getRpcPort);
+  const vault = appKeyVault(store);
   const dropValidatorSecrets = registerValidatorKeyHandlers({
-    vault: appKeyVault(store),
+    vault,
     chainParams: () => getActiveProfile().chainParams,
     readSlashing: readAppSlashingProtection,
   });
   onEveryWindowClose(app, dropValidatorSecrets);
+  const deposit = appDepositSession(vault, getRpcPort);
+  registerValidatorDepositHandlers(deposit);
+  onEveryWindowClose(app, deposit.cancel);
   // Every profile: the client passes paths, the routed fetch adds the origin
   // of a gateway that passed the chain checks, or fails closed (#194).
   registerBeaconHandlers(

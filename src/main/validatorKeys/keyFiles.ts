@@ -68,6 +68,19 @@ export async function writeActiveKeystore(
 
 /**
  * @param root - The node root, `<userData>/node`.
+ * @returns The parsed keystore Nimbus loads for the key; decryptKeystore
+ *   checks its shape.
+ */
+export async function readActiveKeystore(
+  root: string,
+  pubkey: string,
+): Promise<unknown> {
+  const folder = join(root, "nimbus", "validators", folderName(pubkey));
+  return JSON.parse(await readFile(join(folder, KEYSTORE_FILE), "utf8"));
+}
+
+/**
+ * @param root - The node root, `<userData>/node`.
  * @returns Whether the key's folder has a remote signer file. Nimbus v26.11.2
  *   loads it without a password, also when it names another key.
  */

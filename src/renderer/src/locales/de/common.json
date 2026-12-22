@@ -91,6 +91,13 @@
     "fullDownloadTitle": "Full-Node-Modus",
     "fullDownloadMessage": "Node-Software herunterladen?",
     "fullDownloadDetail": "Der Full-Node-Modus führt geth und Nimbus auf diesem Computer aus. Sie werden zuerst heruntergeladen: etwa {{size}}.",
+    "depositTitle": "Validator-Einzahlung",
+    "depositMessage": "Die Validator-Einzahlung senden?",
+    "depositDetail": "Das lässt sich nicht rückgängig machen. Der Stake bleibt gesperrt, bis der Validator austritt und das Netzwerk ihn zurückzahlt.",
+    "depositWithdrawal": "Auszahlungen gehen an",
+    "depositKey": "Validator-Schlüssel",
+    "depositConfirm": "Einzahlung senden",
+    "depositCancel": "Abbrechen",
     "fullDownloadConfirm": "Herunterladen",
     "fullDownloadCancel": "Abbrechen"
   },

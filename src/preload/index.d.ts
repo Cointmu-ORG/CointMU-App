@@ -37,6 +37,7 @@ import type {
   WalletActivity,
 } from "../bridge/types";
 import type { BeaconApi } from "../bridge/beacon";
+import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorKeysApi } from "../bridge/validator-keys";
 
 interface UpdaterProgress {
@@ -113,6 +114,7 @@ interface CointmuAPI {
     onChanged: (callback: () => void) => () => void;
   };
   validatorKeys: ValidatorKeysApi;
+  validatorDeposit: ValidatorDepositApi;
   network: {
     getInsights: () => Promise<{
       isOnline: boolean;

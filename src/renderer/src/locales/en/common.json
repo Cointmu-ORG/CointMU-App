@@ -91,6 +91,13 @@
     "fullDownloadTitle": "Full node mode",
     "fullDownloadMessage": "Download the node software?",
     "fullDownloadDetail": "Full node mode runs geth and Nimbus on this computer. They are downloaded first: about {{size}}.",
+    "depositTitle": "Validator deposit",
+    "depositMessage": "Send the validator deposit?",
+    "depositDetail": "This cannot be undone. The stake stays locked until the validator exits and the network pays it back.",
+    "depositWithdrawal": "Withdrawals go to",
+    "depositKey": "Validator key",
+    "depositConfirm": "Send deposit",
+    "depositCancel": "Cancel",
     "fullDownloadConfirm": "Download",
     "fullDownloadCancel": "Cancel"
   },

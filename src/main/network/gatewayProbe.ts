@@ -14,6 +14,8 @@ const HEX_QUANTITY = /^0x[0-9a-f]+$/i;
 const HEX_RADIX = 16;
 const DECIMAL_RADIX = 10;
 
+export const DEPOSIT_CONTRACT_PATH = "/eth/v1/config/deposit_contract";
+
 export const ProbeFailure = {
   /** No answer: timeout, refused, unreachable, DNS, TLS pin. */
   NETWORK: "network",
@@ -172,18 +174,31 @@ export function probeBeacon(
     }
     const deposit = await getBeaconData(
       endpoint,
-      "/eth/v1/config/deposit_contract",
+      DEPOSIT_CONTRACT_PATH,
       PROBE_TIMEOUT_MS,
     );
-    const isSameDeposit =
-      isRecord(deposit) &&
-      typeof deposit.chain_id === "string" &&
-      parseInt(deposit.chain_id, DECIMAL_RADIX) === chainId &&
-      typeof deposit.address === "string" &&
-      deposit.address.toLowerCase() ===
-        params.depositContract.address.toLowerCase();
-    if (!isSameDeposit)
+    if (!isDepositContract(deposit, chainId, params.depositContract.address))
       return failed(ProbeFailure.CHAIN, "another deposit contract");
     return { isOk: true };
   });
+}
+
+/**
+ * @param data - The `data` of DEPOSIT_CONTRACT_PATH.
+ * @param chainId - The profile's chain ID.
+ * @param address - The profile's deposit contract.
+ * @returns Whether the node names the same contract on the same chain.
+ */
+export function isDepositContract(
+  data: unknown,
+  chainId: number,
+  address: string,
+): boolean {
+  return (
+    isRecord(data) &&
+    typeof data.chain_id === "string" &&
+    parseInt(data.chain_id, DECIMAL_RADIX) === chainId &&
+    typeof data.address === "string" &&
+    data.address.toLowerCase() === address.toLowerCase()
+  );
 }

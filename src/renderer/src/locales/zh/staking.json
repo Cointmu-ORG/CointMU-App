@@ -56,8 +56,60 @@
       "INVALID_SLASHING_FILE": "此罚没保护文件不属于此网络上的这个密钥。",
       "NO_SLASHING_HISTORY": "此密钥导入时没有签名历史，因此没有可导出的内容。",
       "EXPORT_FAILED": "导出失败。请启动一次完整模式，然后重试。",
+      "KEY_NOT_ACTIVE": "应用只为在此运行的密钥存款。此密钥未在此运行。",
+      "NO_WALLET": "请先选择一个钱包账户。",
+      "DEPOSIT_SENT": "此密钥的存款已经发送。请勿再次发送。",
+      "DEPOSIT_UNCHECKED": "检查存款需要两台服务器，或您自己已同步的节点。未发送任何内容。请稍后重试。",
+      "DEPOSIT_CONTRACT_MISMATCH": "各服务器给出的存款合约不一致。未发送任何内容。",
+      "ALREADY_ON_CHAIN": "网络已知晓此密钥，无需存款。未发送任何内容。",
+      "DEPOSIT_DATA_INVALID": "存款未通过应用的检查。未发送任何内容。",
+      "DEPOSIT_EXPIRED": "此存款已失效。请返回并重新开始。",
+      "DEPOSIT_TX_MISMATCH": "已签名的交易与检查过的存款不符。未发送任何内容。",
+      "DEPOSIT_DECLINED": "您取消了存款。未发送任何内容。",
+      "BROADCAST_FAILED": "网络拒绝了该交易。未发送任何内容。",
+      "BROADCAST_UNKNOWN": "没有服务器能确认存款是否已发送。请勿再次发送；应用会继续检查。",
       "UNSUPPORTED_NETWORK": "此网络还没有验证者。",
       "UNKNOWN": "出现问题。请在设置中打开日志查看详情。"
+    }
+  },
+  "validatorDeposit": {
+    "intro": "存入 {{amount}} CMU 后，网络才会接纳此验证者。",
+    "noAccount": "请创建或选择一个钱包账户，为此验证者存入 {{amount}} CMU。",
+    "action": "存入 {{amount}} CMU",
+    "title": "验证者存款",
+    "warnTitle": "存款之前",
+    "warn": {
+      "irreversible": "存款无法取消或撤销。",
+      "locked": "在验证者退出且网络退还之前，这 {{amount}} CMU 将保持锁定。",
+      "online": "验证者必须保持在线：此计算机开机、联网，并运行完整模式。",
+      "slashing": "如果此密钥在两处签名，验证者可能被罚没：损失部分质押并被移出网络。"
+    },
+    "offlineTitle": "离线的代价",
+    "offlineBody": "离线的验证者损失的金额大约等于它本可获得的奖励。如果网络无法最终确认，损失会迅速增加。余额降至 {{ejection}} CMU 时，网络会移除该验证者。",
+    "withdrawalTo": "提款将转入您当前的钱包账户。之后无法更改。",
+    "sweep": "超过 {{amount}} CMU 的部分会自动支付到该账户 (0x01)。",
+    "advanced": "高级：复利 (0x02)",
+    "compoundingBody": "奖励会留在质押中继续产生奖励，而不会支付给您。要取出奖励，必须发送提款请求，而此应用尚不支持。无法改回 0x01。",
+    "compoundingUse": "使用复利 (0x02)",
+    "typeAmount": "输入 {{amount}} 以确认金额 (CMU)",
+    "review": "核对存款",
+    "preparing": "正在检查…",
+    "accountChanged": "当前账户已更改。请关闭此窗口并重新开始。",
+    "insufficient": "此账户需要 {{amount}} CMU 以及网络费用。",
+    "contract": "存款合约",
+    "fieldKey": "验证者密钥",
+    "fieldCredentials": "提款凭证",
+    "fieldSignature": "存款签名",
+    "fieldRoot": "存款数据根",
+    "state": {
+      "pending": {
+        "title": "存款已发送",
+        "body": "正在等待被打包进区块。请勿再次发送。"
+      },
+      "included": {
+        "title": "存款已上链",
+        "body": "接下来网络需要激活验证者，这可能需要数小时或更久。请保持完整模式运行。"
+      }
     }
   },
   "mock": {

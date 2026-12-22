@@ -61,6 +61,14 @@ export const VALIDATOR_KEY_CHANNELS = {
   EXPORT_SLASHING: "validator:export-slashing",
 } as const;
 
+/** The 32 CMU deposit (design 3.2): an enum and a signed transaction come in. */
+export const VALIDATOR_DEPOSIT_CHANNELS = {
+  GET_STATE: "validator:deposit-state",
+  PREPARE: "validator:deposit-prepare",
+  SUBMIT: "validator:deposit-submit",
+  CANCEL: "validator:deposit-cancel",
+} as const;
+
 export const SHELL_CHANNELS = {
   SET_TEXT: "shell:set-text",
   GET_CAPABILITIES: "shell:get-capabilities",

@@ -90,6 +90,13 @@
     "fullDownloadTitle": "Mode full node",
     "fullDownloadMessage": "Unduh perangkat lunak node?",
     "fullDownloadDetail": "Mode full node menjalankan geth dan Nimbus di komputer Anda. Keduanya diunduh terlebih dahulu: sekitar {{size}}.",
+    "depositTitle": "Deposit validator",
+    "depositMessage": "Kirim deposit validator?",
+    "depositDetail": "Tindakan ini tidak dapat dibatalkan. Stake terkunci sampai validator keluar dan jaringan mengembalikannya.",
+    "depositWithdrawal": "Penarikan dikirim ke",
+    "depositKey": "Kunci validator",
+    "depositConfirm": "Kirim deposit",
+    "depositCancel": "Batal",
     "fullDownloadConfirm": "Unduh",
     "fullDownloadCancel": "Batal"
   },

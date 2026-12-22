@@ -92,6 +92,13 @@
     "fullDownloadTitle": "Modo nodo completo",
     "fullDownloadMessage": "¿Descargar el software del nodo?",
     "fullDownloadDetail": "El modo nodo completo ejecuta geth y Nimbus en este equipo. Primero se descargan: unos {{size}}.",
+    "depositTitle": "Depósito del validador",
+    "depositMessage": "¿Enviar el depósito del validador?",
+    "depositDetail": "Esto no se puede deshacer. El stake queda bloqueado hasta que el validador salga y la red lo devuelva.",
+    "depositWithdrawal": "Los retiros van a",
+    "depositKey": "Clave del validador",
+    "depositConfirm": "Enviar depósito",
+    "depositCancel": "Cancelar",
     "fullDownloadConfirm": "Descargar",
     "fullDownloadCancel": "Cancelar"
   },

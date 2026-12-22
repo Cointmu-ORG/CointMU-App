@@ -90,6 +90,13 @@
     "fullDownloadTitle": "完整节点模式",
     "fullDownloadMessage": "下载节点软件？",
     "fullDownloadDetail": "完整节点模式会在这台电脑上运行 geth 和 Nimbus。需要先下载，约 {{size}}。",
+    "depositTitle": "验证者存款",
+    "depositMessage": "发送验证者存款？",
+    "depositDetail": "此操作无法撤销。在验证者退出且网络退还之前，质押将保持锁定。",
+    "depositWithdrawal": "提款地址",
+    "depositKey": "验证者密钥",
+    "depositConfirm": "发送存款",
+    "depositCancel": "取消",
     "fullDownloadConfirm": "下载",
     "fullDownloadCancel": "取消"
   },

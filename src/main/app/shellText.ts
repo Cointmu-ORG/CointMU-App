@@ -24,6 +24,14 @@ const DEFAULT_SHELL_TEXT: ShellText = {
     "Full node mode runs geth and Nimbus on this computer. They are downloaded first: about {{size}}.",
   fullDownloadConfirm: "Download",
   fullDownloadCancel: "Cancel",
+  depositTitle: "Validator deposit",
+  depositMessage: "Send the validator deposit?",
+  depositDetail:
+    "This cannot be undone. The stake stays locked until the validator exits and the network pays it back.",
+  depositWithdrawal: "Withdrawals go to",
+  depositKey: "Validator key",
+  depositConfirm: "Send deposit",
+  depositCancel: "Cancel",
 };
 
 let current: ShellText = DEFAULT_SHELL_TEXT;
