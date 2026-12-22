@@ -1,5 +1,6 @@
 "use strict";
 
+import { decodeDepositCalldata } from "./deposit-calldata.js";
 import { SigningKind } from "./signing-request.js";
 
 /**
@@ -49,6 +50,8 @@ const LabelKey = Object.freeze({
   TYPE: "extension.approval.label.type",
   TO: "extension.approval.label.to",
   VALUE: "extension.approval.label.value",
+  VALIDATOR_KEY: "extension.approval.label.validatorKey",
+  WITHDRAWAL_CREDENTIALS: "extension.approval.label.withdrawalCredentials",
   DATA: "extension.approval.label.data",
 });
 
@@ -126,6 +129,13 @@ function transactionRows(payload) {
       value === null ? String(payload.value) : `${value} ${NATIVE_SYMBOL}`,
     ),
   ];
+  const deposit = decodeDepositCalldata(payload.data);
+  if (deposit !== null) {
+    rows.push(
+      row(LabelKey.VALIDATOR_KEY, deposit.pubkey),
+      row(LabelKey.WITHDRAWAL_CREDENTIALS, deposit.withdrawalCredentials),
+    );
+  }
   if (hasContractData(payload.data)) {
     rows.push(row(LabelKey.DATA, payload.data, true));
   }

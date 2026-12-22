@@ -17,6 +17,8 @@
         "type": "Тип",
         "to": "Кому",
         "value": "Сумма",
+        "validatorKey": "Ключ валидатора",
+        "withdrawalCredentials": "Данные для вывода",
         "data": "Данные"
       },
       "value": {

@@ -17,6 +17,8 @@
         "type": "类型",
         "to": "接收方",
         "value": "金额",
+        "validatorKey": "验证者密钥",
+        "withdrawalCredentials": "提款凭证",
         "data": "数据"
       },
       "value": {

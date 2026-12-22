@@ -17,6 +17,8 @@
         "type": "Tipo",
         "to": "Para",
         "value": "Valor",
+        "validatorKey": "Clave del validador",
+        "withdrawalCredentials": "Credenciales de retiro",
         "data": "Datos"
       },
       "value": {

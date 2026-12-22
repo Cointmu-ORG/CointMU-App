@@ -17,6 +17,8 @@
         "type": "種類",
         "to": "宛先",
         "value": "金額",
+        "validatorKey": "バリデーター鍵",
+        "withdrawalCredentials": "引き出し資格情報",
         "data": "データ"
       },
       "value": {

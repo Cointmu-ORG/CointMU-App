@@ -17,6 +17,8 @@
         "type": "Typ",
         "to": "An",
         "value": "Betrag",
+        "validatorKey": "Validator-Schlüssel",
+        "withdrawalCredentials": "Auszahlungsdaten",
         "data": "Daten"
       },
       "value": {

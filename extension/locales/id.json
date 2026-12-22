@@ -17,6 +17,8 @@
         "type": "Jenis",
         "to": "Ke",
         "value": "Nilai",
+        "validatorKey": "Kunci validator",
+        "withdrawalCredentials": "Kredensial penarikan",
         "data": "Data"
       },
       "value": {
