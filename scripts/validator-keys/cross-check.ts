@@ -19,6 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
+import { DEVNET } from "../../src/main/network/networkProfiles";
 import {
   buildDepositData,
   createVerifiedKeystore,
@@ -36,15 +37,16 @@ const MNEMONIC = `${"abandon ".repeat(23)}art`;
 const PASSWORD = "throwaway-test-pw";
 const ADDRESS = "0x1111111111111111111111111111111111111111";
 const VALIDATOR_INDEX = 0;
-// shortcut: a test chain setting, because the profiles have no pinned genesis
-// fork version yet (chainParams is null); use the profile's values once the
-// CointMU-Node pin PR adds genesisForkVersion to ChainParams.
-const FORK_VERSION_HEX = "c0de0000";
+const CHAIN_PARAMS = DEVNET.chainParams;
+if (CHAIN_PARAMS === null) throw new Error("The devnet profile has no pins");
+const withoutPrefix = (hex: string): string => hex.replace(/^0x/, "");
+const FORK_VERSION_HEX = withoutPrefix(CHAIN_PARAMS.genesisForkVersion);
 const CHAIN_SETTING = JSON.stringify({
-  network_name: "cointmu-test",
+  network_name: "cointmu-devnet",
   genesis_fork_version: FORK_VERSION_HEX,
+  // Only exit messages use it, and this check makes none.
   exit_fork_version: FORK_VERSION_HEX,
-  genesis_validator_root: "00".repeat(32),
+  genesis_validator_root: withoutPrefix(CHAIN_PARAMS.genesisValidatorsRoot),
   multiplier: 1,
   min_activation_amount: 32,
   min_deposit_amount: 1,

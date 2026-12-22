@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "src/main/validatorKeys/**"
+      - "src/main/network/networkProfiles.ts"
       - "scripts/validator-keys/**"
       - "package.json"
       - "package-lock.json"

@@ -27,6 +27,7 @@ type Handler = (event: unknown, ...args: unknown[]) => Promise<unknown>;
 
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: `0x${"4c".repeat(32)}`,
+  genesisForkVersion: "0x10000000",
   beaconGenesisTime: TEST_NOW_MS / 1000 - 3600,
   slotDurationMs: 6000,
   depositContract: { address: `0x${"00".repeat(20)}`, block: 0 },
