@@ -71,6 +71,11 @@
       "BROADCAST_FAILED": "La red rechazó la transacción. No se envió nada.",
       "BROADCAST_UNKNOWN": "Ningún servidor dice si el depósito se envió. No lo envíes otra vez; la app sigue comprobando.",
       "UNSUPPORTED_NETWORK": "Esta red todavía no tiene validadores.",
+      "PASSWORD_TOO_SHORT": "Usa una contraseña de al menos 8 caracteres.",
+      "NODE_STARTING": "El nodo está arrancando. Inténtalo de nuevo cuando esté en marcha.",
+      "MOVE_OUT_FAILED": "El nodo no soltó la clave, así que sigue aquí sin cambios. Inténtalo de nuevo en un minuto.",
+      "FILE_EXISTS": "Esa carpeta ya tiene un archivo de clave con ese nombre. Elige otra carpeta; no se escribió nada.",
+      "NEEDS_NEWER_SLASHING": "Esta clave salió de esta app. Impórtala con el archivo de protección contra slashing de la instalación a la que se trasladó.",
       "UNKNOWN": "Algo salió mal. Abre los registros en Ajustes para ver los detalles."
     }
   },

@@ -61,6 +61,11 @@ export const VALIDATOR_KEY_CHANNELS = {
   EXPORT_SLASHING: "validator:export-slashing",
 } as const;
 
+/** Move out (phase 14 L12): a password and dialog text in, a boolean out. */
+export const VALIDATOR_MOVE_CHANNELS = {
+  MOVE_OUT: "validator:move-out",
+} as const;
+
 /** The validator's run state (phase 14 L8, L10): enums out, nothing in. */
 export const VALIDATOR_RUN_CHANNELS = {
   /** The run state now. */

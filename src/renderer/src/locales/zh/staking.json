@@ -71,6 +71,11 @@
       "BROADCAST_FAILED": "网络拒绝了该交易。未发送任何内容。",
       "BROADCAST_UNKNOWN": "没有服务器能确认存款是否已发送。请勿再次发送；应用会继续检查。",
       "UNSUPPORTED_NETWORK": "此网络还没有验证者。",
+      "PASSWORD_TOO_SHORT": "请使用至少 8 个字符的密码。",
+      "NODE_STARTING": "节点正在启动。请在节点运行后重试。",
+      "MOVE_OUT_FAILED": "节点没有交出密钥，因此密钥仍留在这里，未做更改。请一分钟后重试。",
+      "FILE_EXISTS": "该文件夹中已有同名的密钥文件。请选择其他文件夹；未写入任何内容。",
+      "NEEDS_NEWER_SLASHING": "此密钥已从本应用迁出。请使用其迁入的安装中的防罚没保护文件导入。",
       "UNKNOWN": "出现问题。请在设置中打开日志查看详情。"
     }
   },

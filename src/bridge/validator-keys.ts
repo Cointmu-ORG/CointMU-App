@@ -143,6 +143,16 @@ export const ValidatorKeyErrorCode = {
   BROADCAST_FAILED: "BROADCAST_FAILED",
   /** No server answered the broadcast, so it may or may not be sent. */
   BROADCAST_UNKNOWN: "BROADCAST_UNKNOWN",
+  /** The move-out password is shorter than 8 characters (phase 14 L12). */
+  PASSWORD_TOO_SHORT: "PASSWORD_TOO_SHORT",
+  /** A full-mode start runs; the key cannot move now. */
+  NODE_STARTING: "NODE_STARTING",
+  /** Nimbus did not give the key up; it stays here, unchanged. */
+  MOVE_OUT_FAILED: "MOVE_OUT_FAILED",
+  /** The picked folder has a file of that name; nothing was written. */
+  FILE_EXISTS: "FILE_EXISTS",
+  /** A moved-out key comes back only with a newer slashing file (L13). */
+  NEEDS_NEWER_SLASHING: "NEEDS_NEWER_SLASHING",
   /** Anything else; the log says more. */
   UNKNOWN: "UNKNOWN",
 } as const;
@@ -195,4 +205,15 @@ export interface ValidatorKeysApi {
   ) => () => void;
   /** The blocked alert's "I stopped the other one": the key waits held. */
   confirmOtherStopped: () => Answer<void>;
+  /**
+   * Moves the key to another install (phase 14 L12).
+   * @returns False when the user closed the folder dialog.
+   */
+  moveOut: (request: MoveOutRequest) => Answer<boolean>;
+}
+
+export interface MoveOutRequest {
+  /** Encrypts the written keystore; at least 8 characters. */
+  readonly password: string;
+  readonly dialogText: DialogText;
 }

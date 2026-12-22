@@ -27,6 +27,7 @@ import {
 import {
   readKeyRecord,
   readKeyState,
+  readLastRunEndMs,
   type ValidatorKeyRecord,
 } from "../validatorKeys/keyRecord";
 import type { KeyVault } from "../validatorKeys/keyVault";
@@ -60,6 +61,7 @@ export interface ValidatorKeysIpcDeps {
   readonly readSlashing: (
     record: ValidatorKeyRecord,
     params: ChainParams,
+    lastRunEndMs: number,
   ) => Promise<string>;
 }
 
@@ -161,7 +163,11 @@ async function exportSlashing(
       "This install has no validator key",
     );
   }
-  const json = await deps.readSlashing(record, requireParams(deps));
+  const json = await deps.readSlashing(
+    record,
+    requireParams(deps),
+    readLastRunEndMs(deps.vault.store, record.pubkey),
+  );
   const { canceled, filePath } = await dialog.showSaveDialog({
     title: text.title,
     defaultPath: "slashing_protection.json",

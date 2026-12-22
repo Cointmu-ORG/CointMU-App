@@ -6,7 +6,6 @@ import { BrowserWindow } from "electron";
 import { VALIDATOR_RUN_CHANNELS } from "../../bridge/ipc-channels";
 import type { ValidatorRunState } from "../../bridge/validator-keys";
 import { SYNCING_PATH } from "../beacon/beaconChain";
-import { nodeRoot } from "../geth/process/networkConfig";
 import { getNimbusPorts } from "../geth/process/ports";
 import { registerValidatorRunStateHandlers } from "../ipc/validatorRunStateIpc";
 import { getActiveProfile } from "../network/activeNetwork";
@@ -16,10 +15,10 @@ import {
   LOCAL_ENDPOINT_ID,
   parseNodeSyncing,
 } from "../network/localNodeSource";
-import { getNodeMode, NodeMode } from "../network/nodeMode";
-import { createKeymanagerClient } from "../nimbus/keymanagerClient";
-import { hasTrackedNimbus } from "../node/fullStop";
-import { nodeFilePaths } from "../node/nodeFiles";
+import {
+  appKeymanagerClient,
+  isFullNimbusRunning,
+} from "../node/appKeymanager";
 import type { AppStore } from "../store/appStore";
 import { currentEpoch, epochLengthMs } from "../validatorKeys/importKey";
 import { readRecordOrNone } from "../validatorKeys/keyGuard";
@@ -55,13 +54,8 @@ async function isNimbusSynced(): Promise<boolean> {
 }
 
 function appReads(store: AppStore): RunStateReads {
-  const profile = getActiveProfile();
-  const params = profile.chainParams;
-  const keymanager = createKeymanagerClient({
-    port: () => getNimbusPorts().keymanager,
-    tokenPath: nodeFilePaths(nodeRoot(), profile.id).keymanagerTokenPath,
-    fetch,
-  });
+  const params = getActiveProfile().chainParams;
+  const keymanager = appKeymanagerClient();
   const genesisMs = (params?.beaconGenesisTime ?? 0) * MS_PER_SECOND;
   const epochMs = params === null ? 1 : epochLengthMs(params);
   return {
@@ -72,7 +66,7 @@ function appReads(store: AppStore): RunStateReads {
         ? null
         : { pubkey: record.pubkey, state: readKeyState(store, record.pubkey) };
     },
-    isFullRunning: () => getNodeMode() === NodeMode.FULL && hasTrackedNimbus(),
+    isFullRunning: isFullNimbusRunning,
     isListed: async (pubkey) =>
       (await keymanager.listKeystores()).includes(pubkey),
     isSynced: isNimbusSynced,

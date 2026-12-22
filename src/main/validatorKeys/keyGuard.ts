@@ -125,6 +125,9 @@ async function release(deps: KeyGuardDeps, pubkey: string): Promise<boolean> {
   }
   setKeyStates(deps.vault.store, [pubkey], ValidatorKeyState.ACTIVE_HERE);
   setHoldReason(deps.vault.store, pubkey, null);
+  // From now on Nimbus's database holds the key's history (L14), and what it
+  // signs is ours, not another machine's (L4).
+  setLastRunEndMs(deps.vault.store, [pubkey], deps.vault.now());
   return true;
 }
 

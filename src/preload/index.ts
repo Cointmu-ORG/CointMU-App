@@ -19,6 +19,7 @@ import {
   TOKEN_CHANNELS,
   VALIDATOR_DEPOSIT_CHANNELS,
   VALIDATOR_KEY_CHANNELS,
+  VALIDATOR_MOVE_CHANNELS,
   VALIDATOR_RUN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
@@ -94,6 +95,8 @@ const validatorKeys: ValidatorKeysApi = {
   },
   confirmOtherStopped: () =>
     ipcRenderer.invoke(VALIDATOR_RUN_CHANNELS.CONFIRM_OTHER_STOPPED),
+  moveOut: (request) =>
+    ipcRenderer.invoke(VALIDATOR_MOVE_CHANNELS.MOVE_OUT, request),
 };
 
 const validatorDeposit: ValidatorDepositApi = {

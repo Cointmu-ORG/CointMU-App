@@ -17,6 +17,7 @@ import {
   importValidatorKey,
   mayLoadKey,
 } from "./importKey";
+import { findHeldFolder, writeFolderSlashingFile } from "./keyFiles";
 import {
   readHoldReason,
   readKeyRecord,
@@ -201,6 +202,51 @@ describe("importValidatorKey", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
       expect(readKeyState(vault.store, OTHER_KEY)).toBe(state);
     },
   );
+
+  describe("bringing back a moved-out key (L13)", () => {
+    const signed = (slot: number, targetEpoch: number): string =>
+      JSON.stringify({
+        metadata: {
+          interchange_format_version: "5",
+          genesis_validators_root: PARAMS.genesisValidatorsRoot,
+        },
+        data: [
+          {
+            pubkey: PUBKEY,
+            signed_blocks: [{ slot: String(slot) }],
+            signed_attestations: [
+              { source_epoch: "0", target_epoch: String(targetEpoch) },
+            ],
+          },
+        ],
+      });
+
+    beforeEach(async () => {
+      await importKey();
+      setKeyStates(vault.store, [PUBKEY], ValidatorKeyState.MOVED_OUT);
+      const folder = await findHeldFolder(vault.nodeRoot, PUBKEY);
+      await writeFolderSlashingFile(folder ?? "", signed(70, 2));
+    });
+
+    it.each([
+      ["no file", null],
+      ["an older block", signed(69, 2)],
+      ["an older attestation", signed(70, 1)],
+    ])("refuses it with %s", async (_, slashingJson) => {
+      await expect(importKey({ slashingJson })).rejects.toMatchObject({
+        code: ValidatorKeyErrorCode.NEEDS_NEWER_SLASHING,
+      });
+      expect(readKeyState(vault.store, PUBKEY)).toBe(
+        ValidatorKeyState.MOVED_OUT,
+      );
+    });
+
+    it("holds it again with a file at least as new", async () => {
+      expect(await importKey({ slashingJson: signed(70, 2) })).toBe(PUBKEY);
+
+      expect(readKeyState(vault.store, PUBKEY)).toBe(ValidatorKeyState.HELD);
+    });
+  });
 
   it.each([
     ValidatorKeyState.ACTIVE_HERE,

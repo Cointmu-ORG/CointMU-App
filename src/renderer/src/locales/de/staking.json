@@ -71,6 +71,11 @@
       "BROADCAST_FAILED": "Das Netzwerk hat die Transaktion abgelehnt. Es wurde nichts gesendet.",
       "BROADCAST_UNKNOWN": "Kein Server sagt, ob die Einzahlung gesendet wurde. Senden Sie sie nicht noch einmal; die App prüft weiter.",
       "UNSUPPORTED_NETWORK": "In diesem Netzwerk gibt es noch keine Validatoren.",
+      "PASSWORD_TOO_SHORT": "Verwenden Sie ein Passwort mit mindestens 8 Zeichen.",
+      "NODE_STARTING": "Der Knoten startet gerade. Versuchen Sie es erneut, sobald er läuft.",
+      "MOVE_OUT_FAILED": "Der Knoten hat den Schlüssel nicht freigegeben, er bleibt unverändert hier. Versuchen Sie es in einer Minute erneut.",
+      "FILE_EXISTS": "Dieser Ordner enthält bereits eine Schlüsseldatei mit diesem Namen. Wählen Sie einen anderen Ordner; es wurde nichts geschrieben.",
+      "NEEDS_NEWER_SLASHING": "Dieser Schlüssel wurde aus dieser App umgezogen. Importieren Sie ihn mit der Slashing-Schutzdatei der Installation, zu der er umgezogen ist.",
       "UNKNOWN": "Etwas ist schiefgelaufen. Details finden Sie in den Protokollen unter Einstellungen."
     }
   },

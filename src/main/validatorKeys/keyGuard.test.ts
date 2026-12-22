@@ -163,6 +163,8 @@ describe("guardKeys (phase 14 L5, L6)", () => {
     ).toContain(MINE_HEX);
     expect(readKeyState(vault.store, MINE)).toBe(ValidatorKeyState.ACTIVE_HERE);
     expect(readHoldReason(vault.store, MINE)).toBeNull();
+    // Nimbus's database has its history from here on (L14).
+    expect(readLastRunEndMs(vault.store, MINE)).toBe(TEST_NOW_MS + 5);
   });
 
   it("releases a held key without a file and imports nothing", async () => {

@@ -168,6 +168,21 @@ export async function readFolderSlashingFile(
   }
 }
 
+/** Keeps a move-out export next to the held keystore (phase 14 L12). */
+export function writeFolderSlashingFile(
+  folder: string,
+  json: string,
+): Promise<void> {
+  return writeOwnerOnlyFile(join(folder, SLASHING_FILE), json);
+}
+
+/** @returns The keystore of a hold folder, parsed; its shape is not checked. */
+export async function readFolderKeystore(folder: string): Promise<unknown> {
+  return JSON.parse(
+    await readFile(join(folder, "validator", KEYSTORE_FILE), "utf8"),
+  );
+}
+
 /**
  * Moves a held keystore back where Nimbus loads it (phase 14 L5). The hold
  * folder keeps the rest (slashing file, a held secret).

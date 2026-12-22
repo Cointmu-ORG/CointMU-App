@@ -71,6 +71,11 @@
       "BROADCAST_FAILED": "The network refused the transaction. Nothing was sent.",
       "BROADCAST_UNKNOWN": "No server says whether the deposit was sent. Do not send it again; the app keeps checking.",
       "UNSUPPORTED_NETWORK": "This network has no validators yet.",
+      "PASSWORD_TOO_SHORT": "Use a password of at least 8 characters.",
+      "NODE_STARTING": "The node is starting. Try again once it runs.",
+      "MOVE_OUT_FAILED": "The node did not give the key up, so it stays here unchanged. Try again in a minute.",
+      "FILE_EXISTS": "That folder already has a key file of that name. Pick another folder; nothing was written.",
+      "NEEDS_NEWER_SLASHING": "This key moved out of this app. Import it with the slashing protection file from the install it moved to.",
       "UNKNOWN": "Something went wrong. Open the logs in Settings for details."
     }
   },

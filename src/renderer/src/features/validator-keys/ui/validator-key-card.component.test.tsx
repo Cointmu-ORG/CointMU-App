@@ -83,6 +83,7 @@ describe("validator key UI", () => {
       getRunState: vi.fn(async () => null),
       onRunState: vi.fn(() => () => undefined),
       confirmOtherStopped: vi.fn(() => ok(undefined)),
+      moveOut: vi.fn(() => ok(true)),
     };
     window.api = { validatorKeys: api } as unknown as typeof window.api;
     host = document.createElement("div");

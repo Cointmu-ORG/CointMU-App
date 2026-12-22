@@ -71,6 +71,11 @@
       "BROADCAST_FAILED": "Jaringan menolak transaksi. Tidak ada yang dikirim.",
       "BROADCAST_UNKNOWN": "Tidak ada server yang memastikan apakah deposit terkirim. Jangan kirim lagi; aplikasi terus memeriksa.",
       "UNSUPPORTED_NETWORK": "Jaringan ini belum memiliki validator.",
+      "PASSWORD_TOO_SHORT": "Gunakan kata sandi minimal 8 karakter.",
+      "NODE_STARTING": "Node sedang dimulai. Coba lagi setelah node berjalan.",
+      "MOVE_OUT_FAILED": "Node tidak melepaskan kunci, jadi kunci tetap di sini tanpa perubahan. Coba lagi sebentar lagi.",
+      "FILE_EXISTS": "Folder itu sudah berisi file kunci dengan nama yang sama. Pilih folder lain; tidak ada yang ditulis.",
+      "NEEDS_NEWER_SLASHING": "Kunci ini sudah dipindahkan dari aplikasi ini. Impor dengan file perlindungan slashing dari instalasi tempat kunci itu dipindahkan.",
       "UNKNOWN": "Terjadi kesalahan. Buka log di Pengaturan untuk melihat detailnya."
     }
   },

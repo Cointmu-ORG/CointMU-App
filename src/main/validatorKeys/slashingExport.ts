@@ -68,27 +68,31 @@ export async function exportFromNimbus(
 /**
  * @param deps - See SlashingExportDeps.
  * @param record - The install's key.
- * @returns The key's EIP-3076 file. A held, imported key never ran here, so
- *   it gives back the file it came with.
+ * @param lastRunEndMs - When the key last ran here (readLastRunEndMs); 0
+ *   when never. Once it ran, Nimbus's database holds its history (L14).
+ * @returns The key's EIP-3076 file. An imported key that never ran here
+ *   gives back the file it came with.
  * @throws ValidatorKeyError NO_SLASHING_HISTORY for a key imported without a
- *   file: an empty one would claim that it never signed. EXPORT_FAILED or
- *   INVALID_SLASHING_FILE when Nimbus gives no usable export.
+ *   file that never ran here: an empty one would claim that it never signed.
+ *   EXPORT_FAILED or INVALID_SLASHING_FILE when Nimbus gives no usable export.
  */
 export async function readSlashingProtection(
   deps: SlashingExportDeps,
   record: ValidatorKeyRecord,
+  lastRunEndMs: number,
 ): Promise<string> {
   const { pubkey, slashingProtection, createdAtMs } = record;
-  if (slashingProtection === SlashingProtection.CONFIRMED_NONE) {
+  const hasRunHere =
+    slashingProtection === SlashingProtection.NEW_KEY || lastRunEndMs > 0;
+  if (!hasRunHere && slashingProtection === SlashingProtection.CONFIRMED_NONE) {
     throw new ValidatorKeyError(
       ValidatorKeyErrorCode.NO_SLASHING_HISTORY,
       "The key was imported without its signing history",
     );
   }
-  const json =
-    slashingProtection === SlashingProtection.FILE
-      ? await readHeldSlashingFile(deps.nodeRoot, pubkey, createdAtMs)
-      : await exportFromNimbus(deps, pubkey);
+  const json = hasRunHere
+    ? await exportFromNimbus(deps, pubkey)
+    : await readHeldSlashingFile(deps.nodeRoot, pubkey, createdAtMs);
   const { genesisValidatorsRoot } = deps;
   return exportableInterchange(json, { pubkey, genesisValidatorsRoot });
 }
