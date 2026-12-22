@@ -160,7 +160,7 @@ describe("deposit session", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
       );
     });
 
-    it.each([ValidatorKeyState.IMPORTED_HELD, ValidatorKeyState.BLOCKED])(
+    it.each([ValidatorKeyState.HELD, ValidatorKeyState.BLOCKED])(
       "refuses a key that is %s",
       async (state) => {
         setKeyStates(vault.store, [PUBKEY], state);

@@ -9,7 +9,7 @@ import {
   storedDataRoot,
   type ChainDataMoveDeps,
 } from "./chainDataMove";
-import { checkTarget, treeStats } from "./chainDataCopy";
+import { checkTarget, removeCopy, treeStats } from "./chainDataCopy";
 
 // The launch-time startup is over unless a test says otherwise.
 const startup = vi.hoisted(() => ({ isInProgress: false }));
@@ -22,6 +22,9 @@ vi.mock("./nodeStartup", () => ({
 
 let base: string;
 let oldRoot: string;
+
+/** The validator data lives here, apart from the chain data (L15). */
+const nodeRoot = (): string => join(base, "user-data", "node");
 
 /** A data root like geth's: two networks, nested chaindata, a PID file. */
 async function seedRoot(root: string): Promise<void> {
@@ -40,6 +43,7 @@ function deps(overrides: Partial<ChainDataMoveDeps> = {}) {
   let root = oldRoot;
   return {
     currentRoot: () => root,
+    nodeRoot: nodeRoot(),
     stopNode: vi.fn(() => Promise.resolve()),
     startNode: vi.fn(() => Promise.resolve()),
     saveRoot: vi.fn((next: string) => {
@@ -143,6 +147,17 @@ describe("moveChainData", () => {
     expect(existsSync(target)).toBe(true);
     expect(await treeStats(target)).toEqual({ files: 0, bytes: 0 });
   });
+
+  it("never empties validator data when a failed copy is cleaned up (L15)", async () => {
+    const secret = join(nodeRoot(), "hold", "0xab-1", "secret");
+    await mkdir(join(nodeRoot(), "hold", "0xab-1"), { recursive: true });
+    await writeFile(secret, "x");
+
+    await expect(
+      removeCopy(join(nodeRoot(), "hold"), false, nodeRoot()),
+    ).rejects.toThrow(/validator data/);
+    expect(existsSync(secret)).toBe(true);
+  });
 });
 
 describe("checkTarget", () => {
@@ -153,37 +168,71 @@ describe("checkTarget", () => {
       () => join(oldRoot, "sub"),
       "INSIDE_CURRENT",
     ],
-    ["a folder that is not empty", () => base, "NOT_EMPTY"],
+    [
+      "a new folder in hold/",
+      () => join(nodeRoot(), "hold", "chain"),
+      "VALIDATOR_FOLDER",
+    ],
+    [
+      "the validators folder",
+      () => join(nodeRoot(), "nimbus", "validators"),
+      "VALIDATOR_FOLDER",
+    ],
   ])("refuses %s", async (_label, target, error) => {
-    expect(await checkTarget(oldRoot, target())).toBe(error);
+    expect(await checkTarget(oldRoot, target(), nodeRoot())).toBe(error);
   });
 
   it("accepts a new folder and an empty one", async () => {
     await mkdir(join(base, "empty"));
 
-    expect(await checkTarget(oldRoot, join(base, "brand", "new"))).toBeNull();
-    expect(await checkTarget(oldRoot, join(base, "empty"))).toBeNull();
+    expect(
+      await checkTarget(oldRoot, join(base, "brand", "new"), nodeRoot()),
+    ).toBeNull();
+    expect(
+      await checkTarget(oldRoot, join(base, "empty"), nodeRoot()),
+    ).toBeNull();
+  });
+
+  it("refuses a folder that is not empty", async () => {
+    await mkdir(join(base, "full"));
+    await writeFile(join(base, "full", "photo.jpg"), "x");
+
+    expect(await checkTarget(oldRoot, join(base, "full"), nodeRoot())).toBe(
+      "NOT_EMPTY",
+    );
   });
 
   it("refuses a file in place of the folder", async () => {
     await writeFile(join(base, "file"), "x");
 
-    expect(await checkTarget(oldRoot, join(base, "file"))).toBe("NOT_EMPTY");
+    expect(await checkTarget(oldRoot, join(base, "file"), nodeRoot())).toBe(
+      "NOT_EMPTY",
+    );
   });
 });
 
 describe("after a move", () => {
   it("never deletes the folder in use", async () => {
-    await expect(deleteOldChainData(oldRoot, oldRoot)).rejects.toThrow(
-      /in use/,
-    );
+    await expect(
+      deleteOldChainData(oldRoot, oldRoot, nodeRoot()),
+    ).rejects.toThrow(/in use/);
     expect(existsSync(oldRoot)).toBe(true);
   });
 
   it("deletes the old folder", async () => {
-    await deleteOldChainData(oldRoot, join(base, "new"));
+    await deleteOldChainData(oldRoot, join(base, "new"), nodeRoot());
 
     expect(existsSync(oldRoot)).toBe(false);
+  });
+
+  it("never deletes an old folder that holds the validator data (L15)", async () => {
+    const keys = join(nodeRoot(), "nimbus", "validators");
+    await mkdir(keys, { recursive: true });
+
+    await expect(
+      deleteOldChainData(join(base, "user-data"), oldRoot, nodeRoot()),
+    ).rejects.toThrow(/validator data/);
+    expect(existsSync(keys)).toBe(true);
   });
 
   it("falls back to the default when the saved folder is gone", () => {

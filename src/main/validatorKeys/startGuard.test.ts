@@ -16,6 +16,7 @@ import type { NimbusHandle } from "../nimbus/nimbusProcess";
 import { writeActiveKeystore, writePasswordFile } from "./keyFiles";
 import {
   KEY_RECORD_KEY,
+  readLastRunEndMs,
   setKeyStates,
   type ValidatorKeyRecord,
   writeKeyRecord,
@@ -87,10 +88,18 @@ describe("key start guard", () => {
       ]);
     });
 
+    it("keeps an imported key once the guard released it (phase 14)", async () => {
+      await addMyKey({ origin: KeyOrigin.IMPORTED });
+
+      expect(await holdForeignKeys(vault, EPOCH)).toEqual([]);
+
+      expect(await validators()).toEqual([MINE]);
+    });
+
     it.each([
-      ["imported", { origin: KeyOrigin.IMPORTED }, "active-here"],
       ["blocked", {}, "blocked"],
-      ["held", {}, "imported-held"],
+      ["moved out", {}, "moved-out"],
+      ["held", {}, "held"],
       ["too early to sign", { signingNotBeforeEpoch: 101 }, "active-here"],
     ] as const)("holds a key that is %s", async (_, over, state) => {
       await addMyKey(over);
@@ -138,6 +147,9 @@ describe("key start guard", () => {
       epoch: EPOCH,
       api,
       feeRecipient: WALLET,
+      // No deposit yet: the check passes (keyGuard.test.ts covers the rest).
+      checkLiveness: async () => ({ kind: "no-validator" }),
+      importSlashing: async () => undefined,
       sleep: async (ms) => {
         sleeps += 1;
         clockMs += ms;
@@ -258,6 +270,19 @@ describe("key start guard", () => {
         KEY_LOAD_TIMEOUT_MS + KEYMANAGER_TIMEOUT_MS + KEY_LOAD_POLL_MS,
       );
       warn.mockRestore();
+    });
+
+    it("records when a Nimbus that had the key ends, whatever the cause (L4)", async () => {
+      await addMyKey();
+      await spawnWithKey(load(), async () => handle);
+      expect(readLastRunEndMs(vault.store, MINE)).toBe(0);
+      clockMs += 60_000;
+
+      exit(0);
+
+      await vi.waitFor(() =>
+        expect(readLastRunEndMs(vault.store, MINE)).toBe(clockMs),
+      );
     });
 
     it("removes the password as soon as Nimbus exits", async () => {

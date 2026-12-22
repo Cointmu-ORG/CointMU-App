@@ -100,7 +100,15 @@
     "depositConfirm": "Enviar depósito",
     "depositCancel": "Cancelar",
     "fullDownloadConfirm": "Descargar",
-    "fullDownloadCancel": "Cancelar"
+    "fullDownloadCancel": "Cancelar",
+    "trayValidatorNone": "Validador: no está en marcha",
+    "trayValidatorWaitingForSync": "Validador: esperando a que el nodo se sincronice",
+    "trayValidatorDoppelganger": "Validador: revisando primero la red",
+    "trayValidatorActive": "Validador: activo",
+    "trayValidatorHeld": "Validador: en espera",
+    "trayValidatorBlocked": "Validador: bloqueado, funciona en otro lugar",
+    "trayValidatorMovedOut": "Validador: trasladado",
+    "trayValidatorExited": "Validador: salió"
   },
   "update": {
     "readyTitle": "Actualización lista",

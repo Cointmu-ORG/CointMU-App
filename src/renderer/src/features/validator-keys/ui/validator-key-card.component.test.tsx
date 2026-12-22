@@ -80,6 +80,10 @@ describe("validator key UI", () => {
       importKey: vi.fn(() => ok(PUBKEY)),
       cancelImport: vi.fn(() => ok(undefined)),
       exportSlashing: vi.fn(() => ok(true)),
+      getRunState: vi.fn(async () => null),
+      onRunState: vi.fn(() => () => undefined),
+      confirmOtherStopped: vi.fn(() => ok(undefined)),
+      moveOut: vi.fn(() => ok(true)),
     };
     window.api = { validatorKeys: api } as unknown as typeof window.api;
     host = document.createElement("div");
@@ -94,7 +98,7 @@ describe("validator key UI", () => {
 
   it.each([
     ["active-here", true],
-    ["imported-held", false],
+    ["held", false],
     ["blocked", false],
   ] as const)("deposit of a key that is %s: %s", async (state, isShown) => {
     summary = { ...summary, key: { ...KEY, state } };
@@ -234,13 +238,13 @@ describe("validator key UI", () => {
         key: {
           ...KEY,
           origin: "imported",
-          state: "imported-held",
+          state: "held",
           slashingProtection: "file",
         },
       };
       await render(<ValidatorKeyCard />);
 
-      expect(text()).toContain("staking:keys.state.imported-held");
+      expect(text()).toContain("staking:keys.state.held");
       expect(text()).toContain("staking:keys.exportAction");
       expect(text()).not.toContain("staking:keys.create");
     });
@@ -251,7 +255,7 @@ describe("validator key UI", () => {
         key: {
           ...KEY,
           origin: "imported",
-          state: "imported-held",
+          state: "held",
           slashingProtection: "confirmed-none",
         },
       };

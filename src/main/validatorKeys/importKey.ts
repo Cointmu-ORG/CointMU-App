@@ -4,13 +4,20 @@
  * seen that it runs nowhere else.
  */
 import {
+  HoldReason,
   KeyOrigin,
   SlashingProtection,
   ValidatorKeyState,
 } from "../../bridge/validator-keys";
 import type { ChainParams } from "../network/networkProfiles";
-import { writeHeldKeystore } from "./keyFiles";
 import {
+  findHeldFolder,
+  readFolderSlashingFile,
+  writeHeldKeystore,
+} from "./keyFiles";
+import {
+  readKeyState,
+  setHoldReason,
   setKeyStates,
   type ValidatorKeyRecord,
   writeKeyRecord,
@@ -18,7 +25,7 @@ import {
 import { decryptKeystore } from "./keystore";
 import { assertNoKey, type KeyVault, sealKey } from "./keyVault";
 import { savePassword } from "./passwordStore";
-import { checkInterchange } from "./slashingInterchange";
+import { checkInterchange, highestSigned } from "./slashingInterchange";
 import { ValidatorKeyError, ValidatorKeyErrorCode } from "./validatorKeyError";
 
 /** How long a key without a slashing file stays silent, in whole epochs. */
@@ -80,6 +87,43 @@ function firstSigningEpoch(params: ChainParams, nowMs: number): number {
 }
 
 /**
+ * A key that moved out may have signed elsewhere since: it comes back only
+ * with a file that knows at least what it signed here (L13).
+ * @throws ValidatorKeyError NEEDS_NEWER_SLASHING otherwise.
+ */
+async function assertNewerThanMoveOut(
+  vault: KeyVault,
+  params: ChainParams,
+  pubkey: string,
+  slashingJson: string | null,
+): Promise<void> {
+  if (readKeyState(vault.store, pubkey) !== ValidatorKeyState.MOVED_OUT) {
+    return;
+  }
+  const folder = await findHeldFolder(vault.nodeRoot, pubkey);
+  const exported =
+    folder === null ? null : await readFolderSlashingFile(folder);
+  if (exported === null) return;
+  const subject = {
+    pubkey,
+    genesisValidatorsRoot: params.genesisValidatorsRoot,
+  };
+  const before = highestSigned(exported, subject);
+  const brought =
+    slashingJson === null ? null : highestSigned(slashingJson, subject);
+  if (
+    brought === null ||
+    brought.slot < before.slot ||
+    brought.targetEpoch < before.targetEpoch
+  ) {
+    throw new ValidatorKeyError(
+      ValidatorKeyErrorCode.NEEDS_NEWER_SLASHING,
+      "The slashing file is older than the move-out export",
+    );
+  }
+}
+
+/**
  * Checks the key and its slashing file, encrypts the key with a new random
  * password (V4) and writes it to hold/.
  * @returns The public key.
@@ -102,6 +146,7 @@ export async function importValidatorKey(
     const { pubkey } = sealed;
     checkInterchange(slashingJson, { pubkey, genesisValidatorsRoot });
   }
+  await assertNewerThanMoveOut(vault, params, sealed.pubkey, slashingJson);
   assertNoKey(vault);
   const nowMs = vault.now();
   const stored = await savePassword(vault.passwords, sealed.password);
@@ -109,7 +154,8 @@ export async function importValidatorKey(
     nowMs,
     slashingJson,
   });
-  setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.IMPORTED_HELD);
+  setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.HELD);
+  setHoldReason(vault.store, sealed.pubkey, HoldReason.IMPORTED);
   writeKeyRecord(vault.store, {
     pubkey: sealed.pubkey,
     origin: KeyOrigin.IMPORTED,

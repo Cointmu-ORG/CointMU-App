@@ -101,7 +101,15 @@
     "depositConfirm": "Отправить депозит",
     "depositCancel": "Отмена",
     "fullDownloadConfirm": "Загрузить",
-    "fullDownloadCancel": "Отмена"
+    "fullDownloadCancel": "Отмена",
+    "trayValidatorNone": "Валидатор: не запущен",
+    "trayValidatorWaitingForSync": "Валидатор: ждёт синхронизации узла",
+    "trayValidatorDoppelganger": "Валидатор: сначала проверяет сеть",
+    "trayValidatorActive": "Валидатор: активен",
+    "trayValidatorHeld": "Валидатор: приостановлен",
+    "trayValidatorBlocked": "Валидатор: заблокирован, он работает в другом месте",
+    "trayValidatorMovedOut": "Валидатор: перенесён",
+    "trayValidatorExited": "Валидатор: вышел"
   },
   "update": {
     "readyTitle": "Обновление готово",

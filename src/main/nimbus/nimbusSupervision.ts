@@ -1,5 +1,10 @@
 import { ValidatorKeyState } from "../../bridge/validator-keys";
-import { type KeyStore, setKeyStates } from "../validatorKeys/keyRecord";
+import {
+  type KeyStore,
+  setKeyStates,
+  setLastRunEndMs,
+  writeClearEpochs,
+} from "../validatorKeys/keyRecord";
 import {
   decideNimbusExit,
   hasValidatorKeys,
@@ -27,6 +32,13 @@ export interface NimbusSupervisionDeps {
   readonly onGiveUp: (cause: unknown) => void;
 }
 
+/** Exit 129: the key ran here until now and was seen elsewhere (L4, L9). */
+function blockKey(store: KeyStore, pubkey: string, nowMs: number): void {
+  setKeyStates(store, [pubkey], ValidatorKeyState.BLOCKED);
+  setLastRunEndMs(store, [pubkey], nowMs);
+  writeClearEpochs(store, pubkey, []);
+}
+
 /** Waits for one exit and acts on it; returns the next Nimbus, or null to end. */
 async function handleExit(
   deps: NimbusSupervisionDeps,
@@ -48,11 +60,13 @@ async function handleExit(
     return null;
   }
   if (action.kind === "hold-keys-and-restart") {
-    // A failed move throws: Nimbus must not restart with the key (R9).
-    setKeyStates(
-      deps.store,
-      await moveValidatorKeysToHold(deps.nodeRoot, nowMs),
-      ValidatorKeyState.BLOCKED,
+    // A failed move throws: Nimbus must not restart with the key (R9). Each
+    // key is marked as it moves, so one that fails leaves the rest marked.
+    await moveValidatorKeysToHold(
+      deps.nodeRoot,
+      nowMs,
+      () => true,
+      (pubkey) => blockKey(deps.store, pubkey, nowMs),
     );
     console.warn("[nimbus:exit] Doppelganger exit; keys moved to hold");
   } else {

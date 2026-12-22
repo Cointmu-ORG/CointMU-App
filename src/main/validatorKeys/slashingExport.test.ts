@@ -52,7 +52,7 @@ describe("readSlashingProtection", () => {
   let runNimbus: ReturnType<typeof vi.fn<SlashingExportDeps["runNimbus"]>>;
   let exported: string | null;
 
-  const read = (record = CREATED): Promise<string> =>
+  const read = (record = CREATED, lastRunEndMs = 0): Promise<string> =>
     readSlashingProtection(
       {
         nodeRoot: root,
@@ -61,6 +61,7 @@ describe("readSlashingProtection", () => {
         runNimbus,
       },
       record,
+      lastRunEndMs,
     );
   async function addDatabase(): Promise<void> {
     const validators = join(root, "nimbus", "validators");
@@ -136,4 +137,22 @@ describe("readSlashingProtection", () => {
       code: "NO_SLASHING_HISTORY",
     });
   });
+
+  it.each([
+    ["without a file", SlashingProtection.CONFIRMED_NONE],
+    ["with a file", SlashingProtection.FILE],
+  ])(
+    "asks Nimbus for an imported key %s once it ran here (L14)",
+    async (_, slashingProtection) => {
+      await addDatabase();
+      const record = {
+        ...CREATED,
+        origin: KeyOrigin.IMPORTED,
+        slashingProtection,
+      };
+
+      expect(JSON.parse(await read(record, 1))).toEqual(JSON.parse(SIGNED));
+      expect(runNimbus).toHaveBeenCalledOnce();
+    },
+  );
 });

@@ -32,16 +32,49 @@ export const SlashingProtection = {
 export type SlashingProtection =
   (typeof SlashingProtection)[keyof typeof SlashingProtection];
 
-/** Key states of phase 12; phase 14 owns the rest of the state machine. */
+/** The key's state in the store (design 3.3, phase 14 ruling L1). */
 export const ValidatorKeyState = {
   ACTIVE_HERE: "active-here",
-  /** Doppelganger exit (R9): the key was moved to hold/. */
+  /** In hold/ until the liveness check releases it (HoldReason says why). */
+  HELD: "held",
+  /** Live elsewhere (the liveness check or exit 129); the user must act. */
   BLOCKED: "blocked",
-  /** Imported, in hold/, until phase 14's checks release it. */
-  IMPORTED_HELD: "imported-held",
+  /** Moved to another install with its slashing data. */
+  MOVED_OUT: "moved-out",
+  /** The chain says the validator has exited. */
+  EXITED: "exited",
 } as const;
 export type ValidatorKeyState =
   (typeof ValidatorKeyState)[keyof typeof ValidatorKeyState];
+
+/** Why a key is held. */
+export const HoldReason = {
+  /** Imported; waits for the check (3.1). */
+  IMPORTED: "imported",
+  /** Fewer than two gateways answered the check. */
+  UNCHECKED: "unchecked",
+  /** An older Nimbus of this app could not be confirmed stopped. */
+  ORPHAN: "orphan",
+  /** The user said the other machine is stopped; waits for the check. */
+  RECHECK: "recheck",
+} as const;
+export type HoldReason = (typeof HoldReason)[keyof typeof HoldReason];
+
+/** What the validator does now, for the node card and the tray (L10). */
+export const ValidatorRunState = {
+  /** No key runs here: none, or full mode is off. */
+  NONE: "none",
+  WAITING_FOR_SYNC: "waiting-for-sync",
+  /** Nimbus listens before it attests or proposes (N10). */
+  DOPPELGANGER: "doppelganger",
+  ACTIVE: "active",
+  HELD: "held",
+  BLOCKED: "blocked",
+  MOVED_OUT: "moved-out",
+  EXITED: "exited",
+} as const;
+export type ValidatorRunState =
+  (typeof ValidatorRunState)[keyof typeof ValidatorRunState];
 
 /** The single display of a new mnemonic. Never store or log it. */
 export interface CreateKeyDisplay {
@@ -110,6 +143,16 @@ export const ValidatorKeyErrorCode = {
   BROADCAST_FAILED: "BROADCAST_FAILED",
   /** No server answered the broadcast, so it may or may not be sent. */
   BROADCAST_UNKNOWN: "BROADCAST_UNKNOWN",
+  /** The move-out password is shorter than 8 characters (phase 14 L12). */
+  PASSWORD_TOO_SHORT: "PASSWORD_TOO_SHORT",
+  /** A full-mode start runs; the key cannot move now. */
+  NODE_STARTING: "NODE_STARTING",
+  /** Nimbus did not give the key up; it stays here, unchanged. */
+  MOVE_OUT_FAILED: "MOVE_OUT_FAILED",
+  /** The picked folder has a file of that name; nothing was written. */
+  FILE_EXISTS: "FILE_EXISTS",
+  /** A moved-out key comes back only with a newer slashing file (L13). */
+  NEEDS_NEWER_SLASHING: "NEEDS_NEWER_SLASHING",
   /** Anything else; the log says more. */
   UNKNOWN: "UNKNOWN",
 } as const;
@@ -154,4 +197,23 @@ export interface ValidatorKeysApi {
   cancelImport: () => Answer<void>;
   /** @returns Whether the file was saved. */
   exportSlashing: (dialogText: DialogText) => Answer<boolean>;
+  /** @returns The run state; null without a key. */
+  getRunState: () => Promise<ValidatorRunState | null>;
+  /** @returns Stops listening. */
+  onRunState: (
+    callback: (state: ValidatorRunState | null) => void,
+  ) => () => void;
+  /** The blocked alert's "I stopped the other one": the key waits held. */
+  confirmOtherStopped: () => Answer<void>;
+  /**
+   * Moves the key to another install (phase 14 L12).
+   * @returns False when the user closed the folder dialog.
+   */
+  moveOut: (request: MoveOutRequest) => Answer<boolean>;
+}
+
+export interface MoveOutRequest {
+  /** Encrypts the written keystore; at least 8 characters. */
+  readonly password: string;
+  readonly dialogText: DialogText;
 }

@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Ready. The key loads each time full mode starts. The validator then waits about {{minutes}} minutes to see that the key is not running anywhere else.",
       "blocked": "Stopped. This key was seen running somewhere else, so it does not run here any more.",
-      "imported-held": "Key imported. It will not run until the app has checked that it is not running anywhere else."
+      "held": "Key imported. It will not run until the app has checked that it is not running anywhere else.",
+      "moved-out": "Moved out. This key now belongs to another install. It runs here again only if you import it with a newer slashing protection file.",
+      "exited": "Exited. The chain says this validator has left, so it does not run here."
     },
     "error": {
       "INVALID_MNEMONIC": "The words are not valid. Start again.",
@@ -69,8 +71,43 @@
       "BROADCAST_FAILED": "The network refused the transaction. Nothing was sent.",
       "BROADCAST_UNKNOWN": "No server says whether the deposit was sent. Do not send it again; the app keeps checking.",
       "UNSUPPORTED_NETWORK": "This network has no validators yet.",
+      "PASSWORD_TOO_SHORT": "Use a password of at least 8 characters.",
+      "NODE_STARTING": "The node is starting. Try again once it runs.",
+      "MOVE_OUT_FAILED": "The node did not give the key up, so it stays here unchanged. Try again in a minute.",
+      "FILE_EXISTS": "That folder already has a key file of that name. Pick another folder; nothing was written.",
+      "NEEDS_NEWER_SLASHING": "This key moved out of this app. Import it with the slashing protection file from the install it moved to.",
       "UNKNOWN": "Something went wrong. Open the logs in Settings for details."
     }
+  },
+  "runState": {
+    "label": "Validator",
+    "none": "Not running",
+    "waiting-for-sync": "Waiting for the node to sync",
+    "doppelganger": "Checking the network; does not attest or propose yet",
+    "active": "Active",
+    "held": "Held until the app checks it runs nowhere else",
+    "blocked": "Stopped: seen running somewhere else",
+    "moved-out": "Moved to another install",
+    "exited": "Exited"
+  },
+  "blocked": {
+    "title": "Your validator key was seen running somewhere else",
+    "body": "The app stopped it here and put the key aside, so it cannot be slashed for signing twice. Stop the other copy first. Then press the button: the app checks the network again before the key runs here.",
+    "action": "I stopped the other one"
+  },
+  "moveOut": {
+    "action": "Move to another install",
+    "hint": "Takes the key out of this app and saves it with its signing history, so it can run somewhere else.",
+    "title": "Move the key to another install",
+    "warnTitle": "After this, the key no longer runs here",
+    "warn": "The app saves the key, encrypted with a new password, and its slashing protection file in a folder you pick. Import both files in the other install. To bring the key back here later, import it with the newer slashing protection file from that install.",
+    "passwordLabel": "New password for the key file",
+    "repeatLabel": "Type the password again",
+    "tooShort": "Use at least 8 characters.",
+    "mismatch": "The two passwords are not the same.",
+    "confirmAction": "Move out",
+    "pickFolder": "Choose a folder for the key files",
+    "notWritten": "No folder was picked. The key already left this app; press Move out again to save its files."
   },
   "validatorDeposit": {
     "intro": "The network lets this validator in after a deposit of {{amount}} CMU.",

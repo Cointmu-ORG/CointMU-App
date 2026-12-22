@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Bereit. Der Schlüssel wird bei jedem Start des Vollmodus geladen. Danach wartet der Validator etwa {{minutes}} Minuten, um zu prüfen, dass der Schlüssel nirgendwo sonst läuft.",
       "blocked": "Gestoppt. Dieser Schlüssel lief auch an einem anderen Ort, deshalb läuft er hier nicht mehr.",
-      "imported-held": "Schlüssel importiert. Er läuft erst, wenn die App geprüft hat, dass er nirgendwo sonst läuft."
+      "held": "Schlüssel importiert. Er läuft erst, wenn die App geprüft hat, dass er nirgendwo sonst läuft.",
+      "moved-out": "Umgezogen. Dieser Schlüssel gehört jetzt zu einer anderen Installation. Er läuft hier nur wieder, wenn Sie ihn mit einer neueren Slashing-Schutzdatei importieren.",
+      "exited": "Ausgetreten. Laut Chain hat dieser Validator das Netzwerk verlassen, daher läuft er hier nicht."
     },
     "error": {
       "INVALID_MNEMONIC": "Die Wörter sind ungültig. Beginnen Sie erneut.",
@@ -69,8 +71,43 @@
       "BROADCAST_FAILED": "Das Netzwerk hat die Transaktion abgelehnt. Es wurde nichts gesendet.",
       "BROADCAST_UNKNOWN": "Kein Server sagt, ob die Einzahlung gesendet wurde. Senden Sie sie nicht noch einmal; die App prüft weiter.",
       "UNSUPPORTED_NETWORK": "In diesem Netzwerk gibt es noch keine Validatoren.",
+      "PASSWORD_TOO_SHORT": "Verwenden Sie ein Passwort mit mindestens 8 Zeichen.",
+      "NODE_STARTING": "Der Knoten startet gerade. Versuchen Sie es erneut, sobald er läuft.",
+      "MOVE_OUT_FAILED": "Der Knoten hat den Schlüssel nicht freigegeben, er bleibt unverändert hier. Versuchen Sie es in einer Minute erneut.",
+      "FILE_EXISTS": "Dieser Ordner enthält bereits eine Schlüsseldatei mit diesem Namen. Wählen Sie einen anderen Ordner; es wurde nichts geschrieben.",
+      "NEEDS_NEWER_SLASHING": "Dieser Schlüssel wurde aus dieser App umgezogen. Importieren Sie ihn mit der Slashing-Schutzdatei der Installation, zu der er umgezogen ist.",
       "UNKNOWN": "Etwas ist schiefgelaufen. Details finden Sie in den Protokollen unter Einstellungen."
     }
+  },
+  "runState": {
+    "label": "Validator",
+    "none": "Läuft nicht",
+    "waiting-for-sync": "Wartet, bis der Knoten synchronisiert ist",
+    "doppelganger": "Prüft das Netzwerk; attestiert und schlägt noch keine Blöcke vor",
+    "active": "Aktiv",
+    "held": "Zurückgehalten, bis die App prüft, dass er nirgends sonst läuft",
+    "blocked": "Gestoppt: läuft woanders",
+    "moved-out": "Zu einer anderen Installation umgezogen",
+    "exited": "Ausgetreten"
+  },
+  "blocked": {
+    "title": "Ihr Validator-Schlüssel läuft auch an einem anderen Ort",
+    "body": "Die App hat ihn hier gestoppt und den Schlüssel beiseitegelegt, damit er nicht wegen doppelten Signierens bestraft wird. Stoppen Sie zuerst die andere Kopie. Drücken Sie dann die Schaltfläche: Die App prüft das Netzwerk erneut, bevor der Schlüssel hier läuft.",
+    "action": "Ich habe die andere gestoppt"
+  },
+  "moveOut": {
+    "action": "Zu einer anderen Installation umziehen",
+    "hint": "Nimmt den Schlüssel aus dieser App und speichert ihn mit seinem Signierverlauf, damit er anderswo laufen kann.",
+    "title": "Schlüssel zu einer anderen Installation umziehen",
+    "warnTitle": "Danach läuft der Schlüssel hier nicht mehr",
+    "warn": "Die App speichert den Schlüssel, verschlüsselt mit einem neuen Passwort, und seine Slashing-Schutzdatei in einem Ordner Ihrer Wahl. Importieren Sie beide Dateien in der anderen Installation. Um den Schlüssel später zurückzuholen, importieren Sie ihn mit der neueren Slashing-Schutzdatei aus dieser Installation.",
+    "passwordLabel": "Neues Passwort für die Schlüsseldatei",
+    "repeatLabel": "Passwort wiederholen",
+    "tooShort": "Verwenden Sie mindestens 8 Zeichen.",
+    "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+    "confirmAction": "Umziehen",
+    "pickFolder": "Ordner für die Schlüsseldateien wählen",
+    "notWritten": "Es wurde kein Ordner gewählt. Der Schlüssel hat diese App bereits verlassen; drücken Sie erneut Umziehen, um seine Dateien zu speichern."
   },
   "validatorDeposit": {
     "intro": "Das Netzwerk nimmt diesen Validator nach einer Einzahlung von {{amount}} CMU auf.",

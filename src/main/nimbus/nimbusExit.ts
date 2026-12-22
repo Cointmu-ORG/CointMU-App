@@ -64,9 +64,9 @@ async function listIfExists(dir: string): Promise<string[]> {
 const PUBKEY_FOLDER_RE = /^0x[0-9a-f]{96}$/i;
 
 async function listPubkeys(validators: string): Promise<string[]> {
-  return (await listIfExists(validators)).filter((name) =>
-    PUBKEY_FOLDER_RE.test(name),
-  );
+  return (await listIfExists(validators))
+    .filter((name) => PUBKEY_FOLDER_RE.test(name))
+    .sort();
 }
 
 /**
@@ -83,6 +83,7 @@ export async function hasValidatorKeys(root: string): Promise<boolean> {
  * @param root - The node root, `<userData>/node`.
  * @param nowMs - Names the hold folder, so a later hold never overwrites one.
  * @param shouldHold - Picks the keys to move; every key by default.
+ * @param onMoved - Hears each key once it moved, before the next one (minor 8).
  * @returns The pubkeys moved.
  * @throws When a key cannot be moved; that key stays where it was, and the
  *   caller must not restart Nimbus.
@@ -91,6 +92,7 @@ export async function moveValidatorKeysToHold(
   root: string,
   nowMs: number,
   shouldHold: (pubkey: string) => boolean = () => true,
+  onMoved: (pubkey: string) => void = () => undefined,
 ): Promise<readonly string[]> {
   const validators = join(root, "nimbus", "validators");
   const secrets = join(root, "nimbus", "secrets");
@@ -106,6 +108,7 @@ export async function moveValidatorKeysToHold(
       if ((err as NodeJS.ErrnoException).code !== ERROR_NOT_FOUND) throw err;
     }
     moved.push(pubkey);
+    onMoved(pubkey);
   }
   return moved;
 }

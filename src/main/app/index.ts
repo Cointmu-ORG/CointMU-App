@@ -53,9 +53,18 @@ import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
 import { registerValidatorDepositHandlers } from "../ipc/validatorDepositIpc";
 import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
+import { startHeldKeyWatch } from "../validatorKeys/appHeldKeyWatch";
+import { startValidatorRunState } from "./validatorRunState";
 import { appDepositSession } from "../validatorDeposit/appDeposit";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
-import { readAppSlashingProtection } from "../validatorKeys/appSlashingExport";
+import {
+  appSlashingExportDeps,
+  readAppSlashingProtection,
+} from "../validatorKeys/appSlashingExport";
+import { moveOut } from "../validatorKeys/moveOut";
+import { registerValidatorMoveOutHandlers } from "../ipc/validatorMoveOutIpc";
+import { runningKeymanager } from "../node/appKeymanager";
+import { isFullStackStarting } from "../node/fullStartupWiring";
 import { applyContentSecurityPolicy } from "./contentSecurityPolicy";
 import { startTokenScan, stopTokenScan } from "../tokens/tokenScanService";
 import { registerQuitHandler, setQuitConfirmation } from "./appQuit";
@@ -145,6 +154,14 @@ app.whenReady().then(async () => {
     readSlashing: readAppSlashingProtection,
   });
   onEveryWindowClose(app, dropValidatorSecrets);
+  registerValidatorMoveOutHandlers({
+    vault,
+    chainParams: () => getActiveProfile().chainParams,
+    keymanager: runningKeymanager,
+    isStarting: isFullStackStarting,
+    slashingDeps: appSlashingExportDeps,
+    moveOut,
+  });
   const deposit = appDepositSession(vault, getRpcPort);
   registerValidatorDepositHandlers(deposit);
   onEveryWindowClose(app, deposit.cancel);
@@ -180,7 +197,12 @@ app.whenReady().then(async () => {
     }
   });
 
+  const stopHeldKeyWatch = startHeldKeyWatch(store);
+  const stopValidatorRunState = startValidatorRunState(store);
+
   app.on("before-quit", () => {
+    stopHeldKeyWatch();
+    stopValidatorRunState();
     extSyncServer.close();
     stopTokenScan();
     gateways.stop();

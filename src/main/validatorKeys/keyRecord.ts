@@ -4,6 +4,7 @@
  * and writes these.
  */
 import {
+  HoldReason,
   KeyOrigin,
   PasswordStorage,
   SlashingProtection,
@@ -15,6 +16,10 @@ export const VALIDATOR_SECTION = "validator";
 export const KEY_RECORD_KEY = `${VALIDATOR_SECTION}.key`;
 /** Store map pubkey → key state (R9). */
 export const KEY_STATES_KEY = `${VALIDATOR_SECTION}.keyStates`;
+/** Store maps pubkey → hold reason, last run end (ms), clear epochs (L1, L4, L5). */
+export const HOLD_REASONS_KEY = `${VALIDATOR_SECTION}.holdReasons`;
+export const LAST_RUN_END_KEY = `${VALIDATOR_SECTION}.lastRunEndMs`;
+export const CLEAR_EPOCHS_KEY = `${VALIDATOR_SECTION}.clearEpochs`;
 
 /** @returns Whether a dotted store key is in the section only this module writes. */
 export function isValidatorSettingKey(key: string): boolean {
@@ -89,11 +94,25 @@ export function writeKeyRecord(
   store.set(KEY_RECORD_KEY, record);
 }
 
-function readKeyStates(store: KeyStore): Record<string, unknown> {
-  const stored = store.get(KEY_STATES_KEY);
+/** Reads one pubkey-keyed map of the section; anything else reads as empty. */
+function readMap(store: KeyStore, key: string): Record<string, unknown> {
+  const stored = store.get(key);
   return typeof stored === "object" && stored !== null && !Array.isArray(stored)
     ? { ...(stored as Record<string, unknown>) }
     : {};
+}
+
+function setInMap(
+  store: KeyStore,
+  key: string,
+  entries: Readonly<Record<string, unknown>>,
+): void {
+  const map = readMap(store, key);
+  for (const [pubkey, value] of Object.entries(entries)) {
+    if (value === null) delete map[pubkey];
+    else map[pubkey] = value;
+  }
+  store.set(key, map);
 }
 
 /** Sets one state for every given key and keeps the others. */
@@ -102,18 +121,85 @@ export function setKeyStates(
   pubkeys: readonly string[],
   state: ValidatorKeyState,
 ): void {
-  const states = readKeyStates(store);
-  for (const pubkey of pubkeys) states[pubkey] = state;
-  store.set(KEY_STATES_KEY, states);
+  setInMap(
+    store,
+    KEY_STATES_KEY,
+    Object.fromEntries(pubkeys.map((pubkey) => [pubkey, state])),
+  );
 }
+
+/** Phase 12 stored a held import as this (L1). */
+const LEGACY_IMPORTED_HELD = "imported-held";
 
 /** @returns The key's state; a missing or unknown one counts as blocked. */
 export function readKeyState(
   store: KeyStore,
   pubkey: string,
 ): ValidatorKeyState {
-  const state = readKeyStates(store)[pubkey];
+  const state = readMap(store, KEY_STATES_KEY)[pubkey];
+  if (state === LEGACY_IMPORTED_HELD) return ValidatorKeyState.HELD;
   return isOneOf(ValidatorKeyState, state)
     ? (state as ValidatorKeyState)
     : ValidatorKeyState.BLOCKED;
+}
+
+/** @returns Why the key is held, or null. */
+export function readHoldReason(
+  store: KeyStore,
+  pubkey: string,
+): HoldReason | null {
+  const reason = readMap(store, HOLD_REASONS_KEY)[pubkey];
+  return isOneOf(HoldReason, reason) ? (reason as HoldReason) : null;
+}
+
+/** Sets or, with null, removes the key's hold reason. */
+export function setHoldReason(
+  store: KeyStore,
+  pubkey: string,
+  reason: HoldReason | null,
+): void {
+  setInMap(store, HOLD_REASONS_KEY, { [pubkey]: reason });
+}
+
+/** @returns When a Nimbus of this app last stopped with the key; 0 = never (L4). */
+export function readLastRunEndMs(store: KeyStore, pubkey: string): number {
+  const value = readMap(store, LAST_RUN_END_KEY)[pubkey];
+  return isCount(value) ? (value as number) : 0;
+}
+
+/** Records a run's end for every given key; an older time never wins. */
+export function setLastRunEndMs(
+  store: KeyStore,
+  pubkeys: readonly string[],
+  atMs: number,
+): void {
+  setInMap(
+    store,
+    LAST_RUN_END_KEY,
+    Object.fromEntries(
+      pubkeys.map((pubkey) => [
+        pubkey,
+        Math.max(atMs, readLastRunEndMs(store, pubkey)),
+      ]),
+    ),
+  );
+}
+
+/** @returns The rewards epochs the check saw clear (L5), oldest first. */
+export function readClearEpochs(
+  store: KeyStore,
+  pubkey: string,
+): readonly number[] {
+  const value = readMap(store, CLEAR_EPOCHS_KEY)[pubkey];
+  return Array.isArray(value) && value.every(isCount)
+    ? (value as number[])
+    : [];
+}
+
+export function writeClearEpochs(
+  store: KeyStore,
+  pubkey: string,
+  epochs: readonly number[],
+): void {
+  setInMap(store, CLEAR_EPOCHS_KEY, { [pubkey]: [...epochs] });
 }

@@ -133,3 +133,48 @@ export function exportableInterchange(
   checkInterchange(result, subject);
   return result;
 }
+
+/** The newest signatures of a key; -1 where it signed nothing. */
+export interface HighestSigned {
+  readonly slot: bigint;
+  readonly targetEpoch: bigint;
+}
+
+const NONE = -1n;
+
+function highestOf(
+  entries: readonly JsonObject[],
+  list: string,
+  field: string,
+): bigint {
+  let highest = NONE;
+  for (const entry of entries) {
+    for (const item of entry[list] as readonly JsonObject[]) {
+      const value = BigInt(item[field] as string);
+      if (value > highest) highest = value;
+    }
+  }
+  return highest;
+}
+
+/**
+ * @param json - An EIP-3076 file.
+ * @param subject - The key and its network.
+ * @returns The key's highest signed slot and attestation target epoch
+ *   (phase 14: the import check and L13's "newer file").
+ * @throws ValidatorKeyError INVALID_SLASHING_FILE as checkInterchange does.
+ */
+export function highestSigned(
+  json: string,
+  subject: InterchangeSubject,
+): HighestSigned {
+  checkInterchange(json, subject);
+  const entries = entriesOf(
+    parse(json, subject.genesisValidatorsRoot),
+    subject.pubkey,
+  );
+  return {
+    slot: highestOf(entries, "signed_blocks", "slot"),
+    targetEpoch: highestOf(entries, "signed_attestations", "target_epoch"),
+  };
+}

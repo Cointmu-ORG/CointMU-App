@@ -99,7 +99,15 @@
     "depositConfirm": "Einzahlung senden",
     "depositCancel": "Abbrechen",
     "fullDownloadConfirm": "Herunterladen",
-    "fullDownloadCancel": "Abbrechen"
+    "fullDownloadCancel": "Abbrechen",
+    "trayValidatorNone": "Validator: läuft nicht",
+    "trayValidatorWaitingForSync": "Validator: wartet, bis der Knoten synchron ist",
+    "trayValidatorDoppelganger": "Validator: prüft zuerst das Netzwerk",
+    "trayValidatorActive": "Validator: aktiv",
+    "trayValidatorHeld": "Validator: angehalten",
+    "trayValidatorBlocked": "Validator: gesperrt, er läuft woanders",
+    "trayValidatorMovedOut": "Validator: umgezogen",
+    "trayValidatorExited": "Validator: ausgetreten"
   },
   "update": {
     "readyTitle": "Update bereit",

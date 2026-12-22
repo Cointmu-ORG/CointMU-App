@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Siap. Kunci dimuat setiap kali mode penuh dimulai. Setelah itu validator menunggu sekitar {{minutes}} menit untuk memastikan kunci tidak berjalan di tempat lain.",
       "blocked": "Dihentikan. Kunci ini terlihat berjalan di tempat lain, jadi tidak lagi berjalan di sini.",
-      "imported-held": "Kunci sudah diimpor. Kunci tidak akan berjalan sampai aplikasi memastikan kunci itu tidak berjalan di tempat lain."
+      "held": "Kunci sudah diimpor. Kunci tidak akan berjalan sampai aplikasi memastikan kunci itu tidak berjalan di tempat lain.",
+      "moved-out": "Dipindahkan. Kunci ini sekarang milik instalasi lain. Kunci hanya berjalan lagi di sini jika Anda mengimpornya dengan file perlindungan slashing yang lebih baru.",
+      "exited": "Keluar. Menurut chain, validator ini sudah keluar, jadi tidak berjalan di sini."
     },
     "error": {
       "INVALID_MNEMONIC": "Kata-katanya tidak valid. Mulai lagi.",
@@ -69,8 +71,43 @@
       "BROADCAST_FAILED": "Jaringan menolak transaksi. Tidak ada yang dikirim.",
       "BROADCAST_UNKNOWN": "Tidak ada server yang memastikan apakah deposit terkirim. Jangan kirim lagi; aplikasi terus memeriksa.",
       "UNSUPPORTED_NETWORK": "Jaringan ini belum memiliki validator.",
+      "PASSWORD_TOO_SHORT": "Gunakan kata sandi minimal 8 karakter.",
+      "NODE_STARTING": "Node sedang dimulai. Coba lagi setelah node berjalan.",
+      "MOVE_OUT_FAILED": "Node tidak melepaskan kunci, jadi kunci tetap di sini tanpa perubahan. Coba lagi sebentar lagi.",
+      "FILE_EXISTS": "Folder itu sudah berisi file kunci dengan nama yang sama. Pilih folder lain; tidak ada yang ditulis.",
+      "NEEDS_NEWER_SLASHING": "Kunci ini sudah dipindahkan dari aplikasi ini. Impor dengan file perlindungan slashing dari instalasi tempat kunci itu dipindahkan.",
       "UNKNOWN": "Terjadi kesalahan. Buka log di Pengaturan untuk melihat detailnya."
     }
+  },
+  "runState": {
+    "label": "Validator",
+    "none": "Tidak berjalan",
+    "waiting-for-sync": "Menunggu node selesai sinkronisasi",
+    "doppelganger": "Memeriksa jaringan; belum melakukan atestasi atau mengusulkan blok",
+    "active": "Aktif",
+    "held": "Ditahan sampai aplikasi memastikan kunci tidak berjalan di tempat lain",
+    "blocked": "Dihentikan: berjalan di tempat lain",
+    "moved-out": "Dipindahkan ke instalasi lain",
+    "exited": "Sudah keluar"
+  },
+  "blocked": {
+    "title": "Kunci validator Anda terlihat berjalan di tempat lain",
+    "body": "Aplikasi menghentikannya di sini dan menyisihkan kunci agar Anda tidak terkena slashing karena menandatangani dua kali. Hentikan salinan yang lain terlebih dahulu. Lalu tekan tombol: aplikasi memeriksa jaringan lagi sebelum kunci berjalan di sini.",
+    "action": "Saya sudah menghentikan yang lain"
+  },
+  "moveOut": {
+    "action": "Pindahkan ke instalasi lain",
+    "hint": "Mengeluarkan kunci dari aplikasi ini dan menyimpannya bersama riwayat penandatanganannya agar dapat berjalan di tempat lain.",
+    "title": "Pindahkan kunci ke instalasi lain",
+    "warnTitle": "Setelah ini, kunci tidak lagi berjalan di sini",
+    "warn": "Aplikasi menyimpan kunci, dienkripsi dengan kata sandi baru, dan file perlindungan slashing-nya ke folder yang Anda pilih. Impor kedua file di instalasi yang lain. Untuk mengembalikan kunci ke sini nanti, impor dengan file perlindungan slashing yang lebih baru dari instalasi itu.",
+    "passwordLabel": "Kata sandi baru untuk file kunci",
+    "repeatLabel": "Ketik ulang kata sandi",
+    "tooShort": "Gunakan minimal 8 karakter.",
+    "mismatch": "Kedua kata sandi tidak sama.",
+    "confirmAction": "Pindahkan",
+    "pickFolder": "Pilih folder untuk file kunci",
+    "notWritten": "Tidak ada folder yang dipilih. Kunci sudah keluar dari aplikasi ini; tekan Pindahkan lagi untuk menyimpan file-nya."
   },
   "validatorDeposit": {
     "intro": "Jaringan menerima validator ini setelah deposit sebesar {{amount}} CMU.",

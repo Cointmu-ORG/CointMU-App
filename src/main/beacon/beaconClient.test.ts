@@ -86,6 +86,30 @@ describe("beacon client requests", () => {
   });
 });
 
+describe("blockExists", () => {
+  it("is true for a header and false for a slot without a block", async () => {
+    const header = { data: { header: { message: { slot: "89853" } } } };
+    const found = fakeFetch(header);
+    const missed = fakeFetch({ code: 404, message: "NOT_FOUND" }, 404);
+
+    expect(await createBeaconClient(BASE, found).blockExists(89853)).toBe(true);
+    expect(await createBeaconClient(BASE, missed).blockExists(89854)).toBe(
+      false,
+    );
+    expect(String(found.mock.calls[0][0])).toBe(
+      `${BASE}/eth/v1/beacon/headers/89853`,
+    );
+  });
+
+  it("throws for any other failure", async () => {
+    const failing = fakeFetch({ code: 503 }, 503);
+
+    await expect(
+      createBeaconClient(BASE, failing).blockExists(1),
+    ).rejects.toBeInstanceOf(BeaconError);
+  });
+});
+
 describe("beacon client rejects bad responses", () => {
   const LIVE = { index: "0", is_live: true };
 

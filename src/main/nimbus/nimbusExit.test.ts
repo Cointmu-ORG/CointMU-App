@@ -143,6 +143,26 @@ describe("moveValidatorKeysToHold", () => {
     ]);
   });
 
+  it("reports each key as it moves, so one that fails leaves the others marked (minor 8)", async () => {
+    writeFixtureKey(nimbus);
+    const second = `0x${"cd".repeat(48)}`;
+    mkdirSync(join(nimbus, "validators", second), { recursive: true });
+    // The second key's hold folder is taken, so its move fails.
+    mkdirSync(join(root, "hold", `${second}-${NOW_MS}`));
+    const reported: string[] = [];
+
+    await expect(
+      moveValidatorKeysToHold(
+        root,
+        NOW_MS,
+        () => true,
+        (pubkey) => reported.push(pubkey),
+      ),
+    ).rejects.toThrow(/EEXIST/);
+
+    expect(reported).toEqual([FIXTURE_PUBKEY]);
+  });
+
   it.runIf(process.platform !== "win32")(
     "throws when hold cannot take the key, and leaves the key in place",
     async () => {

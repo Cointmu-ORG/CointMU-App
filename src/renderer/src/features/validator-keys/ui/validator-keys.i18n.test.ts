@@ -3,6 +3,7 @@ import {
   PasswordStorage,
   ValidatorKeyErrorCode,
   ValidatorKeyState,
+  ValidatorRunState,
 } from "@bridge/validator-keys";
 
 const LOCALES = ["de", "en", "es", "id", "ja", "ru", "zh"] as const;
@@ -13,6 +14,7 @@ interface StakingText {
     readonly error?: Record<string, string>;
     readonly rebuild?: string;
   };
+  readonly runState?: Record<string, string>;
 }
 interface SettingsText {
   readonly networkSettings: { readonly keyPassword?: Record<string, string> };
@@ -51,6 +53,14 @@ describe.each(LOCALES)("validator key text in %s", (locale) => {
 
   it("names the 24 words in the rebuild message", () => {
     expect(keys?.rebuild).toContain("24");
+  });
+
+  it("has a text for every run state", () => {
+    const text = staking[`../../../locales/${locale}/staking.json`];
+    const states = Object.keys(text?.runState ?? {}).filter(
+      (key) => key !== "label",
+    );
+    expect(states.sort()).toEqual(Object.values(ValidatorRunState).sort());
   });
 });
 

@@ -99,7 +99,15 @@
     "depositConfirm": "Send deposit",
     "depositCancel": "Cancel",
     "fullDownloadConfirm": "Download",
-    "fullDownloadCancel": "Cancel"
+    "fullDownloadCancel": "Cancel",
+    "trayValidatorNone": "Validator: not running",
+    "trayValidatorWaitingForSync": "Validator: waiting for the node to sync",
+    "trayValidatorDoppelganger": "Validator: checking the network first",
+    "trayValidatorActive": "Validator: active",
+    "trayValidatorHeld": "Validator: on hold",
+    "trayValidatorBlocked": "Validator: blocked, it runs somewhere else",
+    "trayValidatorMovedOut": "Validator: moved out",
+    "trayValidatorExited": "Validator: exited"
   },
   "update": {
     "readyTitle": "Update ready",

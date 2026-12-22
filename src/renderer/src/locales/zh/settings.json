@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "这就是当前文件夹。",
       "INSIDE_CURRENT": "请选择当前链数据文件夹之外的文件夹。",
+      "VALIDATOR_FOLDER": "此文件夹存放您的验证者密钥文件。请选择其他文件夹。",
       "NOT_EMPTY": "请选择空文件夹或新文件夹。",
       "NOT_WRITABLE": "CointMU 无法写入该文件夹。",
       "NOT_ENOUGH_SPACE": "该磁盘的可用空间不足。",

@@ -399,6 +399,15 @@ export interface MinerDistributionResult {
  * change; `{{name}}` placeholders are filled in main.
  */
 export interface ShellText {
+  /** The tray's validator line, one per ValidatorRunState (phase 14 L11). */
+  readonly trayValidatorNone: string;
+  readonly trayValidatorWaitingForSync: string;
+  readonly trayValidatorDoppelganger: string;
+  readonly trayValidatorActive: string;
+  readonly trayValidatorHeld: string;
+  readonly trayValidatorBlocked: string;
+  readonly trayValidatorMovedOut: string;
+  readonly trayValidatorExited: string;
   readonly trayOpen: string;
   readonly trayQuit: string;
   /** `{{percent}}` */
@@ -455,6 +464,8 @@ export interface ShellCapabilities {
 export const ChainDataMoveError = {
   SAME_FOLDER: "SAME_FOLDER",
   INSIDE_CURRENT: "INSIDE_CURRENT",
+  /** The folder is, holds or sits in the validator data (phase 14 L15). */
+  VALIDATOR_FOLDER: "VALIDATOR_FOLDER",
   NOT_EMPTY: "NOT_EMPTY",
   NOT_WRITABLE: "NOT_WRITABLE",
   NOT_ENOUGH_SPACE: "NOT_ENOUGH_SPACE",

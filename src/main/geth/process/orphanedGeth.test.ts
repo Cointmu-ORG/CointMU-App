@@ -33,7 +33,7 @@ function stopOrphanedGeth(
   root: string,
   gracefulTimeoutMs = 15_000,
   supervisor?: string,
-): Promise<void> {
+): Promise<boolean> {
   return stopOrphanedNode({
     client: "geth",
     root,
@@ -320,10 +320,12 @@ describe("stopNodeOrphans", () => {
       events.push(`start ${t.client} ${t.root}`);
       await new Promise((resolve) => setTimeout(resolve, 5));
       events.push(`done ${t.client} ${t.root}`);
+      return t.client === "nimbus";
     });
 
-    await stopNodeOrphans([NIMBUS, GETH, LEGACY], stopOne);
+    const stopped = await stopNodeOrphans([NIMBUS, GETH, LEGACY], stopOne);
 
+    expect(stopped).toEqual([NIMBUS]);
     expect(events).toEqual([
       `start nimbus ${NODE_ROOT}`,
       `done nimbus ${NODE_ROOT}`,
@@ -337,6 +339,7 @@ describe("stopNodeOrphans", () => {
   it("touches no geth while a Nimbus orphan is not confirmed gone", async () => {
     const stopOne = vi.fn(async (t: OrphanTarget) => {
       if (t.client === "nimbus") throw new Error("nimbus 77 is still running");
+      return false;
     });
 
     await expect(
@@ -422,7 +425,7 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
     // Stopped once: a second run finds no PID file and does nothing.
     await expect(
       stopOrphanedGeth(root, SHORT_GRACE_MS, supervisor),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(false);
   });
 
   it("kills a geth that ignores SIGINT", async () => {
@@ -495,7 +498,7 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
   });
 
   it("does nothing without a record", async () => {
-    await expect(stopOrphanedGeth(root)).resolves.toBeUndefined();
+    await expect(stopOrphanedGeth(root)).resolves.toBe(false);
   });
 
   /** A fake nimbus_beacon_node: no IPC endpoint, SIGINT handled or not. */
@@ -523,12 +526,13 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
     const exited = exitSignal(nimbus);
     writeNodePidFile("nimbus", root, nimbus.pid ?? -1);
 
-    await stopOrphanedNode({
+    const stopped = await stopOrphanedNode({
       client: "nimbus",
       root,
       gracefulTimeoutMs: SHORT_GRACE_MS,
     });
 
+    expect(stopped).toBe(true);
     expect(await exited).toBeNull();
     expect(nimbus.exitCode).toBe(0);
     expect(existsSync(join(root, "nimbus.pid"))).toBe(false);
@@ -552,12 +556,13 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
     const geth = await startFakeGeth({ datadir: join(root, "geth") });
     writeNodePidFile("nimbus", root, geth.pid ?? -1);
 
-    await stopOrphanedNode({
+    const stopped = await stopOrphanedNode({
       client: "nimbus",
       root,
       gracefulTimeoutMs: SHORT_GRACE_MS,
     });
 
+    expect(stopped).toBe(false);
     expect(geth.exitCode).toBeNull();
     expect(geth.signalCode).toBeNull();
   });

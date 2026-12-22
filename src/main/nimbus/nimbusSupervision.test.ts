@@ -10,7 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { KEY_STATES_KEY } from "../validatorKeys/keyRecord";
+import {
+  KEY_STATES_KEY,
+  readClearEpochs,
+  readLastRunEndMs,
+  writeClearEpochs,
+} from "../validatorKeys/keyRecord";
 import { DOPPELGANGER_EXIT_CODE } from "./nimbusExit";
 import {
   FIXTURE_PUBKEY,
@@ -108,6 +113,23 @@ describe("superviseNimbus", () => {
     });
     expect(readdirSync(join(root, "nimbus", "validators"))).toEqual([]);
     expect(d.sleep).not.toHaveBeenCalled();
+  });
+
+  it("records the exit as the key's last run and forgets its clear epochs", async () => {
+    writeFixtureKey(join(root, "nimbus"));
+    const store = memoryStore();
+    writeClearEpochs(store, FIXTURE_PUBKEY, [7, 8, 9]);
+    const d = deps({
+      first: exitingHandle(DOPPELGANGER_EXIT_CODE),
+      store,
+      now: () => 4321,
+    });
+
+    superviseNimbus(d);
+
+    await vi.waitFor(() => expect(d.onHandle).toHaveBeenCalled());
+    expect(readLastRunEndMs(store, FIXTURE_PUBKEY)).toBe(4321);
+    expect(readClearEpochs(store, FIXTURE_PUBKEY)).toEqual([]);
   });
 
   it.runIf(process.platform !== "win32")(

@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "Itu folder yang sedang dipakai.",
       "INSIDE_CURRENT": "Pilih folder di luar folder data chain saat ini.",
+      "VALIDATOR_FOLDER": "Folder ini menyimpan file kunci validator Anda. Pilih folder lain.",
       "NOT_EMPTY": "Pilih folder kosong atau baru.",
       "NOT_WRITABLE": "CointMU tidak bisa menulis ke folder itu.",
       "NOT_ENOUGH_SPACE": "Ruang kosong di drive itu tidak cukup.",

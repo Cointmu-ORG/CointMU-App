@@ -3,7 +3,7 @@
  * keystore Nimbus loads, the keystore in hold/ it never reads, and the
  * password file that exists only while Nimbus loads the key (3.1).
  */
-import { readdir, readFile, rm } from "node:fs/promises";
+import { readdir, readFile, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { IKeystore } from "@chainsafe/bls-keystore";
 import { makeOwnerOnlyDirs, writeOwnerOnlyFile } from "../node/nodeFiles";
@@ -127,6 +127,76 @@ export function readHeldSlashingFile(
 ): Promise<string> {
   const folder = join(root, "hold", `${folderName(pubkey)}-${nowMs}`);
   return readFile(join(folder, SLASHING_FILE), "utf8");
+}
+
+/** `<pubkey>-<ms>`: a hold folder, as nimbusExit.ts and writeHeldKeystore name it. */
+const HOLD_FOLDER_RE = /^(0x[0-9a-f]{96})-(\d+)$/;
+
+/**
+ * @param root - The node root, `<userData>/node`.
+ * @returns The newest hold folder of the key that still has its keystore,
+ *   or null.
+ */
+export async function findHeldFolder(
+  root: string,
+  pubkey: string,
+): Promise<string | null> {
+  const name = folderName(pubkey);
+  const holdDir = join(root, "hold");
+  const candidates = (await listIfExists(holdDir))
+    .map((entry) => HOLD_FOLDER_RE.exec(entry))
+    .filter((match) => match !== null && match[1] === name)
+    .map((match) => ({ name: match?.[0] ?? "", atMs: Number(match?.[2]) }))
+    .sort((a, b) => b.atMs - a.atMs);
+  for (const candidate of candidates) {
+    const folder = join(holdDir, candidate.name);
+    const files = await listIfExists(join(folder, "validator"));
+    if (files.includes(KEYSTORE_FILE)) return folder;
+  }
+  return null;
+}
+
+/** @returns The EIP-3076 file kept in a hold folder, or null. */
+export async function readFolderSlashingFile(
+  folder: string,
+): Promise<string | null> {
+  try {
+    return await readFile(join(folder, SLASHING_FILE), "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === ERROR_NOT_FOUND) return null;
+    throw err;
+  }
+}
+
+/** Keeps a move-out export next to the held keystore (phase 14 L12). */
+export function writeFolderSlashingFile(
+  folder: string,
+  json: string,
+): Promise<void> {
+  return writeOwnerOnlyFile(join(folder, SLASHING_FILE), json);
+}
+
+/** @returns The keystore of a hold folder, parsed; its shape is not checked. */
+export async function readFolderKeystore(folder: string): Promise<unknown> {
+  return JSON.parse(
+    await readFile(join(folder, "validator", KEYSTORE_FILE), "utf8"),
+  );
+}
+
+/**
+ * Moves a held keystore back where Nimbus loads it (phase 14 L5). The hold
+ * folder keeps the rest (slashing file, a held secret).
+ * @param folder - From findHeldFolder.
+ */
+export async function returnHeldKeystore(
+  root: string,
+  folder: string,
+  pubkey: string,
+): Promise<void> {
+  const nimbusDir = join(root, "nimbus");
+  const validators = join(nimbusDir, "validators");
+  await makeOwnerOnlyDirs([nimbusDir, validators]);
+  await rename(join(folder, "validator"), join(validators, folderName(pubkey)));
 }
 
 /** Writes the password Nimbus reads while it loads the key (S24). */

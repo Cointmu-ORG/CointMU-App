@@ -15,6 +15,7 @@ import {
 import { killGethProcess, spawnGethProcess } from "../geth/process/gethProcess";
 import {
   defaultDataRoot,
+  nodeRoot,
   resolveDataRoot,
   setDataRoot,
 } from "../geth/process/networkConfig";
@@ -68,7 +69,7 @@ export function registerChainDataHandlers(store: AppStore): void {
       });
       const path = picked.filePaths[0];
       if (picked.canceled || !path) return null;
-      const assessed = await assessTarget(resolveDataRoot(), path);
+      const assessed = await assessTarget(resolveDataRoot(), path, nodeRoot());
       pickedTarget = "error" in assessed ? null : path;
       return { path, ...assessed };
     },
@@ -84,6 +85,7 @@ export function registerChainDataHandlers(store: AppStore): void {
       pickedTarget = null;
       const result = await moveChainData(target, {
         currentRoot: resolveDataRoot,
+        nodeRoot: nodeRoot(),
         stopNode: killGethProcess,
         startNode: () => spawnGethProcess(store),
         saveRoot: (root) => {
@@ -99,7 +101,7 @@ export function registerChainDataHandlers(store: AppStore): void {
 
   ipcMain.handle(CHAINDATA_CHANNELS.DELETE_OLD, async (): Promise<void> => {
     if (!oldRoot) throw new Error("No chain data left behind by a move");
-    await deleteOldChainData(oldRoot, resolveDataRoot());
+    await deleteOldChainData(oldRoot, resolveDataRoot(), nodeRoot());
     oldRoot = null;
   });
 }

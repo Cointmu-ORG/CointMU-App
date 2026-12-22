@@ -32,6 +32,14 @@ const DEFAULT_SHELL_TEXT: ShellText = {
   depositKey: "Validator key",
   depositConfirm: "Send deposit",
   depositCancel: "Cancel",
+  trayValidatorNone: "Validator: not running",
+  trayValidatorWaitingForSync: "Validator: waiting for the node to sync",
+  trayValidatorDoppelganger: "Validator: checking the network first",
+  trayValidatorActive: "Validator: active",
+  trayValidatorHeld: "Validator: on hold",
+  trayValidatorBlocked: "Validator: blocked, it runs somewhere else",
+  trayValidatorMovedOut: "Validator: moved out",
+  trayValidatorExited: "Validator: exited",
 };
 
 let current: ShellText = DEFAULT_SHELL_TEXT;

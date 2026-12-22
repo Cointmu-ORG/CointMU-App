@@ -19,10 +19,15 @@ import {
   TOKEN_CHANNELS,
   VALIDATOR_DEPOSIT_CHANNELS,
   VALIDATOR_KEY_CHANNELS,
+  VALIDATOR_MOVE_CHANNELS,
+  VALIDATOR_RUN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
-import type { ValidatorKeysApi } from "../bridge/validator-keys";
+import type {
+  ValidatorKeysApi,
+  ValidatorRunState,
+} from "../bridge/validator-keys";
 import type {
   AccountCrossCheck,
   GatewayStatus,
@@ -78,6 +83,20 @@ const validatorKeys: ValidatorKeysApi = {
   cancelImport: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.IMPORT_CANCEL),
   exportSlashing: (dialogText) =>
     ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.EXPORT_SLASHING, dialogText),
+  getRunState: () => ipcRenderer.invoke(VALIDATOR_RUN_CHANNELS.GET_RUN_STATE),
+  onRunState: (callback) => {
+    const handler = (
+      _: Electron.IpcRendererEvent,
+      state: ValidatorRunState | null,
+    ): void => callback(state);
+    ipcRenderer.on(VALIDATOR_RUN_CHANNELS.RUN_STATE, handler);
+    return () =>
+      ipcRenderer.removeListener(VALIDATOR_RUN_CHANNELS.RUN_STATE, handler);
+  },
+  confirmOtherStopped: () =>
+    ipcRenderer.invoke(VALIDATOR_RUN_CHANNELS.CONFIRM_OTHER_STOPPED),
+  moveOut: (request) =>
+    ipcRenderer.invoke(VALIDATOR_MOVE_CHANNELS.MOVE_OUT, request),
 };
 
 const validatorDeposit: ValidatorDepositApi = {

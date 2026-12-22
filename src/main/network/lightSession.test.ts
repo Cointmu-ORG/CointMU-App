@@ -37,15 +37,20 @@ vi.mock("../geth/process/networkConfig", () => ({
 vi.mock("../geth/process/orphanedGeth", () => ({
   GETH_GRACEFUL_TIMEOUT_MS: 30_000,
   NIMBUS_GRACEFUL_TIMEOUT_MS: 20_000,
-  stopNodeOrphans: vi.fn(async () => undefined),
+  stopNodeOrphans: vi.fn(async () => []),
 }));
 
 vi.mock("../validatorKeys/startGuard", () => ({
   removeRecordedPassword: vi.fn(async () => undefined),
 }));
 
+vi.mock("../validatorKeys/keyGuard", () => ({
+  recordOrphanRunEnd: vi.fn(),
+}));
+
 const { removeRecordedPassword } = await import("../validatorKeys/startGuard");
 const { stopNodeOrphans } = await import("../geth/process/orphanedGeth");
+const { recordOrphanRunEnd } = await import("../validatorKeys/keyGuard");
 const { startExplorerIndex } =
   await import("../explorerIndex/explorerIndexService");
 const { getDevnetConfig } = await import("./devnetConfig");
@@ -129,6 +134,7 @@ describe("lightStartupSteps", () => {
     const order: string[] = [];
     vi.mocked(stopNodeOrphans).mockImplementationOnce(async () => {
       order.push("orphans");
+      return [];
     });
     vi.mocked(removeRecordedPassword).mockImplementationOnce(async () => {
       order.push("password");
@@ -141,6 +147,22 @@ describe("lightStartupSteps", () => {
       STORE,
       "/user-data/node",
     );
+  });
+
+  it("records the key's last run only when a Nimbus orphan was running (L4)", async () => {
+    const nimbus = {
+      client: "nimbus" as const,
+      root: "/user-data/node",
+      gracefulTimeoutMs: 20_000,
+    };
+    vi.mocked(stopNodeOrphans).mockResolvedValueOnce([]);
+    await stopNodeOrphansAtStart(STORE);
+    expect(recordOrphanRunEnd).not.toHaveBeenCalled();
+
+    vi.mocked(stopNodeOrphans).mockResolvedValueOnce([nimbus]);
+    await stopNodeOrphansAtStart(STORE);
+
+    expect(recordOrphanRunEnd).toHaveBeenCalledWith(STORE, expect.any(Number));
   });
 
   it("runs the orphan stop exactly once through the startup sequence", async () => {

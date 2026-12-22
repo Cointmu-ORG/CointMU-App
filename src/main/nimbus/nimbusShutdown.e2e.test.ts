@@ -433,7 +433,7 @@ describe.runIf(IS_ENABLED)("Nimbus and geth lifecycle", () => {
       );
       await stopNodeOrphans(targets, async (target) => {
         order.push(target.client);
-        await stopOrphanedNode(target);
+        return stopOrphanedNode(target);
       });
 
       const nimbusLog = await readFile(plan[1].logFile, "utf8");

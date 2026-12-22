@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "現在のフォルダーです。",
       "INSIDE_CURRENT": "現在のチェーンデータフォルダーの外にあるフォルダーを選んでください。",
+      "VALIDATOR_FOLDER": "このフォルダーにはバリデーターキーのファイルがあります。別のフォルダーを選んでください。",
       "NOT_EMPTY": "空のフォルダーまたは新しいフォルダーを選んでください。",
       "NOT_WRITABLE": "CointMU はそのフォルダーに書き込めません。",
       "NOT_ENOUGH_SPACE": "そのドライブの空き容量が足りません。",
