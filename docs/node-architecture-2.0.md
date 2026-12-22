@@ -338,7 +338,8 @@ crash path (O5).
   nimbus/         nimbus_beacon_node --data-dir (database)
   nimbus/validators/  keystores (0700)
   nimbus/secrets/     keystore passwords (0700, files 0600), see 3.1
-  hold/           keystores taken out of service (blocked or moved out), never read by Nimbus
+  hold/           keystores taken out of service (held, blocked or moved out), never read by Nimbus:
+                  hold/<pubkey>-<ms>/validator/keystore.json, secret, slashing_protection.json
   jwt.hex         32 random bytes, hex, 0600, created once
   keymanager.token   0600 (N11)
   geth.pid  nimbus.pid
@@ -371,12 +372,15 @@ port so the token-protected API and the open REST API stay apart. Every port goe
 **Start order** (after the window and IPC handlers exist, as `runNodeStartup` does today):
 
 1. Stop orphans: Nimbus first, then geth. A Nimbus orphan holds the validator keys; it must be
-   confirmed gone before anything else ([3.3](#33-safety-against-slashing)).
+   confirmed gone before anything else ([3.3](#33-safety-against-slashing)). If the stop cannot
+   be confirmed, the key moves to `hold/` (`held`, reason `orphan`) and the start is refused.
 2. Prepare: verify binaries (2.2), copy the profile's `chainConfig` and check its sha256 (N12),
    create `jwt.hex` and `keymanager.token`, scan ports.
 3. Spawn geth. Ready when its IPC endpoint answers (`gethReadiness.ts`).
 4. Run the guard checks for the validator key, if there is one ([3.3](#33-safety-against-slashing)).
-   If they fail, the key goes to `hold/` first and Nimbus starts without it.
+   If they fail, the key goes to `hold/` first and Nimbus starts without it. A held key is
+   checked again once per epoch; when it is released and full mode runs, the full node
+   restarts, so the key always loads at a Nimbus start and doppelganger detection applies.
 5. Spawn Nimbus. Ready when `GET /eth/v1/node/health` answers 200 or 206.
 6. Open the startup gate.
 
@@ -402,6 +406,9 @@ machine measured the stops that needed a synced node, each by switching to light
 Nimbus 0.31 to 0.40 s and geth 0.06 to 0.26 s (3 stops); after 2 h 24 min following the head
 Nimbus 0.31 s and geth 0.13 s (1 stop). Nimbus stopped before geth every time. These stay far below both 15 s grace periods,
 so neither constant changes.
+**Exit 129** (doppelganger found): the supervisor moves each loaded key to `hold/` as `blocked`
+and records the exit time as the key's last run here; the header shows the red alert.
+
 **A killed main process** leaves Nimbus running on Linux and macOS (geth has its watcher,
 Nimbus has none); the next start stops it as an orphan first (seen on the devnet run: stopped in
 0.45 s, then geth and Nimbus started).
@@ -785,20 +792,36 @@ goes through the existing wallet signing and approval path, with the decoded fie
   2. Before Nimbus starts with a key, the orphan step must have **confirmed** that no older Nimbus
      of ours is alive. If it cannot confirm, the key goes to `hold/` and Nimbus starts without it.
   3. **Pre-start liveness check: the primary guard** (phase 14). Before Nimbus starts with a key,
-     the app checks the key's index for the last 3 finished epochs through **at least 2 beacon
-     gateways**. It uses data from blocks, not gossip: attestation rewards
-     (`POST /eth/v1/beacon/rewards/attestations/{epoch}`; an included attestation earns a positive
-     source reward) and the proposers of the blocks in those epochs [S33]. The exact reward
-     semantics on the devnet are **UNVERIFIED** until the phase 14 tests. If any gateway shows the
-     key live, or fewer than 2 gateways answer, the key goes to `hold/` with "This validator is
-     running somewhere else" and Nimbus starts without it. The gossip-based
-     `POST /eth/v1/validator/liveness/{epoch}` (used by #183) may add a signal, but is never the
-     only one. The devnet proxy allows both calls.
-  4. Each key has a state in the store: `active-here`, `blocked`, `moved-out`, `exited`. "Move
-     validator" deletes the key through the keymanager API, saves the returned slashing protection
-     data with the keystore to a file the user chooses, moves the keystore to `hold/`, and sets
-     `moved-out`. A `moved-out` key is never loaded again in this install unless it is re-imported
-     with a newer slashing file.
+     the app checks the key's index through **both beacon gateways**, and each must answer every
+     read. Three kinds of evidence must all be clear [S33]:
+     - attestation rewards (`POST /eth/v1/beacon/rewards/attestations/{epoch}`) for epoch
+       `current - 2`: a `source` reward of **0 or more** means the key attested;
+     - proposer duties for `current - 2` to `current`: a proposer slot that has a block means the
+       key proposed;
+     - gossip liveness (`POST /eth/v1/validator/liveness/{epoch}`) for `current - 1` and `current`.
+     - **Measured on the devnet, 2026-12-22.** Online validators 0 and 63 had `source` +302876
+       and +331270; offline validator 56 had `source` −302525, `target` −561832 and `head` 0. A
+       missed head gives 0, so `head` cannot tell them apart. In an inactivity leak a correct
+       source vote earns 0, so the rule is `>= 0`, never `> 0`.
+     - The gateways keep no older states, so the window is read from the clock epoch. Epochs
+       before the key's activation, after its exit, or before this install's own last run are
+       skipped.
+     - If either gateway shows the key live, the key goes to `hold/` as `blocked` with a red
+       alert. If a gateway does not answer, the key goes to `hold/` as `held` (`unchecked`), and
+       Nimbus starts without it. A held key returns once the checks have seen 3 consecutive clear
+       rewards epochs, all after its last run here and all finalized on both gateways.
+     - **Devnet note.** One of the two devnet gateways (Nimbus) lags far behind
+       (`execution_optimistic: true`) and refuses proposer duties and liveness. Until it catches
+       up, every key on the devnet stays `held` (`unchecked`). This is the fail-closed behaviour
+       above; the maintainers own that gateway.
+  4. Each key has a state in the store: `active-here`, `held`, `blocked`, `moved-out`, `exited`.
+     "Move validator" deletes the key through the keymanager API (or exports with `slashingdb`
+     when Nimbus does not run), moves the keystore to `hold/` with its slashing protection data,
+     and sets `moved-out`. Then it writes the keystore, encrypted again with a password the user
+     types twice (at least 8 characters), and the EIP-3076 file into a folder the user picks,
+     never over an existing file. A `moved-out` key is never loaded again in this install unless
+     it is re-imported with a slashing file whose highest signed slot and target epoch are at
+     least those of the move-out export.
      - **Moving to another machine** needs the old one stopped first. The new machine starts the
        key only after the pre-start check has seen **no liveness for at least 3 finalized epochs**
        since the stop. An imported key waits the same way, and the UI shows the wait instead of
@@ -806,7 +829,10 @@ goes through the existing wallet signing and approval path, with the decoded fie
   5. Doppelganger detection is the last line, never the main guard: it missed on the devnet
      (run 3 above).
 - The validator state shows in the node-status card and the tray icon at all times. `blocked` is
-  red and needs the user's action.
+  red and needs the user's action: "I stopped the other one" sends the key back to `held`, so
+  it waits for 3 clear finalized epochs again. Run states: `none`, `waiting-for-sync`,
+  `doppelganger` (until the start of epoch `epochOf(synced) + 3`), `active`, `held`, `blocked`,
+  `moved-out`, `exited`.
 
 ### 3.4 Keymanager API (N11)
 
