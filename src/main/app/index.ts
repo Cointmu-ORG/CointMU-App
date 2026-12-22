@@ -54,6 +54,7 @@ import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
 import { registerValidatorDepositHandlers } from "../ipc/validatorDepositIpc";
 import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
 import { startHeldKeyWatch } from "../validatorKeys/appHeldKeyWatch";
+import { startValidatorRunState } from "./validatorRunState";
 import { appDepositSession } from "../validatorDeposit/appDeposit";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
 import { readAppSlashingProtection } from "../validatorKeys/appSlashingExport";
@@ -182,9 +183,11 @@ app.whenReady().then(async () => {
   });
 
   const stopHeldKeyWatch = startHeldKeyWatch(store);
+  const stopValidatorRunState = startValidatorRunState(store);
 
   app.on("before-quit", () => {
     stopHeldKeyWatch();
+    stopValidatorRunState();
     extSyncServer.close();
     stopTokenScan();
     gateways.stop();

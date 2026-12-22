@@ -98,7 +98,15 @@
     "depositConfirm": "Kirim deposit",
     "depositCancel": "Batal",
     "fullDownloadConfirm": "Unduh",
-    "fullDownloadCancel": "Batal"
+    "fullDownloadCancel": "Batal",
+    "trayValidatorNone": "Validator: tidak berjalan",
+    "trayValidatorWaitingForSync": "Validator: menunggu node selesai sinkron",
+    "trayValidatorDoppelganger": "Validator: memeriksa jaringan dulu",
+    "trayValidatorActive": "Validator: aktif",
+    "trayValidatorHeld": "Validator: ditahan",
+    "trayValidatorBlocked": "Validator: diblokir, berjalan di tempat lain",
+    "trayValidatorMovedOut": "Validator: dipindahkan",
+    "trayValidatorExited": "Validator: sudah keluar"
   },
   "update": {
     "readyTitle": "Pembaruan siap",

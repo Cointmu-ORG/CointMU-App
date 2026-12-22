@@ -42,6 +42,14 @@ function buildShellText(t: TFunction): ShellText {
     depositKey: t("common:shell.depositKey"),
     depositConfirm: t("common:shell.depositConfirm"),
     depositCancel: t("common:shell.depositCancel"),
+    trayValidatorNone: t("common:shell.trayValidatorNone"),
+    trayValidatorWaitingForSync: t("common:shell.trayValidatorWaitingForSync"),
+    trayValidatorDoppelganger: t("common:shell.trayValidatorDoppelganger"),
+    trayValidatorActive: t("common:shell.trayValidatorActive"),
+    trayValidatorHeld: t("common:shell.trayValidatorHeld"),
+    trayValidatorBlocked: t("common:shell.trayValidatorBlocked"),
+    trayValidatorMovedOut: t("common:shell.trayValidatorMovedOut"),
+    trayValidatorExited: t("common:shell.trayValidatorExited"),
   };
 }
 

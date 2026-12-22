@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildTrayMenuTemplate, describeTrayStatus } from "./tray";
+import { ValidatorRunState } from "../../bridge/validator-keys";
+import {
+  buildTrayMenuTemplate,
+  describeTrayStatus,
+  describeValidatorLine,
+} from "./tray";
 import { fillText, parseShellText } from "./shellText";
 import { detectTraySupport } from "./traySupport";
 import { syncPercentOf } from "../geth/rpc/nodeStatus";
@@ -33,7 +38,34 @@ const TEXT: ShellText = {
   depositKey: "Key",
   depositConfirm: "Send",
   depositCancel: "Cancel",
+  trayValidatorNone: "Validator: not running",
+  trayValidatorWaitingForSync: "Validator: waiting for sync",
+  trayValidatorDoppelganger: "Validator: checking",
+  trayValidatorActive: "Validator: active",
+  trayValidatorHeld: "Validator: held",
+  trayValidatorBlocked: "Validator: blocked",
+  trayValidatorMovedOut: "Validator: moved out",
+  trayValidatorExited: "Validator: exited",
 };
+
+describe("describeValidatorLine", () => {
+  it("shows no line without a key", () => {
+    expect(describeValidatorLine(null, TEXT)).toBeNull();
+  });
+
+  it.each([
+    [ValidatorRunState.NONE, "Validator: not running"],
+    [ValidatorRunState.WAITING_FOR_SYNC, "Validator: waiting for sync"],
+    [ValidatorRunState.DOPPELGANGER, "Validator: checking"],
+    [ValidatorRunState.ACTIVE, "Validator: active"],
+    [ValidatorRunState.HELD, "Validator: held"],
+    [ValidatorRunState.BLOCKED, "Validator: blocked"],
+    [ValidatorRunState.MOVED_OUT, "Validator: moved out"],
+    [ValidatorRunState.EXITED, "Validator: exited"],
+  ])("shows one line for %s", (state, line) => {
+    expect(describeValidatorLine(state, TEXT)).toBe(line);
+  });
+});
 
 describe("describeTrayStatus", () => {
   it("lists sync and peers, and no mining", () => {

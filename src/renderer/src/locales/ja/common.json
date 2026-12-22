@@ -98,7 +98,15 @@
     "depositConfirm": "入金を送信",
     "depositCancel": "キャンセル",
     "fullDownloadConfirm": "ダウンロード",
-    "fullDownloadCancel": "キャンセル"
+    "fullDownloadCancel": "キャンセル",
+    "trayValidatorNone": "バリデーター: 停止中",
+    "trayValidatorWaitingForSync": "バリデーター: ノードの同期待ち",
+    "trayValidatorDoppelganger": "バリデーター: まずネットワークを確認中",
+    "trayValidatorActive": "バリデーター: 稼働中",
+    "trayValidatorHeld": "バリデーター: 保留中",
+    "trayValidatorBlocked": "バリデーター: ブロック中、別の場所で動いています",
+    "trayValidatorMovedOut": "バリデーター: 移動済み",
+    "trayValidatorExited": "バリデーター: 退出済み"
   },
   "update": {
     "readyTitle": "アップデートの準備完了",

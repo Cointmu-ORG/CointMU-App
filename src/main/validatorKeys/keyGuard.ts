@@ -175,6 +175,23 @@ export function holdKeysForOrphan(vault: KeyVault): Promise<void> {
 }
 
 /**
+ * The user stopped the other machine (L8): a blocked key is held, and its
+ * last run kept, so the guard waits for 3 clear epochs before it loads.
+ * @returns Whether the key was blocked.
+ */
+export function markOtherStopped(store: KeyStore): boolean {
+  const record = readRecordOrNone(store);
+  if (record === null) return false;
+  if (readKeyState(store, record.pubkey) !== ValidatorKeyState.BLOCKED) {
+    return false;
+  }
+  setKeyStates(store, [record.pubkey], ValidatorKeyState.HELD);
+  setHoldReason(store, record.pubkey, HoldReason.RECHECK);
+  writeClearEpochs(store, record.pubkey, []);
+  return true;
+}
+
+/**
  * An orphan Nimbus of this app was stopped: it may have run the key until
  * now, so the guard skips the epochs before (L4).
  */

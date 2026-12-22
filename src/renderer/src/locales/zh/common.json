@@ -98,7 +98,15 @@
     "depositConfirm": "发送存款",
     "depositCancel": "取消",
     "fullDownloadConfirm": "下载",
-    "fullDownloadCancel": "取消"
+    "fullDownloadCancel": "取消",
+    "trayValidatorNone": "验证者：未运行",
+    "trayValidatorWaitingForSync": "验证者：等待节点同步",
+    "trayValidatorDoppelganger": "验证者：正在先检查网络",
+    "trayValidatorActive": "验证者：运行中",
+    "trayValidatorHeld": "验证者：已暂停",
+    "trayValidatorBlocked": "验证者：已阻止，它正在别处运行",
+    "trayValidatorMovedOut": "验证者：已迁出",
+    "trayValidatorExited": "验证者：已退出"
   },
   "update": {
     "readyTitle": "更新已就绪",

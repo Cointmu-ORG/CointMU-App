@@ -399,6 +399,15 @@ export interface MinerDistributionResult {
  * change; `{{name}}` placeholders are filled in main.
  */
 export interface ShellText {
+  /** The tray's validator line, one per ValidatorRunState (phase 14 L11). */
+  readonly trayValidatorNone: string;
+  readonly trayValidatorWaitingForSync: string;
+  readonly trayValidatorDoppelganger: string;
+  readonly trayValidatorActive: string;
+  readonly trayValidatorHeld: string;
+  readonly trayValidatorBlocked: string;
+  readonly trayValidatorMovedOut: string;
+  readonly trayValidatorExited: string;
   readonly trayOpen: string;
   readonly trayQuit: string;
   /** `{{percent}}` */

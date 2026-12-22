@@ -187,4 +187,12 @@ export interface ValidatorKeysApi {
   cancelImport: () => Answer<void>;
   /** @returns Whether the file was saved. */
   exportSlashing: (dialogText: DialogText) => Answer<boolean>;
+  /** @returns The run state; null without a key. */
+  getRunState: () => Promise<ValidatorRunState | null>;
+  /** @returns Stops listening. */
+  onRunState: (
+    callback: (state: ValidatorRunState | null) => void,
+  ) => () => void;
+  /** The blocked alert's "I stopped the other one": the key waits held. */
+  confirmOtherStopped: () => Answer<void>;
 }

@@ -61,6 +61,16 @@ export const VALIDATOR_KEY_CHANNELS = {
   EXPORT_SLASHING: "validator:export-slashing",
 } as const;
 
+/** The validator's run state (phase 14 L8, L10): enums out, nothing in. */
+export const VALIDATOR_RUN_CHANNELS = {
+  /** The run state now. */
+  GET_RUN_STATE: "validator:get-run-state",
+  /** Main pushes each new run state. */
+  RUN_STATE: "validator:run-state",
+  /** "I stopped the other one" on the blocked alert. */
+  CONFIRM_OTHER_STOPPED: "validator:confirm-other-stopped",
+} as const;
+
 /** The 32 CMU deposit (design 3.2): an enum and a signed transaction come in. */
 export const VALIDATOR_DEPOSIT_CHANNELS = {
   GET_STATE: "validator:deposit-state",
