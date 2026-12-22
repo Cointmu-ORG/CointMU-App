@@ -94,6 +94,29 @@ describe("buildApprovalView", () => {
     );
   });
 
+  it("shows the decoded fields of a validator deposit", () => {
+    const word = (hex) => hex.padStart(64, "0");
+    const pubkey = "ab".repeat(48);
+    const credentials = `01${"00".repeat(11)}${"11".repeat(20)}`;
+    const data = `0x22895118${word("80")}${word("e0")}${word("120")}${"ef".repeat(32)}${word("30")}${pubkey}${"00".repeat(16)}${word("20")}${credentials}${word("60")}${"cd".repeat(96)}`;
+    const view = buildApprovalView({
+      origin: ORIGIN,
+      request: {
+        kind: SigningKind.SEND_TRANSACTION,
+        address: ACCOUNT,
+        payload: { to: RECIPIENT, value: "0x1bc16d674ec800000", data },
+      },
+    });
+    expect(view.rows.slice(2).map((row) => row.value)).toEqual([
+      RECIPIENT,
+      "32 CMU",
+      `0x${pubkey}`,
+      `0x${credentials}`,
+      data,
+    ]);
+    expect(view.warningKey).toBe(WarningKey.CONTRACT_DATA);
+  });
+
   it("warns about contract creation", () => {
     const view = buildApprovalView({
       origin: ORIGIN,

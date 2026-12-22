@@ -10,13 +10,13 @@ import { PROBE_TIMEOUT_MS } from "../network/gatewayProbe";
 import { getGatewaySelector } from "../network/gatewayRpc";
 import {
   checkLocalNode,
+  LOCAL_ENDPOINT_ID,
   parseNodeSyncing,
   type LocalSyncInput,
 } from "../network/localNodeSource";
 
 /** One check per devnet slot is enough to follow the head. */
 const LOCAL_NODE_POLL_MS = 12_000;
-const LOCAL_ENDPOINT_ID = "local";
 const LOCALHOST_ADDR = "127.0.0.1";
 const SYNCING_ROUTE = "/eth/v1/node/syncing";
 

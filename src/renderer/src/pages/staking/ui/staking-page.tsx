@@ -1,5 +1,6 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
+import type { DerivedAccount } from "@/entities/account";
 import {
   useStakingSnapshot,
   type StakingSnapshotState,
@@ -10,8 +11,10 @@ import {
   useTrackedValidators,
 } from "@/features/staking-validator";
 import { ValidatorKeyCard } from "@/features/validator-keys";
+import { formatGweiAsCmu } from "@/shared/lib";
 import { isDelegationAvailable, useAppStore } from "@/shared/model";
 import { DotPill, Notice, type DotPillTone } from "@/shared/ui";
+import { ValidatorDeposit } from "@/widgets/validator-deposit";
 import { StakingEntry } from "./staking-entry.component";
 import {
   StakingError,
@@ -49,13 +52,15 @@ const PILL_TONES: Record<PageState, DotPillTone> = {
  * validator data are real, read from the beacon gateways; pool data comes
  * from the mock pool service, so delegation shows only where
  * isDelegationAvailable() (doc 5, step 3).
- * @param props - The wallet account.
+ * @param props - The wallet accounts and the active one.
  * @returns The staking page.
  */
 export function StakingPage({
   activeWalletAddress,
+  accounts,
 }: {
   activeWalletAddress: string | null;
+  accounts: readonly DerivedAccount[];
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
   const indices = useTrackedValidators((s) => s.indices);
@@ -104,7 +109,18 @@ export function StakingPage({
     if (tab === "validator") {
       return (
         <div className="space-y-5">
-          <ValidatorKeyCard />
+          <ValidatorKeyCard
+            deposit={
+              <ValidatorDeposit
+                account={accounts.find(
+                  ({ address }) => address === activeWalletAddress,
+                )}
+                ejectionCmu={formatGweiAsCmu(
+                  BigInt(state.snapshot.network.spec.ejectionBalanceGwei),
+                )}
+              />
+            }
+          />
           <ValidatorView
             snapshot={state.snapshot}
             onReload={reload}

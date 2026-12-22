@@ -650,9 +650,8 @@ Library rules:
    (`--devnet_chain_setting`) and both 0x01 and 0x02 credentials, the public keys, withdrawal
    credentials, `deposit_message_root`, `deposit_data_root` and signatures must be equal, and each
    tool must decrypt the other's keystore. Linux CI only; the CLI never ships in the app.
-   Until the profiles pin a genesis fork version (`chainParams` is null in both), the check uses a
-   test chain setting: fork version `0xc0de0000` and a zero genesis validators root (decided
-   2026-12-08). It switches to the profile's values in the pin PR that adds them.
+   Since Phase 13 the chain settings are the devnet profile's pins (`genesisForkVersion` and
+   `genesisValidatorsRoot`).
 
 **Keystore password (N8).** The app generates a random password per keystore and keeps it with
 Electron `safeStorage`; where no OS keychain is available it falls back to a 0600 file and says
@@ -725,6 +724,21 @@ contract" [S17]). The 32 CMU would be gone. So the main process checks:
 locked until the validator exits and is withdrawn; the validator must stay online or it loses CMU;
 running the same key twice gets it slashed. The user types the amount to confirm. The transaction
 goes through the existing wallet signing and approval path, with the decoded fields shown.
+
+**Phase 13 (2026-12-19) adds:**
+
+- The app deposits only for a key that runs here (state `active-here`). An imported, held key cannot
+  deposit before the phase 14 checks exist, because its validator would be offline from the start.
+- The withdrawal address is the active wallet account, and that account must also sign and pay.
+- Check 7 also reads `/eth/v1/beacon/states/head/pending_deposits`: a key that is only queued is not
+  in the validator list yet. A server that cannot answer refuses the deposit.
+- The renderer's wallet signs. Main then decodes the signed transaction, compares the sender, chain,
+  contract, amount and call data with what it prepared, asks once more in a native dialog, repeats
+  the contract check and check 7, and only then sends it.
+- Main records the deposit (public key and transaction hash) before it broadcasts, so a crash or a
+  lost answer never leads to a second deposit.
+- The extension popup decodes `deposit(bytes,bytes,bytes,bytes32)` and shows the validator key and
+  the withdrawal credentials. Call data that is not the canonical encoding stays raw.
 
 ### 3.3 Safety against slashing
 

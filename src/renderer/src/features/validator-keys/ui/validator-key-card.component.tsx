@@ -1,4 +1,4 @@
-import { useState, type JSX } from "react";
+import { useState, type JSX, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   SlashingProtection,
@@ -22,9 +22,11 @@ const STATE_TONES: Record<ValidatorKeyState, NoticeTone> = {
 function KeyDetails({
   info,
   minutes,
+  deposit,
 }: {
   info: ValidatorKeyInfo;
   minutes: number;
+  deposit: ReactNode;
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
   return (
@@ -38,6 +40,7 @@ function KeyDetails({
       >
         {t("staking:keys.onePlace")}
       </Notice>
+      {info.state === ValidatorKeyState.ACTIVE_HERE && deposit}
       {info.slashingProtection !== SlashingProtection.CONFIRMED_NONE && (
         <ExportSlashing />
       )}
@@ -87,9 +90,14 @@ function KeyActions({
 /**
  * This install's one validator key (N14): create or import it, or see its
  * state and export its slashing protection.
+ * @param props.deposit - Shown for a key that runs here.
  * @returns The card; nothing while main answers.
  */
-export function ValidatorKeyCard(): JSX.Element | null {
+export function ValidatorKeyCard({
+  deposit,
+}: {
+  deposit?: ReactNode;
+}): JSX.Element | null {
   const { t } = useTranslation(["staking"]);
   const { result, reload } = useValidatorKey();
   if (result === null) return null;
@@ -98,7 +106,9 @@ export function ValidatorKeyCard(): JSX.Element | null {
     if (!result.ok) return <KeyError code={result.code} />;
     const { key, isSupported, noSigningMinutes } = result.value;
     if (key !== null)
-      return <KeyDetails info={key} minutes={noSigningMinutes} />;
+      return (
+        <KeyDetails info={key} minutes={noSigningMinutes} deposit={deposit} />
+      );
     if (isSupported)
       return <KeyActions summary={result.value} onChanged={reload} />;
     return (

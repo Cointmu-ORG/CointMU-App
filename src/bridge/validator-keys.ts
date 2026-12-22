@@ -86,6 +86,30 @@ export const ValidatorKeyErrorCode = {
   EXPORT_FAILED: "EXPORT_FAILED",
   /** The network has no chain parameters yet. */
   UNSUPPORTED_NETWORK: "UNSUPPORTED_NETWORK",
+  /** The key is held or blocked, so a deposit for it would stay offline. */
+  KEY_NOT_ACTIVE: "KEY_NOT_ACTIVE",
+  /** No wallet account is selected to pay and to withdraw to. */
+  NO_WALLET: "NO_WALLET",
+  /** A deposit for this key was sent already. */
+  DEPOSIT_SENT: "DEPOSIT_SENT",
+  /** Two servers (or the local node) could not check the deposit. */
+  DEPOSIT_UNCHECKED: "DEPOSIT_UNCHECKED",
+  /** A server names another deposit contract than the profile. */
+  DEPOSIT_CONTRACT_MISMATCH: "DEPOSIT_CONTRACT_MISMATCH",
+  /** The chain already has a validator or a pending deposit of this key. */
+  ALREADY_ON_CHAIN: "ALREADY_ON_CHAIN",
+  /** The built deposit failed one of checks 1-6 (design 3.2). */
+  DEPOSIT_DATA_INVALID: "DEPOSIT_DATA_INVALID",
+  /** No prepared deposit: it was cancelled or the window closed. */
+  DEPOSIT_EXPIRED: "DEPOSIT_EXPIRED",
+  /** The signed transaction is not the prepared deposit. */
+  DEPOSIT_TX_MISMATCH: "DEPOSIT_TX_MISMATCH",
+  /** The user declined the native confirmation. */
+  DEPOSIT_DECLINED: "DEPOSIT_DECLINED",
+  /** The network refused the transaction; nothing was sent. */
+  BROADCAST_FAILED: "BROADCAST_FAILED",
+  /** No server answered the broadcast, so it may or may not be sent. */
+  BROADCAST_UNKNOWN: "BROADCAST_UNKNOWN",
   /** Anything else; the log says more. */
   UNKNOWN: "UNKNOWN",
 } as const;

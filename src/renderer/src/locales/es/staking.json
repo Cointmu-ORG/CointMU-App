@@ -56,8 +56,60 @@
       "INVALID_SLASHING_FILE": "Este archivo de protección contra slashing no es de esta clave en esta red.",
       "NO_SLASHING_HISTORY": "Esta clave se importó sin su historial de firmas, así que no hay nada que exportar.",
       "EXPORT_FAILED": "La exportación falló. Inicia el modo completo una vez e inténtalo de nuevo.",
+      "KEY_NOT_ACTIVE": "La app solo deposita para una clave que funciona aquí. Esta no lo hace.",
+      "NO_WALLET": "Elige primero una cuenta de la billetera.",
+      "DEPOSIT_SENT": "Ya se envió un depósito para esta clave. No envíes otro.",
+      "DEPOSIT_UNCHECKED": "Para comprobar el depósito hacen falta dos servidores o tu propio nodo sincronizado. No se envió nada. Inténtalo más tarde.",
+      "DEPOSIT_CONTRACT_MISMATCH": "Los servidores no coinciden en el contrato de depósito. No se envió nada.",
+      "ALREADY_ON_CHAIN": "La red ya conoce esta clave, así que no necesita un depósito. No se envió nada.",
+      "DEPOSIT_DATA_INVALID": "El depósito no pasó las comprobaciones de la app. No se envió nada.",
+      "DEPOSIT_EXPIRED": "Este depósito ya no es válido. Vuelve atrás y empieza de nuevo.",
+      "DEPOSIT_TX_MISMATCH": "La transacción firmada no es el depósito que se comprobó. No se envió nada.",
+      "DEPOSIT_DECLINED": "Cancelaste el depósito. No se envió nada.",
+      "BROADCAST_FAILED": "La red rechazó la transacción. No se envió nada.",
+      "BROADCAST_UNKNOWN": "Ningún servidor dice si el depósito se envió. No lo envíes otra vez; la app sigue comprobando.",
       "UNSUPPORTED_NETWORK": "Esta red todavía no tiene validadores.",
       "UNKNOWN": "Algo salió mal. Abre los registros en Ajustes para ver los detalles."
+    }
+  },
+  "validatorDeposit": {
+    "intro": "La red admite este validador después de un depósito de {{amount}} CMU.",
+    "noAccount": "Crea o elige una cuenta de la billetera para depositar {{amount}} CMU para este validador.",
+    "action": "Depositar {{amount}} CMU",
+    "title": "Depósito del validador",
+    "warnTitle": "Antes de depositar",
+    "warn": {
+      "irreversible": "Un depósito no se puede cancelar ni deshacer.",
+      "locked": "Los {{amount}} CMU quedan bloqueados hasta que el validador salga y la red los devuelva.",
+      "online": "El validador debe seguir en línea: este equipo encendido, conectado y con el modo completo activo.",
+      "slashing": "Si esta clave firma en dos lugares, el validador puede ser penalizado (slashing): pierde parte del stake y es retirado."
+    },
+    "offlineTitle": "Lo que cuesta estar sin conexión",
+    "offlineBody": "Un validador sin conexión pierde más o menos lo que habría ganado. Si la red no puede finalizar, las pérdidas crecen rápido. Con {{ejection}} CMU la red retira el validador.",
+    "withdrawalTo": "Los retiros van a tu cuenta activa de la billetera. Esto no se puede cambiar después.",
+    "sweep": "Todo lo que supere {{amount}} CMU se le paga automáticamente (0x01).",
+    "advanced": "Avanzado: capitalización (0x02)",
+    "compoundingBody": "Las recompensas se quedan en el stake y también generan recompensas, en lugar de pagarse. Para sacarlas debes enviar una solicitud de retiro, algo que esta app todavía no puede hacer. No puedes volver a 0x01.",
+    "compoundingUse": "Usar capitalización (0x02)",
+    "typeAmount": "Escribe {{amount}} para confirmar la cantidad en CMU",
+    "review": "Revisar depósito",
+    "preparing": "Comprobando…",
+    "accountChanged": "La cuenta activa ha cambiado. Cierra esta ventana y empieza de nuevo.",
+    "insufficient": "Esta cuenta necesita {{amount}} CMU más la comisión de red.",
+    "contract": "Contrato de depósito",
+    "fieldKey": "Clave del validador",
+    "fieldCredentials": "Credenciales de retiro",
+    "fieldSignature": "Firma del depósito",
+    "fieldRoot": "Raíz de los datos del depósito",
+    "state": {
+      "pending": {
+        "title": "Depósito enviado",
+        "body": "Espera a ser incluido en un bloque. No envíes otro."
+      },
+      "included": {
+        "title": "El depósito está en la cadena",
+        "body": "Ahora la red tiene que activar el validador, lo que puede tardar horas o más. Mantén activo el modo completo."
+      }
     }
   },
   "mock": {

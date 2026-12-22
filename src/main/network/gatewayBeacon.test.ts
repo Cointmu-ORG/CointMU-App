@@ -13,6 +13,7 @@ import type { ChainParams } from "./networkProfiles";
 const DEVNET_CHAIN_ID = 19129;
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: DEVNET_ROOT,
+  genesisForkVersion: "0x10000000",
   beaconGenesisTime: 1_700_000_000,
   slotDurationMs: 6_000,
   depositContract: { address: DEPOSIT_ADDRESS, block: 0 },

@@ -93,6 +93,13 @@
     "fullDownloadTitle": "Режим полного узла",
     "fullDownloadMessage": "Загрузить программы узла?",
     "fullDownloadDetail": "В режиме полного узла на этом компьютере работают geth и Nimbus. Сначала они загружаются: около {{size}}.",
+    "depositTitle": "Депозит валидатора",
+    "depositMessage": "Отправить депозит валидатора?",
+    "depositDetail": "Это действие нельзя отменить. Стейк заблокирован, пока валидатор не выйдет и сеть не вернёт его.",
+    "depositWithdrawal": "Вывод поступает на",
+    "depositKey": "Ключ валидатора",
+    "depositConfirm": "Отправить депозит",
+    "depositCancel": "Отмена",
     "fullDownloadConfirm": "Загрузить",
     "fullDownloadCancel": "Отмена"
   },

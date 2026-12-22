@@ -92,6 +92,18 @@ describe("validator key UI", () => {
     window.api = undefined as unknown as typeof window.api;
   });
 
+  it.each([
+    ["active-here", true],
+    ["imported-held", false],
+    ["blocked", false],
+  ] as const)("deposit of a key that is %s: %s", async (state, isShown) => {
+    summary = { ...summary, key: { ...KEY, state } };
+    await render(<ValidatorKeyCard deposit="deposit-slot" />);
+
+    expect(text()).toContain(PUBKEY);
+    expect(text().includes("deposit-slot")).toBe(isShown);
+  });
+
   describe("create", () => {
     it("shows the 24 words once, then only asks for 3 of them", async () => {
       await render(<ValidatorKeyCard />);

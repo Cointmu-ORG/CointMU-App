@@ -8,7 +8,6 @@ import { VALIDATOR_KEY_CHANNELS as CHANNELS } from "../../bridge/ipc-channels";
 import type { DialogText } from "../../bridge/types";
 import type {
   ImportRequest,
-  ValidatorKeyResult,
   ValidatorKeySummary,
 } from "../../bridge/validator-keys";
 import type { ChainParams } from "../network/networkProfiles";
@@ -36,6 +35,7 @@ import {
   ValidatorKeyErrorCode,
 } from "../validatorKeys/validatorKeyError";
 import { resolveDialogText } from "./dialogText";
+import { answer, answerInOrder } from "./validatorAnswer";
 
 const MS_PER_MINUTE = 60_000;
 /** The longest BIP-39 word has 8 letters; the rest is room for spaces. */
@@ -106,22 +106,6 @@ function parseImportRequest(args: readonly unknown[]): ImportRequest {
     throw new TypeError("Expected an import request");
   }
   return { password, isWithoutSlashingFile };
-}
-
-/** Only codes cross IPC; the log gets the error's kind, as a message may quote input. */
-async function answer<T>(
-  work: () => T | Promise<T>,
-): Promise<ValidatorKeyResult<T>> {
-  try {
-    return { ok: true, value: await work() };
-  } catch (error) {
-    if (error instanceof ValidatorKeyError) {
-      return { ok: false, code: error.code };
-    }
-    const { name, code } = error as NodeJS.ErrnoException;
-    console.error("[validator:ipc] Command failed:", name, code ?? "");
-    return { ok: false, code: ValidatorKeyErrorCode.UNKNOWN };
-  }
 }
 
 async function pickFile(text: DialogText): Promise<string | null> {
@@ -266,12 +250,7 @@ export function registerValidatorKeyHandlers(
   deps: ValidatorKeysIpcDeps,
 ): () => void {
   // One write at a time, so two commands never both see "no key yet" (N14).
-  let last: Promise<unknown> = Promise.resolve();
-  const inOrder: typeof answer = (work) => {
-    const result = last.then(() => answer(work));
-    last = result;
-    return result;
-  };
+  const inOrder = answerInOrder();
   const dropCreation = registerCreateHandlers(deps, inOrder);
   const dropImport = registerImportHandlers(deps, inOrder);
   ipcMain.handle(CHANNELS.GET_SUMMARY, async (_, ...args: unknown[]) => {

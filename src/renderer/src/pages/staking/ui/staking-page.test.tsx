@@ -101,7 +101,9 @@ describe("StakingPage delegation gating", () => {
     useAppStore.setState({ isConnected: true });
     container = document.createElement("div");
     const root = createRoot(container);
-    act(() => root.render(<StakingPage activeWalletAddress={null} />));
+    act(() =>
+      root.render(<StakingPage activeWalletAddress={null} accounts={[]} />),
+    );
     unmount = () => act(() => root.unmount());
   };
 

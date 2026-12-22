@@ -241,7 +241,10 @@ function App(): JSX.Element {
               />
             )}
             {shownView === NAV_ITEM_STAKING && (
-              <Staking activeWalletAddress={activeWalletAddress} />
+              <Staking
+                activeWalletAddress={activeWalletAddress}
+                accounts={accounts}
+              />
             )}
             {shownView === NAV_ITEM_WALLET && (
               <Wallet

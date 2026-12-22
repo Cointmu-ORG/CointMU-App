@@ -422,6 +422,16 @@ export interface ShellText {
   readonly fullDownloadDetail: string;
   readonly fullDownloadConfirm: string;
   readonly fullDownloadCancel: string;
+  /** The question before a validator deposit; main adds the facts itself. */
+  readonly depositTitle: string;
+  readonly depositMessage: string;
+  readonly depositDetail: string;
+  /** Label of the withdrawal address. */
+  readonly depositWithdrawal: string;
+  /** Label of the validator's public key. */
+  readonly depositKey: string;
+  readonly depositConfirm: string;
+  readonly depositCancel: string;
 }
 
 /**

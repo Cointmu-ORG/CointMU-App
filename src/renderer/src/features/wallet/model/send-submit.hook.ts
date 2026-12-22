@@ -1,18 +1,10 @@
 import { useTranslation } from "react-i18next";
 import type { DerivedAccount } from "@/entities/account";
-import {
-  parseTransferError,
-  requireSessionPassword,
-  resolveWallet,
-} from "@/features/wallet";
+import { parseTransferError } from "@/features/wallet";
 import { useAppStore } from "@/shared/model";
 import { assetLabel } from "../lib/wallet-assets.util";
-import type {
-  SendConfirmErrorField,
-  SendConfirmResult,
-} from "./send-confirm.types";
-import { SendCheckDecision } from "./send-cross-check";
-import { useSendCrossCheck } from "./send-cross-check.hook";
+import { sendFailure as failure, useApproveSend } from "./approve-send.hook";
+import type { SendConfirmResult } from "./send-confirm.types";
 import { announceReceipt, submitTransfer } from "./send-transfer";
 import type { WalletAsset } from "./wallet-asset.types";
 import { useWalletUiStore } from "./wallet-ui.store";
@@ -28,11 +20,6 @@ export interface SendSubmitInput {
   /** The form's error message, or null when it may be sent. */
   readonly validate: () => string | null;
 }
-
-const failure = (
-  message: string,
-  field: SendConfirmErrorField = "general",
-): SendConfirmResult => ({ isOk: false, field, message });
 
 /**
  * The confirm step's send: unlock the key, check two gateways (design 1.3),
@@ -57,10 +44,10 @@ export function useSendSubmit(
     (s) => s.removePendingTransaction,
   );
   const fetchGlobalStats = useAppStore((s) => s.fetchGlobalStats);
-  const checkBeforeSend = useSendCrossCheck();
+  const approve = useApproveSend(input.isPasswordRequired);
 
   return async (password) => {
-    const { account, from, asset, gasLimit, isPasswordRequired } = input;
+    const { account, from, asset, gasLimit } = input;
     if (ui.sendLoading || !account || !from || !asset)
       return failure(t("wallet:errors.unexpected"));
     const validationError = input.validate();
@@ -69,30 +56,12 @@ export function useSendSubmit(
     if (gasLimit === null) return failure(t("wallet:errors.unexpected"));
 
     ui.setSendLoading(true);
-    let wallet: Awaited<ReturnType<typeof resolveWallet>>;
     try {
-      // With the setting on, the typed password decrypts the key itself, so a
-      // wrong one fails here, locally, before anything is signed.
-      wallet = await resolveWallet(
-        account,
-        isPasswordRequired ? password : requireSessionPassword(),
-      );
-    } catch (e) {
-      ui.setSendLoading(false);
-      const field = isPasswordRequired ? "password" : "general";
-      return failure(parseTransferError(e), field);
-    }
-
-    try {
-      // Design 1.3: nonce and balance on two gateways before anything is signed.
-      const decision = await checkBeforeSend(from);
-      if (decision === SendCheckDecision.STOP_MISMATCH)
-        return failure(t("wallet:modals.send.crossCheckMismatch"));
-      if (decision === SendCheckDecision.WARN_UNCHECKED)
-        return failure(t("wallet:modals.send.crossCheckUnchecked"));
+      const approval = await approve(account, password);
+      if (!approval.isOk) return approval;
 
       const sent = await submitTransfer({
-        wallet,
+        wallet: approval.wallet,
         from,
         to: ui.sendTo,
         amount: ui.sendAmount,

@@ -108,6 +108,11 @@ function SendSummary({ summary }: { summary: SendSummaryData }): JSX.Element {
             </span>
           </SummaryRow>
         )}
+        {summary.details?.map(({ label, value }) => (
+          <SummaryRow key={label} label={label}>
+            <span className="break-all font-normal">{value}</span>
+          </SummaryRow>
+        ))}
         <SummaryRow label={t("wallet:modals.send.networkFee")}>
           {summary.feeCmu} CMU
         </SummaryRow>

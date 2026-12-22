@@ -56,8 +56,60 @@
       "INVALID_SLASHING_FILE": "This slashing protection file is not for this key on this network.",
       "NO_SLASHING_HISTORY": "This key was imported without its signing history, so there is nothing to export.",
       "EXPORT_FAILED": "The export failed. Start full mode once, then try again.",
+      "KEY_NOT_ACTIVE": "The app only deposits for a key that runs here. This key does not.",
+      "NO_WALLET": "Choose a wallet account first.",
+      "DEPOSIT_SENT": "A deposit for this key was already sent. Do not send a second one.",
+      "DEPOSIT_UNCHECKED": "The deposit needs two servers, or your own node in sync, to check it. Nothing was sent. Try again later.",
+      "DEPOSIT_CONTRACT_MISMATCH": "The servers do not agree on the deposit contract. Nothing was sent.",
+      "ALREADY_ON_CHAIN": "The network already knows this key, so it needs no deposit. Nothing was sent.",
+      "DEPOSIT_DATA_INVALID": "The deposit did not pass the app's checks. Nothing was sent.",
+      "DEPOSIT_EXPIRED": "This deposit is no longer valid. Go back and start again.",
+      "DEPOSIT_TX_MISMATCH": "The signed transaction is not the deposit that was checked. Nothing was sent.",
+      "DEPOSIT_DECLINED": "You cancelled the deposit. Nothing was sent.",
+      "BROADCAST_FAILED": "The network refused the transaction. Nothing was sent.",
+      "BROADCAST_UNKNOWN": "No server says whether the deposit was sent. Do not send it again; the app keeps checking.",
       "UNSUPPORTED_NETWORK": "This network has no validators yet.",
       "UNKNOWN": "Something went wrong. Open the logs in Settings for details."
+    }
+  },
+  "validatorDeposit": {
+    "intro": "The network lets this validator in after a deposit of {{amount}} CMU.",
+    "noAccount": "Create or choose a wallet account to deposit {{amount}} CMU for this validator.",
+    "action": "Deposit {{amount}} CMU",
+    "title": "Validator deposit",
+    "warnTitle": "Before you deposit",
+    "warn": {
+      "irreversible": "A deposit cannot be cancelled or undone.",
+      "locked": "The {{amount}} CMU stay locked until the validator exits and the network pays them back.",
+      "online": "The validator must stay online: this computer on, connected, and full mode running.",
+      "slashing": "If this key signs in two places, the validator can be slashed: it loses part of the stake and is removed."
+    },
+    "offlineTitle": "What being offline costs",
+    "offlineBody": "An offline validator loses about what it would have earned. If the network cannot finalize, the losses grow fast. At {{ejection}} CMU the network removes the validator.",
+    "withdrawalTo": "Withdrawals go to your active wallet account. This cannot be changed later.",
+    "sweep": "Everything above {{amount}} CMU is paid out to it automatically (0x01).",
+    "advanced": "Advanced: compounding (0x02)",
+    "compoundingBody": "Rewards stay in the stake and earn rewards too, instead of being paid out. To take them out you must send a withdrawal request, which this app cannot do yet. You cannot switch back to 0x01.",
+    "compoundingUse": "Use compounding (0x02)",
+    "typeAmount": "Type {{amount}} to confirm the amount in CMU",
+    "review": "Review deposit",
+    "preparing": "Checking…",
+    "accountChanged": "The active account has changed. Close this window and start again.",
+    "insufficient": "This account needs {{amount}} CMU plus the network fee.",
+    "contract": "Deposit contract",
+    "fieldKey": "Validator key",
+    "fieldCredentials": "Withdrawal credentials",
+    "fieldSignature": "Deposit signature",
+    "fieldRoot": "Deposit data root",
+    "state": {
+      "pending": {
+        "title": "Deposit sent",
+        "body": "It waits to be included in a block. Do not send a second one."
+      },
+      "included": {
+        "title": "Deposit is on the chain",
+        "body": "The network now has to activate the validator, which can take hours or longer. Keep full mode running."
+      }
     }
   },
   "mock": {

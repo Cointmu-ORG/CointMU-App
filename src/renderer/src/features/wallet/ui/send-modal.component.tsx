@@ -1,10 +1,9 @@
 import type { DerivedAccount } from "@/entities/account";
 import { useAddressNameOf } from "@/entities/address-name";
-import { type JSX, useState, useEffect, useCallback } from "react";
+import { type JSX, useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ethers } from "ethers";
 import { AlertCircle } from "lucide-react";
-import { getSetting } from "@/shared/api";
 import { useWalletAssets } from "../lib/wallet-assets.hook";
 import { assetLabel, sendableAssets } from "../lib/wallet-assets.util";
 import { amountInputPattern, maxSendAmount } from "../lib/send-amount.util";
@@ -20,6 +19,7 @@ import {
   formatGasFee,
   useGasEstimation,
 } from "../model/gas-estimation.hook";
+import { usePasswordRequired } from "../model/password-required.hook";
 import { useSendSubmit } from "../model/send-submit.hook";
 import type { SendSummary } from "../model/send-confirm.types";
 import { SendConfirmModal } from "./send-confirm-modal.component";
@@ -46,25 +46,6 @@ function nameRecipient(
   const key = recipient.trim().toLowerCase();
   const own = accounts.find((a) => a.address.toLowerCase() === key);
   return own ? own.label : nameOf(key);
-}
-
-/** Settings → Security; on (the default) until the stored value says off. */
-function usePasswordRequired(): boolean {
-  const [isPasswordRequired, setIsPasswordRequired] = useState(true);
-  useEffect(() => {
-    let isMounted = true;
-    getSetting<boolean | undefined>("security.confirmPasswordOnSend")
-      .then((stored) => {
-        if (isMounted) setIsPasswordRequired(stored !== false);
-      })
-      .catch((err: unknown) => {
-        console.error("Failed to read the send password setting", err);
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-  return isPasswordRequired;
 }
 
 /**

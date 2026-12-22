@@ -17,6 +17,8 @@
         "type": "Type",
         "to": "To",
         "value": "Value",
+        "validatorKey": "Validator key",
+        "withdrawalCredentials": "Withdrawal credentials",
         "data": "Data"
       },
       "value": {

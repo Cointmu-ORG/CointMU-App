@@ -35,6 +35,13 @@ function buildShellText(t: TFunction): ShellText {
     }),
     fullDownloadConfirm: t("common:shell.fullDownloadConfirm"),
     fullDownloadCancel: t("common:shell.fullDownloadCancel"),
+    depositTitle: t("common:shell.depositTitle"),
+    depositMessage: t("common:shell.depositMessage"),
+    depositDetail: t("common:shell.depositDetail"),
+    depositWithdrawal: t("common:shell.depositWithdrawal"),
+    depositKey: t("common:shell.depositKey"),
+    depositConfirm: t("common:shell.depositConfirm"),
+    depositCancel: t("common:shell.depositCancel"),
   };
 }
 

@@ -7,6 +7,23 @@ export { useWalletAssets } from "./lib/wallet-assets.hook";
 export { useHiddenTokensStore } from "./model/hidden-tokens.store";
 export type { WalletAsset, HiddenToken } from "./model/wallet-asset.types";
 
+export { SendConfirmModal } from "./ui/send-confirm-modal.component";
+export type {
+  SendConfirmResult,
+  SendSummary,
+  SendSummaryDetail,
+} from "./model/send-confirm.types";
+export { sendFailure, useApproveSend } from "./model/approve-send.hook";
+export { usePasswordRequired } from "./model/password-required.hook";
+export {
+  type ContractCall,
+  type ContractCallQuote,
+  quoteContractCall,
+  signContractCall,
+} from "./model/contract-call";
+export { announceReceipt } from "./model/send-transfer";
+export { NATIVE_ASSET_ADDRESS } from "./model/wallet-asset.types";
+
 export * from "./api/token.service";
 export * from "./api/transfer.service";
 export * from "./api/activity-cache.service";
