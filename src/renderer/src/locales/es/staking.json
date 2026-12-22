@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Lista. La clave se carga cada vez que se inicia el modo completo. Después, el validador espera unos {{minutes}} minutos para ver que la clave no se ejecuta en otro lugar.",
       "blocked": "Detenida. Se vio esta clave en ejecución en otro lugar, así que ya no se ejecuta aquí.",
-      "imported-held": "Clave importada. No se ejecutará hasta que la aplicación compruebe que no se ejecuta en otro lugar."
+      "held": "Clave importada. No se ejecutará hasta que la aplicación compruebe que no se ejecuta en otro lugar.",
+      "moved-out": "Trasladada. Esta clave ahora pertenece a otra instalación. Solo volverá a ejecutarse aquí si la importa con un archivo de protección contra slashing más reciente.",
+      "exited": "Salido. La cadena indica que este validador ha salido, por lo que no se ejecuta aquí."
     },
     "error": {
       "INVALID_MNEMONIC": "Las palabras no son válidas. Empieza de nuevo.",

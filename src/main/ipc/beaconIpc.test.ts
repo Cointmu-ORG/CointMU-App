@@ -43,6 +43,7 @@ function fakeClient(): BeaconClient {
     syncDuties: answer,
     proposerDuties: answer,
     activeValidatorCount: vi.fn(async () => 64),
+    blockExists: vi.fn(async () => true),
   };
 }
 

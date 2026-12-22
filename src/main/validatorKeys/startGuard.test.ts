@@ -90,7 +90,7 @@ describe("key start guard", () => {
     it.each([
       ["imported", { origin: KeyOrigin.IMPORTED }, "active-here"],
       ["blocked", {}, "blocked"],
-      ["held", {}, "imported-held"],
+      ["held", {}, "held"],
       ["too early to sign", { signingNotBeforeEpoch: 101 }, "active-here"],
     ] as const)("holds a key that is %s", async (_, over, state) => {
       await addMyKey(over);

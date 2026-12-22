@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Bereit. Der Schlüssel wird bei jedem Start des Vollmodus geladen. Danach wartet der Validator etwa {{minutes}} Minuten, um zu prüfen, dass der Schlüssel nirgendwo sonst läuft.",
       "blocked": "Gestoppt. Dieser Schlüssel lief auch an einem anderen Ort, deshalb läuft er hier nicht mehr.",
-      "imported-held": "Schlüssel importiert. Er läuft erst, wenn die App geprüft hat, dass er nirgendwo sonst läuft."
+      "held": "Schlüssel importiert. Er läuft erst, wenn die App geprüft hat, dass er nirgendwo sonst läuft.",
+      "moved-out": "Umgezogen. Dieser Schlüssel gehört jetzt zu einer anderen Installation. Er läuft hier nur wieder, wenn Sie ihn mit einer neueren Slashing-Schutzdatei importieren.",
+      "exited": "Ausgetreten. Laut Chain hat dieser Validator das Netzwerk verlassen, daher läuft er hier nicht."
     },
     "error": {
       "INVALID_MNEMONIC": "Die Wörter sind ungültig. Beginnen Sie erneut.",

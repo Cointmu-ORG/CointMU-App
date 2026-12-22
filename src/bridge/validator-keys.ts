@@ -32,16 +32,49 @@ export const SlashingProtection = {
 export type SlashingProtection =
   (typeof SlashingProtection)[keyof typeof SlashingProtection];
 
-/** Key states of phase 12; phase 14 owns the rest of the state machine. */
+/** The key's state in the store (design 3.3, phase 14 ruling L1). */
 export const ValidatorKeyState = {
   ACTIVE_HERE: "active-here",
-  /** Doppelganger exit (R9): the key was moved to hold/. */
+  /** In hold/ until the liveness check releases it (HoldReason says why). */
+  HELD: "held",
+  /** Live elsewhere (the liveness check or exit 129); the user must act. */
   BLOCKED: "blocked",
-  /** Imported, in hold/, until phase 14's checks release it. */
-  IMPORTED_HELD: "imported-held",
+  /** Moved to another install with its slashing data. */
+  MOVED_OUT: "moved-out",
+  /** The chain says the validator has exited. */
+  EXITED: "exited",
 } as const;
 export type ValidatorKeyState =
   (typeof ValidatorKeyState)[keyof typeof ValidatorKeyState];
+
+/** Why a key is held. */
+export const HoldReason = {
+  /** Imported; waits for the check (3.1). */
+  IMPORTED: "imported",
+  /** Fewer than two gateways answered the check. */
+  UNCHECKED: "unchecked",
+  /** An older Nimbus of this app could not be confirmed stopped. */
+  ORPHAN: "orphan",
+  /** The user said the other machine is stopped; waits for the check. */
+  RECHECK: "recheck",
+} as const;
+export type HoldReason = (typeof HoldReason)[keyof typeof HoldReason];
+
+/** What the validator does now, for the node card and the tray (L10). */
+export const ValidatorRunState = {
+  /** No key runs here: none, or full mode is off. */
+  NONE: "none",
+  WAITING_FOR_SYNC: "waiting-for-sync",
+  /** Nimbus listens before it attests or proposes (N10). */
+  DOPPELGANGER: "doppelganger",
+  ACTIVE: "active",
+  HELD: "held",
+  BLOCKED: "blocked",
+  MOVED_OUT: "moved-out",
+  EXITED: "exited",
+} as const;
+export type ValidatorRunState =
+  (typeof ValidatorRunState)[keyof typeof ValidatorRunState];
 
 /** The single display of a new mnemonic. Never store or log it. */
 export interface CreateKeyDisplay {

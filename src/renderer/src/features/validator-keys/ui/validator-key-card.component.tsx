@@ -15,8 +15,10 @@ import { KeyError } from "./key-error.component";
 
 const STATE_TONES: Record<ValidatorKeyState, NoticeTone> = {
   [ValidatorKeyState.ACTIVE_HERE]: "info",
-  [ValidatorKeyState.IMPORTED_HELD]: "warning",
+  [ValidatorKeyState.HELD]: "warning",
   [ValidatorKeyState.BLOCKED]: "danger",
+  [ValidatorKeyState.MOVED_OUT]: "info",
+  [ValidatorKeyState.EXITED]: "info",
 };
 
 function KeyDetails({

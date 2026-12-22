@@ -25,6 +25,7 @@ import {
 export { BeaconError, slotDurationFromSpec } from "./beaconErrors";
 
 export const BEACON_TIMEOUT_MS = 10_000;
+const NOT_FOUND = 404;
 const SPEC_PATH = "/eth/v1/config/spec";
 
 const REWARD_PARTS = {
@@ -207,6 +208,18 @@ export function createBeaconClient(baseUrl: string, fetchFn: FetchFn = fetch) {
         path: `/eth/v1/validator/duties/proposer/${epoch}`,
         shape: [PROPOSER_DUTY],
       }),
+    /** @returns False when the slot has no block (the node answers 404). */
+    blockExists: async (slot: number): Promise<boolean> => {
+      try {
+        await read({ path: `/eth/v1/beacon/headers/${slot}`, shape: HEADER });
+        return true;
+      } catch (err) {
+        if (err instanceof BeaconError && err.httpStatus === NOT_FOUND) {
+          return false;
+        }
+        throw err;
+      }
+    },
     // The whole list is read and checked here; only its length leaves main.
     activeValidatorCount: async (): Promise<number> =>
       (

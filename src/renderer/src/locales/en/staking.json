@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Ready. The key loads each time full mode starts. The validator then waits about {{minutes}} minutes to see that the key is not running anywhere else.",
       "blocked": "Stopped. This key was seen running somewhere else, so it does not run here any more.",
-      "imported-held": "Key imported. It will not run until the app has checked that it is not running anywhere else."
+      "held": "Key imported. It will not run until the app has checked that it is not running anywhere else.",
+      "moved-out": "Moved out. This key now belongs to another install. It runs here again only if you import it with a newer slashing protection file.",
+      "exited": "Exited. The chain says this validator has left, so it does not run here."
     },
     "error": {
       "INVALID_MNEMONIC": "The words are not valid. Start again.",

@@ -4,7 +4,9 @@ import { join } from "node:path";
 import { create } from "@chainsafe/bls-keystore";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  HoldReason,
   KeyOrigin,
+  PasswordStorage,
   SlashingProtection,
   ValidatorKeyState,
 } from "../../bridge/validator-keys";
@@ -15,7 +17,13 @@ import {
   importValidatorKey,
   mayLoadKey,
 } from "./importKey";
-import { readKeyRecord, readKeyState } from "./keyRecord";
+import {
+  readHoldReason,
+  readKeyRecord,
+  readKeyState,
+  setKeyStates,
+  writeKeyRecord,
+} from "./keyRecord";
 import { decryptKeystore, publicKeyOf } from "./keystore";
 import type { KeyVault } from "./keyVault";
 import {
@@ -118,9 +126,8 @@ describe("importValidatorKey", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
       slashingProtection: SlashingProtection.FILE,
       signingNotBeforeEpoch: null,
     });
-    expect(readKeyState(vault.store, PUBKEY)).toBe(
-      ValidatorKeyState.IMPORTED_HELD,
-    );
+    expect(readKeyState(vault.store, PUBKEY)).toBe(ValidatorKeyState.HELD);
+    expect(readHoldReason(vault.store, PUBKEY)).toBe(HoldReason.IMPORTED);
     if (record === null) throw new Error("no record");
     const password = await loadPassword(vault.passwords, record);
     expect(password).not.toBe(USER_PASSWORD);
@@ -168,5 +175,42 @@ describe("importValidatorKey", { timeout: SCRYPT_TEST_TIMEOUT_MS }, () => {
       code: ValidatorKeyErrorCode.KEY_EXISTS,
     });
     expect(await readdir(join(vault.nodeRoot, "hold"))).toHaveLength(1);
+  });
+
+  const OTHER_KEY = `0x${"cd".repeat(48)}`;
+  const otherRecord = (state: ValidatorKeyState): void => {
+    writeKeyRecord(vault.store, {
+      pubkey: OTHER_KEY,
+      origin: KeyOrigin.CREATED,
+      createdAtMs: 1,
+      slashingProtection: SlashingProtection.NEW_KEY,
+      signingNotBeforeEpoch: null,
+      passwordStorage: PasswordStorage.FILE,
+      encryptedPassword: null,
+    });
+    setKeyStates(vault.store, [OTHER_KEY], state);
+  };
+
+  it.each([ValidatorKeyState.MOVED_OUT, ValidatorKeyState.EXITED])(
+    "takes a new key when the old one is %s (L13)",
+    async (state) => {
+      otherRecord(state);
+
+      expect(await importKey()).toBe(PUBKEY);
+      expect(readKeyRecord(vault.store)?.pubkey).toBe(PUBKEY);
+      expect(readKeyState(vault.store, OTHER_KEY)).toBe(state);
+    },
+  );
+
+  it.each([
+    ValidatorKeyState.ACTIVE_HERE,
+    ValidatorKeyState.HELD,
+    ValidatorKeyState.BLOCKED,
+  ])("refuses a new key while the old one is %s", async (state) => {
+    otherRecord(state);
+
+    await expect(importKey()).rejects.toMatchObject({
+      code: ValidatorKeyErrorCode.KEY_EXISTS,
+    });
   });
 });

@@ -41,7 +41,9 @@
     "state": {
       "active-here": "Siap. Kunci dimuat setiap kali mode penuh dimulai. Setelah itu validator menunggu sekitar {{minutes}} menit untuk memastikan kunci tidak berjalan di tempat lain.",
       "blocked": "Dihentikan. Kunci ini terlihat berjalan di tempat lain, jadi tidak lagi berjalan di sini.",
-      "imported-held": "Kunci sudah diimpor. Kunci tidak akan berjalan sampai aplikasi memastikan kunci itu tidak berjalan di tempat lain."
+      "held": "Kunci sudah diimpor. Kunci tidak akan berjalan sampai aplikasi memastikan kunci itu tidak berjalan di tempat lain.",
+      "moved-out": "Dipindahkan. Kunci ini sekarang milik instalasi lain. Kunci hanya berjalan lagi di sini jika Anda mengimpornya dengan file perlindungan slashing yang lebih baru.",
+      "exited": "Keluar. Menurut chain, validator ini sudah keluar, jadi tidak berjalan di sini."
     },
     "error": {
       "INVALID_MNEMONIC": "Kata-katanya tidak valid. Mulai lagi.",

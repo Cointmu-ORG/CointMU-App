@@ -4,6 +4,7 @@
  * seen that it runs nowhere else.
  */
 import {
+  HoldReason,
   KeyOrigin,
   SlashingProtection,
   ValidatorKeyState,
@@ -11,6 +12,7 @@ import {
 import type { ChainParams } from "../network/networkProfiles";
 import { writeHeldKeystore } from "./keyFiles";
 import {
+  setHoldReason,
   setKeyStates,
   type ValidatorKeyRecord,
   writeKeyRecord,
@@ -109,7 +111,8 @@ export async function importValidatorKey(
     nowMs,
     slashingJson,
   });
-  setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.IMPORTED_HELD);
+  setKeyStates(vault.store, [sealed.pubkey], ValidatorKeyState.HELD);
+  setHoldReason(vault.store, sealed.pubkey, HoldReason.IMPORTED);
   writeKeyRecord(vault.store, {
     pubkey: sealed.pubkey,
     origin: KeyOrigin.IMPORTED,
