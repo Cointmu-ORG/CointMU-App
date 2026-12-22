@@ -5,10 +5,10 @@ import {
   executeNativeTransfer,
   type resolveWallet,
 } from "@/features/wallet";
-import { call, waitForTransactionReceipt } from "@/shared/api";
+import { waitForTransactionReceipt } from "@/shared/api";
 import type { PendingTransaction } from "@/shared/model";
 import { assetLabel } from "../lib/wallet-assets.util";
-import { resolveSigningChainId } from "./signing-chain";
+import { readSigningContext } from "./signing-context";
 import { NATIVE_ASSET_ADDRESS, type WalletAsset } from "./wallet-asset.types";
 
 export interface TransferRequest {
@@ -33,12 +33,7 @@ export async function submitTransfer(
   request: TransferRequest,
 ): Promise<PendingTransaction> {
   const { wallet, from, to, amount, asset, gasLimit } = request;
-  const nonceHex = await call("eth_getTransactionCount", [from, "latest"]);
-  const chainId = resolveSigningChainId(
-    window.systemInfo?.chainId,
-    await call("eth_chainId", []),
-  );
-  const nonce = parseInt(nonceHex, 16);
+  const { nonce, chainId } = await readSigningContext(from);
   const gasPriceToUse = request.gasPriceHex || "0";
   const isNative = asset.address === NATIVE_ASSET_ADDRESS;
   const hash = isNative
