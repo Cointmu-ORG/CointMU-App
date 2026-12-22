@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkInterchange,
   exportableInterchange,
+  highestSigned,
   type InterchangeSubject,
 } from "./slashingInterchange";
 import { ValidatorKeyErrorCode } from "./validatorKeyError";
@@ -100,6 +101,50 @@ describe("exportableInterchange", () => {
     const other = file({ root: `0x${"00".repeat(32)}`, data: [] });
 
     expect(() => exportableInterchange(other, SUBJECT)).toThrow(
+      expect.objectContaining({
+        code: ValidatorKeyErrorCode.INVALID_SLASHING_FILE,
+      }),
+    );
+  });
+});
+
+describe("highestSigned", () => {
+  it("gives the highest slot and target epoch of the key", () => {
+    const json = file({
+      data: [
+        {
+          ...ENTRY,
+          signed_blocks: [{ slot: "9" }, { slot: "81952" }, { slot: "100" }],
+          signed_attestations: [
+            { source_epoch: "1", target_epoch: "3007" },
+            { source_epoch: "2", target_epoch: "12" },
+          ],
+        },
+        {
+          pubkey: `0x${"cd".repeat(48)}`,
+          signed_blocks: [{ slot: "99999999" }],
+          signed_attestations: [],
+        },
+      ],
+    });
+
+    expect(highestSigned(json, SUBJECT)).toEqual({
+      slot: 81952n,
+      targetEpoch: 3007n,
+    });
+  });
+
+  it("gives -1 for a key that never signed", () => {
+    const json = exportableInterchange(file({ data: [] }), SUBJECT);
+
+    expect(highestSigned(json, SUBJECT)).toEqual({
+      slot: -1n,
+      targetEpoch: -1n,
+    });
+  });
+
+  it("refuses a file without the key", () => {
+    expect(() => highestSigned(file({ data: [] }), SUBJECT)).toThrow(
       expect.objectContaining({
         code: ValidatorKeyErrorCode.INVALID_SLASHING_FILE,
       }),

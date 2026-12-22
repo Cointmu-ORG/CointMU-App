@@ -16,10 +16,9 @@ import {
   removePasswordFiles,
   writePasswordFile,
 } from "./keyFiles";
+import { guardKeys, type KeyGuardDeps, readRecordOrNone } from "./keyGuard";
 import {
-  KeyRecordError,
   type KeyStore,
-  readKeyRecord,
   readKeyState,
   type ValidatorKeyRecord,
 } from "./keyRecord";
@@ -30,23 +29,16 @@ export const KEY_LOAD_POLL_MS = 1000;
 /** Nimbus decrypts the key before its keymanager answers; a slow disk adds to that. */
 export const KEY_LOAD_TIMEOUT_MS = 180_000;
 
-function readRecordOrNone(store: KeyStore): ValidatorKeyRecord | null {
-  try {
-    return readKeyRecord(store);
-  } catch (error) {
-    if (!(error instanceof KeyRecordError)) throw error;
-    console.error("[validator:guard] No key may load:", error.message);
-    return null;
-  }
-}
-
-/** Only a key created on this install, not blocked, past its silent time. */
+/**
+ * The install's key while it is active here and past its silent time; an
+ * imported key is active only after the guard released it (phase 14).
+ */
 function loadableRecord(
   vault: KeyVault,
   epoch: number,
 ): ValidatorKeyRecord | null {
   const record = readRecordOrNone(vault.store);
-  if (record === null || record.origin !== KeyOrigin.CREATED) return null;
+  if (record === null) return null;
   const state = readKeyState(vault.store, record.pubkey);
   if (state !== ValidatorKeyState.ACTIVE_HERE) return null;
   return mayLoadKey(record, epoch) ? record : null;
@@ -90,13 +82,15 @@ export async function removeRecordedPassword(
   root: string,
 ): Promise<void> {
   const record = readRecordOrNone(store);
-  if (record?.origin !== KeyOrigin.CREATED) return;
-  await removePasswordFiles(root, record.pubkey);
+  if (record === null) return;
+  // An imported key gets one from the app only once the guard released it.
+  const isOurs =
+    record.origin === KeyOrigin.CREATED ||
+    readKeyState(store, record.pubkey) === ValidatorKeyState.ACTIVE_HERE;
+  if (isOurs) await removePasswordFiles(root, record.pubkey);
 }
 
-export interface KeyLoadDeps {
-  readonly vault: KeyVault;
-  readonly epoch: number;
+export interface KeyLoadDeps extends KeyGuardDeps {
   readonly api: KeymanagerClient;
   /** The wallet address (N17); null leaves Nimbus's own setting. */
   readonly feeRecipient: string | null;
@@ -176,12 +170,13 @@ async function finishLoad(
  * Starts Nimbus with the password file of the key it may load. Nimbus
  * v26.11.2 reads that file only at its start, and exits without it, so it is
  * written before every spawn and removed once the key is loaded (V7). Every
- * spawn, a restart included, first holds the keys that may not run (V1).
+ * spawn, a restart included, first runs the key guard: the liveness check,
+ * a release from hold/, and the hold of every key that may not run (L5, L6).
  * @param deps - See KeyLoadDeps.
  * @param spawnNimbus - Spawns Nimbus; null when its binary is not usable.
  * @returns The process, and whether it loaded the key (later).
  * @throws Before any spawn: ValidatorKeyError PASSWORD_UNAVAILABLE, or what
- *   holdForeignKeys throws. Later: what `spawnNimbus` throws.
+ *   guardKeys throws. Later: what `spawnNimbus` throws.
  */
 export async function spawnWithKey(
   deps: KeyLoadDeps,
@@ -189,8 +184,8 @@ export async function spawnWithKey(
 ): Promise<{ handle: NimbusHandle | null; loaded: Promise<boolean> }> {
   const { vault } = deps;
   await removeRecordedPassword(vault.store, vault.nodeRoot);
-  await holdForeignKeys(vault, deps.epoch);
-  const record = loadableRecord(vault, deps.epoch);
+  const { loadable } = await guardKeys(deps);
+  const record = loadable === null ? null : loadableRecord(vault, deps.epoch);
   if (record === null) {
     return { handle: await spawnNimbus(), loaded: Promise.resolve(false) };
   }

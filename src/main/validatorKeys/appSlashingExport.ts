@@ -12,7 +12,8 @@ const EXPORT_TIMEOUT_MS = 60_000;
 
 const execFileAsync = promisify(execFile);
 
-async function runNimbus(args: readonly string[]): Promise<void> {
+/** Runs the pinned Nimbus binary to its end (slashingdb export and import). */
+export async function runNimbus(args: readonly string[]): Promise<void> {
   const launch = await resolveNodeLaunch("nimbus");
   if (launch === null) throw new Error("The Nimbus binary is not usable");
   await execFileAsync(launch.binaryPath, [...args], {

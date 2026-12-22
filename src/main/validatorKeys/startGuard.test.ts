@@ -87,9 +87,17 @@ describe("key start guard", () => {
       ]);
     });
 
+    it("keeps an imported key once the guard released it (phase 14)", async () => {
+      await addMyKey({ origin: KeyOrigin.IMPORTED });
+
+      expect(await holdForeignKeys(vault, EPOCH)).toEqual([]);
+
+      expect(await validators()).toEqual([MINE]);
+    });
+
     it.each([
-      ["imported", { origin: KeyOrigin.IMPORTED }, "active-here"],
       ["blocked", {}, "blocked"],
+      ["moved out", {}, "moved-out"],
       ["held", {}, "held"],
       ["too early to sign", { signingNotBeforeEpoch: 101 }, "active-here"],
     ] as const)("holds a key that is %s", async (_, over, state) => {
@@ -138,6 +146,9 @@ describe("key start guard", () => {
       epoch: EPOCH,
       api,
       feeRecipient: WALLET,
+      // No deposit yet: the check passes (keyGuard.test.ts covers the rest).
+      checkLiveness: async () => ({ kind: "no-validator" }),
+      importSlashing: async () => undefined,
       sleep: async (ms) => {
         sleeps += 1;
         clockMs += ms;

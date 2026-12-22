@@ -38,6 +38,7 @@ import { waitForNimbusHealth } from "../nimbus/nimbusReadiness";
 import { superviseNimbus } from "../nimbus/nimbusSupervision";
 import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
+import { appKeyGuardChecks } from "../validatorKeys/appKeyGuard";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
 import { currentEpoch } from "../validatorKeys/importKey";
 import {
@@ -153,6 +154,7 @@ async function startNimbus(
     }),
     feeRecipient: wallet,
     sleep,
+    ...appKeyGuardChecks(),
   };
   const { handle, loaded } = await spawnWithKey(keyLoad, () =>
     spawnNimbus({

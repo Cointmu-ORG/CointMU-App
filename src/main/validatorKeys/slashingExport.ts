@@ -34,7 +34,7 @@ async function exists(path: string): Promise<boolean> {
  * Nimbus v26.11.2 exports while another Nimbus runs on the same database.
  * @returns Its export; null when it never had a database, so never signed.
  */
-async function exportFromNimbus(
+export async function exportFromNimbus(
   deps: SlashingExportDeps,
   pubkey: string,
 ): Promise<string | null> {
