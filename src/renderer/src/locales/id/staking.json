@@ -79,6 +79,36 @@
       "UNKNOWN": "Terjadi kesalahan. Buka log di Pengaturan untuk melihat detailnya."
     }
   },
+  "runState": {
+    "label": "Validator",
+    "none": "Tidak berjalan",
+    "waiting-for-sync": "Menunggu node selesai sinkronisasi",
+    "doppelganger": "Memeriksa jaringan; belum melakukan atestasi atau mengusulkan blok",
+    "active": "Aktif",
+    "held": "Ditahan sampai aplikasi memastikan kunci tidak berjalan di tempat lain",
+    "blocked": "Dihentikan: berjalan di tempat lain",
+    "moved-out": "Dipindahkan ke instalasi lain",
+    "exited": "Sudah keluar"
+  },
+  "blocked": {
+    "title": "Kunci validator Anda terlihat berjalan di tempat lain",
+    "body": "Aplikasi menghentikannya di sini dan menyisihkan kunci agar Anda tidak terkena slashing karena menandatangani dua kali. Hentikan salinan yang lain terlebih dahulu. Lalu tekan tombol: aplikasi memeriksa jaringan lagi sebelum kunci berjalan di sini.",
+    "action": "Saya sudah menghentikan yang lain"
+  },
+  "moveOut": {
+    "action": "Pindahkan ke instalasi lain",
+    "hint": "Mengeluarkan kunci dari aplikasi ini dan menyimpannya bersama riwayat penandatanganannya agar dapat berjalan di tempat lain.",
+    "title": "Pindahkan kunci ke instalasi lain",
+    "warnTitle": "Setelah ini, kunci tidak lagi berjalan di sini",
+    "warn": "Aplikasi menyimpan kunci, dienkripsi dengan kata sandi baru, dan file perlindungan slashing-nya ke folder yang Anda pilih. Impor kedua file di instalasi yang lain. Untuk mengembalikan kunci ke sini nanti, impor dengan file perlindungan slashing yang lebih baru dari instalasi itu.",
+    "passwordLabel": "Kata sandi baru untuk file kunci",
+    "repeatLabel": "Ketik ulang kata sandi",
+    "tooShort": "Gunakan minimal 8 karakter.",
+    "mismatch": "Kedua kata sandi tidak sama.",
+    "confirmAction": "Pindahkan",
+    "pickFolder": "Pilih folder untuk file kunci",
+    "notWritten": "Tidak ada folder yang dipilih. Kunci sudah keluar dari aplikasi ini; tekan Pindahkan lagi untuk menyimpan file-nya."
+  },
   "validatorDeposit": {
     "intro": "Jaringan menerima validator ini setelah deposit sebesar {{amount}} CMU.",
     "noAccount": "Buat atau pilih akun wallet untuk mengirim deposit {{amount}} CMU bagi validator ini.",

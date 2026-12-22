@@ -79,6 +79,36 @@
       "UNKNOWN": "Etwas ist schiefgelaufen. Details finden Sie in den Protokollen unter Einstellungen."
     }
   },
+  "runState": {
+    "label": "Validator",
+    "none": "Läuft nicht",
+    "waiting-for-sync": "Wartet, bis der Knoten synchronisiert ist",
+    "doppelganger": "Prüft das Netzwerk; attestiert und schlägt noch keine Blöcke vor",
+    "active": "Aktiv",
+    "held": "Zurückgehalten, bis die App prüft, dass er nirgends sonst läuft",
+    "blocked": "Gestoppt: läuft woanders",
+    "moved-out": "Zu einer anderen Installation umgezogen",
+    "exited": "Ausgetreten"
+  },
+  "blocked": {
+    "title": "Ihr Validator-Schlüssel läuft auch an einem anderen Ort",
+    "body": "Die App hat ihn hier gestoppt und den Schlüssel beiseitegelegt, damit er nicht wegen doppelten Signierens bestraft wird. Stoppen Sie zuerst die andere Kopie. Drücken Sie dann die Schaltfläche: Die App prüft das Netzwerk erneut, bevor der Schlüssel hier läuft.",
+    "action": "Ich habe die andere gestoppt"
+  },
+  "moveOut": {
+    "action": "Zu einer anderen Installation umziehen",
+    "hint": "Nimmt den Schlüssel aus dieser App und speichert ihn mit seinem Signierverlauf, damit er anderswo laufen kann.",
+    "title": "Schlüssel zu einer anderen Installation umziehen",
+    "warnTitle": "Danach läuft der Schlüssel hier nicht mehr",
+    "warn": "Die App speichert den Schlüssel, verschlüsselt mit einem neuen Passwort, und seine Slashing-Schutzdatei in einem Ordner Ihrer Wahl. Importieren Sie beide Dateien in der anderen Installation. Um den Schlüssel später zurückzuholen, importieren Sie ihn mit der neueren Slashing-Schutzdatei aus dieser Installation.",
+    "passwordLabel": "Neues Passwort für die Schlüsseldatei",
+    "repeatLabel": "Passwort wiederholen",
+    "tooShort": "Verwenden Sie mindestens 8 Zeichen.",
+    "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+    "confirmAction": "Umziehen",
+    "pickFolder": "Ordner für die Schlüsseldateien wählen",
+    "notWritten": "Es wurde kein Ordner gewählt. Der Schlüssel hat diese App bereits verlassen; drücken Sie erneut Umziehen, um seine Dateien zu speichern."
+  },
   "validatorDeposit": {
     "intro": "Das Netzwerk nimmt diesen Validator nach einer Einzahlung von {{amount}} CMU auf.",
     "noAccount": "Erstellen oder wählen Sie ein Wallet-Konto, um {{amount}} CMU für diesen Validator einzuzahlen.",

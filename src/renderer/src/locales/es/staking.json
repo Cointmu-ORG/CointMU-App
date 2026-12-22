@@ -79,6 +79,36 @@
       "UNKNOWN": "Algo salió mal. Abre los registros en Ajustes para ver los detalles."
     }
   },
+  "runState": {
+    "label": "Validador",
+    "none": "No está en marcha",
+    "waiting-for-sync": "Esperando a que el nodo se sincronice",
+    "doppelganger": "Comprobando la red; aún no atestigua ni propone bloques",
+    "active": "Activo",
+    "held": "En espera hasta que la app compruebe que no funciona en otro sitio",
+    "blocked": "Detenido: funciona en otro sitio",
+    "moved-out": "Trasladado a otra instalación",
+    "exited": "Salido"
+  },
+  "blocked": {
+    "title": "Tu clave de validador se vio funcionando en otro sitio",
+    "body": "La app la detuvo aquí y apartó la clave para que no sufra slashing por firmar dos veces. Detén primero la otra copia. Después pulsa el botón: la app vuelve a comprobar la red antes de que la clave funcione aquí.",
+    "action": "Ya detuve la otra"
+  },
+  "moveOut": {
+    "action": "Trasladar a otra instalación",
+    "hint": "Saca la clave de esta app y la guarda con su historial de firmas para que funcione en otro sitio.",
+    "title": "Trasladar la clave a otra instalación",
+    "warnTitle": "Después de esto, la clave ya no funciona aquí",
+    "warn": "La app guarda la clave, cifrada con una contraseña nueva, y su archivo de protección contra slashing en una carpeta que elijas. Importa ambos archivos en la otra instalación. Para traer la clave de vuelta más tarde, impórtala con el archivo de protección contra slashing más reciente de esa instalación.",
+    "passwordLabel": "Contraseña nueva para el archivo de la clave",
+    "repeatLabel": "Repite la contraseña",
+    "tooShort": "Usa al menos 8 caracteres.",
+    "mismatch": "Las dos contraseñas no coinciden.",
+    "confirmAction": "Trasladar",
+    "pickFolder": "Elige una carpeta para los archivos de la clave",
+    "notWritten": "No se eligió ninguna carpeta. La clave ya salió de esta app; pulsa Trasladar otra vez para guardar sus archivos."
+  },
   "validatorDeposit": {
     "intro": "La red admite este validador después de un depósito de {{amount}} CMU.",
     "noAccount": "Crea o elige una cuenta de la billetera para depositar {{amount}} CMU para este validador.",

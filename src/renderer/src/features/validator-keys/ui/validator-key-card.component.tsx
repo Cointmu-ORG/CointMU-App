@@ -12,6 +12,7 @@ import { CreateKeyDialog } from "./create-key-dialog.component";
 import { ExportSlashing } from "./export-slashing.component";
 import { ImportKeyDialog } from "./import-key-dialog.component";
 import { KeyError } from "./key-error.component";
+import { MoveOutDialog } from "./move-out-dialog.component";
 
 const STATE_TONES: Record<ValidatorKeyState, NoticeTone> = {
   [ValidatorKeyState.ACTIVE_HERE]: "info",
@@ -25,10 +26,12 @@ function KeyDetails({
   info,
   minutes,
   deposit,
+  onChanged,
 }: {
   info: ValidatorKeyInfo;
   minutes: number;
   deposit: ReactNode;
+  onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
   return (
@@ -46,7 +49,30 @@ function KeyDetails({
       {info.slashingProtection !== SlashingProtection.CONFIRMED_NONE && (
         <ExportSlashing />
       )}
+      {info.state !== ValidatorKeyState.EXITED && (
+        <MoveOutAction onChanged={onChanged} />
+      )}
     </>
+  );
+}
+
+function MoveOutAction({ onChanged }: { onChanged: () => void }): JSX.Element {
+  const { t } = useTranslation(["staking"]);
+  const [isOpen, setIsOpen] = useState(false);
+  const close = (): void => {
+    setIsOpen(false);
+    onChanged();
+  };
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" size="sm" onClick={() => setIsOpen(true)}>
+        {t("staking:moveOut.action")}
+      </Button>
+      <p className="text-xs text-slate-500 dark:text-gray-400">
+        {t("staking:moveOut.hint")}
+      </p>
+      {isOpen && <MoveOutDialog onClose={close} />}
+    </div>
   );
 }
 
@@ -109,7 +135,12 @@ export function ValidatorKeyCard({
     const { key, isSupported, noSigningMinutes } = result.value;
     if (key !== null)
       return (
-        <KeyDetails info={key} minutes={noSigningMinutes} deposit={deposit} />
+        <KeyDetails
+          info={key}
+          minutes={noSigningMinutes}
+          deposit={deposit}
+          onChanged={reload}
+        />
       );
     if (isSupported)
       return <KeyActions summary={result.value} onChanged={reload} />;

@@ -10,6 +10,9 @@ vi.mock("@/features/node-status", () => ({
   SyncProgress: () => <p>SyncProgress</p>,
   GatewayNodeStatus: () => <p>GatewayNodeStatus</p>,
 }));
+vi.mock("@/features/validator-keys", () => ({
+  ValidatorRunStateRow: () => <p>ValidatorRunStateRow</p>,
+}));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -52,6 +55,11 @@ describe("NodeSyncCard", () => {
 
     expect(text).toContain("SyncProgress");
     expect(text).not.toContain("GatewayNodeStatus");
+  });
+
+  it("shows the validator line in full mode only, also while disconnected", () => {
+    expect(renderIn("full", false)).toContain("ValidatorRunStateRow");
+    expect(renderIn("light", true)).not.toContain("ValidatorRunStateRow");
   });
 
   it("follows a switch to full while the app runs", () => {

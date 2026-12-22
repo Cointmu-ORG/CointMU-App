@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { NodeRecoveryBanner } from "@/features/node-status";
 import { SyncStallBanner } from "@/features/chain-maintenance";
+import { BlockedValidatorAlert } from "@/features/validator-keys";
 import { CustomTitleBar } from "./custom-title-bar.component";
 
 /**
@@ -13,6 +14,7 @@ export function AppHeader(): JSX.Element {
     <>
       <CustomTitleBar />
       <NodeRecoveryBanner />
+      <BlockedValidatorAlert />
       <SyncStallBanner />
     </>
   );

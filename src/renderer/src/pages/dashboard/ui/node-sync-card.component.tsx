@@ -4,6 +4,7 @@ import {
   SyncProgress,
   useSyncStatus,
 } from "@/features/node-status";
+import { ValidatorRunStateRow } from "@/features/validator-keys";
 import { useIsFullNodeMode } from "@/shared/model";
 
 interface NodeSyncCardProps {
@@ -16,13 +17,20 @@ const CARD_CLASS =
 /**
  * Full mode: the local node's sync progress (peers, waiting, blocks and ETA)
  * while it is reachable and not yet synced; nothing once it is synced. Light
- * mode: the CointMU server the app reads from (design 1.5, B3).
+ * mode: the CointMU server the app reads from (design 1.5, B3). Full mode
+ * also shows what the validator key does (phase 14 L8).
  * @param props - Whether the node answers.
  * @returns The card, or null.
  */
 function NodeSyncCard({ isConnected }: NodeSyncCardProps): JSX.Element | null {
   const isFull = useIsFullNodeMode();
-  if (isFull) return <LocalSyncCard isConnected={isConnected} />;
+  if (isFull)
+    return (
+      <>
+        <LocalSyncCard isConnected={isConnected} />
+        <ValidatorRunStateRow className={CARD_CLASS} />
+      </>
+    );
   return (
     <div className={CARD_CLASS} aria-live="polite">
       <GatewayNodeStatus />
