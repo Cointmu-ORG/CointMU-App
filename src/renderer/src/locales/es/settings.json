@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "Esa es la carpeta actual.",
       "INSIDE_CURRENT": "Elige una carpeta fuera de la carpeta actual de datos.",
+      "VALIDATOR_FOLDER": "Esta carpeta guarda los archivos de tu clave de validador. Elige otra carpeta.",
       "NOT_EMPTY": "Elige una carpeta vacía o nueva.",
       "NOT_WRITABLE": "CointMU no puede escribir en esa carpeta.",
       "NOT_ENOUGH_SPACE": "No hay suficiente espacio libre en esa unidad.",

@@ -19,6 +19,10 @@ import {
   resolve,
 } from "node:path";
 import { ChainDataMoveError } from "../../../bridge/types";
+import {
+  assertOutsideValidatorData,
+  overlapsValidatorData,
+} from "../../validatorKeys/validatorDataGuard";
 import { PID_FILE_NAME } from "./nodePidFile";
 
 // Room the copy must leave on the target: geth keeps writing after the move.
@@ -86,12 +90,15 @@ export async function closestExisting(path: string): Promise<string> {
 /**
  * @param from - The current data root.
  * @param to - The folder the user picked.
+ * @param nodeRoot - The node root, whose validator data `to` must not touch.
  * @returns Why `to` cannot take the data, or null when it can: it must be a
- *   different folder, not inside `from`, empty or new, and writable.
+ *   different folder, not inside `from`, apart from the validator data,
+ *   empty or new, and writable.
  */
 export async function checkTarget(
   from: string,
   to: string,
+  nodeRoot: string,
 ): Promise<ChainDataMoveError | null> {
   const source = resolve(from);
   const target = resolve(to);
@@ -99,6 +106,9 @@ export async function checkTarget(
   const fromSource = relative(source, target);
   if (!fromSource.startsWith("..") && !isAbsolute(fromSource)) {
     return ChainDataMoveError.INSIDE_CURRENT;
+  }
+  if (overlapsValidatorData(target, nodeRoot)) {
+    return ChainDataMoveError.VALIDATOR_FOLDER;
   }
   const stat = await lstat(target).catch(() => null);
   if (stat && (!stat.isDirectory() || (await readdir(target)).length > 0)) {
@@ -171,11 +181,15 @@ export async function copyTree(from: string, to: string): Promise<void> {
  * otherwise only what was copied into the (previously empty) folder.
  * @param to - The target.
  * @param didCreate - Whether the move created the folder.
+ * @param nodeRoot - The node root, whose validator data is never removed.
+ * @throws {ValidatorDataPathError} When `to` touches the validator data.
  */
 export async function removeCopy(
   to: string,
   didCreate: boolean,
+  nodeRoot: string,
 ): Promise<void> {
+  assertOutsideValidatorData(to, nodeRoot);
   if (didCreate) {
     await rm(to, { recursive: true, force: true });
     return;

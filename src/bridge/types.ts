@@ -455,6 +455,8 @@ export interface ShellCapabilities {
 export const ChainDataMoveError = {
   SAME_FOLDER: "SAME_FOLDER",
   INSIDE_CURRENT: "INSIDE_CURRENT",
+  /** The folder is, holds or sits in the validator data (phase 14 L15). */
+  VALIDATOR_FOLDER: "VALIDATOR_FOLDER",
   NOT_EMPTY: "NOT_EMPTY",
   NOT_WRITABLE: "NOT_WRITABLE",
   NOT_ENOUGH_SPACE: "NOT_ENOUGH_SPACE",

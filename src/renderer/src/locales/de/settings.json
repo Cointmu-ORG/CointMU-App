@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "Das ist der aktuelle Ordner.",
       "INSIDE_CURRENT": "Wähle einen Ordner außerhalb des aktuellen Datenordners.",
+      "VALIDATOR_FOLDER": "Dieser Ordner enthält deine Validator-Schlüsseldateien. Wähle einen anderen Ordner.",
       "NOT_EMPTY": "Wähle einen leeren oder neuen Ordner.",
       "NOT_WRITABLE": "CointMU kann in diesen Ordner nicht schreiben.",
       "NOT_ENOUGH_SPACE": "Auf diesem Laufwerk ist nicht genug Platz frei.",

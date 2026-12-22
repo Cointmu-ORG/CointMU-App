@@ -40,6 +40,7 @@
     "chainDataError": {
       "SAME_FOLDER": "That is the current folder.",
       "INSIDE_CURRENT": "Pick a folder outside the current chain data folder.",
+      "VALIDATOR_FOLDER": "This folder holds your validator key files. Pick another folder.",
       "NOT_EMPTY": "Pick an empty or new folder.",
       "NOT_WRITABLE": "CointMU cannot write to that folder.",
       "NOT_ENOUGH_SPACE": "Not enough free space on that drive.",
