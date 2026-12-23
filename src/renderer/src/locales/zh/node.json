@@ -1,4 +1,13 @@
 {
+  "updateNotice": {
+    "title": "需要更新 CointMU",
+    "openReleasePage": "打开发布页面",
+    "fork": "请在 {{date}}（{{left}}）之前更新 CointMU。此版本无法在 {{fork}} 升级后继续跟随网络：您的节点及其上的验证者将离线。",
+    "forkPassed": "网络已于 {{date}}（{{left}}）完成 {{fork}} 升级。此版本无法跟随。请更新 CointMU 以使节点恢复在线。",
+    "forkUnknown": "此版本无法确认是否支持此网络计划的 {{fork}} 升级。请更新 CointMU 以保持节点在线。",
+    "mandatory": "请在 {{date}}（{{left}}）之前更新到 CointMU {{version}} 或更高版本。",
+    "mandatoryPassed": "自 {{date}}（{{left}}）起必须使用 CointMU {{version}} 或更高版本。请立即更新。"
+  },
   "sync": {
     "syncingNetwork": "正在从网络同步...",
     "syncingBlocks": "正在同步区块 {{current}} / {{highest}} ({{percent}}%)",

@@ -1,4 +1,13 @@
 {
+  "updateNotice": {
+    "title": "CointMU-Update erforderlich",
+    "openReleasePage": "Release-Seite öffnen",
+    "fork": "Aktualisieren Sie CointMU vor {{date}} ({{left}}). Diese Version kann dem Netzwerk nach dem Upgrade {{fork}} nicht folgen: Ihr Node und ein Validator darauf würden offline gehen.",
+    "forkPassed": "Das Netzwerk-Upgrade {{fork}} war am {{date}} ({{left}}). Diese Version kann ihm nicht folgen. Aktualisieren Sie CointMU, um Ihren Node wieder online zu bringen.",
+    "forkUnknown": "Diese Version kann nicht bestätigen, dass sie das in diesem Netzwerk geplante Upgrade {{fork}} unterstützt. Aktualisieren Sie CointMU, damit Ihr Node online bleibt.",
+    "mandatory": "Aktualisieren Sie vor {{date}} ({{left}}) auf CointMU {{version}} oder neuer.",
+    "mandatoryPassed": "CointMU {{version}} oder neuer ist seit {{date}} ({{left}}) erforderlich. Aktualisieren Sie jetzt."
+  },
   "sync": {
     "syncingNetwork": "Synchronisierung vom Netzwerk...",
     "syncingBlocks": "Synchronisiere Block {{current}} / {{highest}} ({{percent}}%)",

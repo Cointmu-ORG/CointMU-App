@@ -1,6 +1,10 @@
 import { verifyMessage } from "ethers";
 import { AnnouncementType, type Announcement } from "../../bridge/types";
 import { isNewerVersion, parseReleaseVersion } from "../app/macReleaseCheck";
+import {
+  parseMandatoryUpdate,
+  type MandatoryUpdateItem,
+} from "./mandatoryUpdate";
 
 /**
  * The signed announcement feed (spec: Cointmu-ORG/CointMU-Bot#22). The bot
@@ -67,6 +71,7 @@ export interface FeedItem {
 /** A feed whose signature, version and age passed verification. */
 export interface VerifiedFeed {
   readonly items: FeedItem[];
+  readonly mandatoryUpdates: readonly MandatoryUpdateItem[];
   readonly issuedAtMs: number;
 }
 
@@ -199,6 +204,9 @@ function parsePayload(payload: string, nowMs: number): VerifiedFeed {
     items: feed.items
       .map(parseFeedItem)
       .filter((item): item is FeedItem => item !== null),
+    mandatoryUpdates: feed.items
+      .map(parseMandatoryUpdate)
+      .filter((item): item is MandatoryUpdateItem => item !== null),
     issuedAtMs,
   };
 }

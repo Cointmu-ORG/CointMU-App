@@ -1,4 +1,13 @@
 {
+  "updateNotice": {
+    "title": "CointMUの更新が必要です",
+    "openReleasePage": "リリースページを開く",
+    "fork": "{{date}}（{{left}}）までにCointMUを更新してください。このバージョンは{{fork}}アップグレード以降のネットワークに追従できず、ノードとその上のバリデーターがオフラインになります。",
+    "forkPassed": "ネットワークは{{date}}（{{left}}）に{{fork}}へアップグレードされました。このバージョンは追従できません。ノードをオンラインに戻すにはCointMUを更新してください。",
+    "forkUnknown": "このバージョンは、このネットワークで予定されている{{fork}}アップグレードへの対応を確認できません。ノードをオンラインに保つにはCointMUを更新してください。",
+    "mandatory": "{{date}}（{{left}}）までにCointMU {{version}}以降に更新してください。",
+    "mandatoryPassed": "{{date}}（{{left}}）からCointMU {{version}}以降が必須です。今すぐ更新してください。"
+  },
   "sync": {
     "syncingNetwork": "ネットワークから同期中...",
     "syncingBlocks": "ブロックを同期中 {{current}} / {{highest}} ({{percent}}%)",

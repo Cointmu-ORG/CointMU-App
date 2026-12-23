@@ -22,7 +22,7 @@ type NoticePayload =
  * Opens a release page in the browser, if it is one the notice may open.
  * @param url - The page to open.
  */
-async function openReleasePage(url: string): Promise<void> {
+export async function openReleasePage(url: string): Promise<void> {
   if (!isAllowedReleasePageUrl(url)) {
     console.error(`[updater] Refusing to open ${url}: not a release page`);
     return;

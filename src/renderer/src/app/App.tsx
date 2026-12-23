@@ -37,6 +37,10 @@ import { NodeStopWaitOverlay } from "@/features/chain-maintenance";
 import { AnnouncementBanner } from "@/features/announcements";
 import { GatewayBanner } from "@/features/gateway-status";
 import { useValidatorSleepReport } from "@/features/validator-keys";
+import {
+  UpdateNoticeBanner,
+  useUpdateNoticeNotification,
+} from "@/features/update-notice";
 
 const Staking = lazy(() =>
   import("@/pages/staking").then((m) => ({ default: m.StakingPage })),
@@ -80,6 +84,7 @@ function App(): JSX.Element {
   const updater = useUpdater();
   useShellText();
   useValidatorSleepReport();
+  useUpdateNoticeNotification();
 
   useEffect(() => {
     void useNotificationStore.getState().hydrate();
@@ -209,6 +214,7 @@ function App(): JSX.Element {
   return (
     <div className="flex flex-col h-full bg-slate-50 text-slate-900 dark:bg-gray-950 dark:text-gray-100 overflow-hidden">
       <AppHeader />
+      <UpdateNoticeBanner />
       <AnnouncementBanner />
       <GatewayBanner />
       <div className="flex flex-1 overflow-hidden">

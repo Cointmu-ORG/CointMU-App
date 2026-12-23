@@ -17,6 +17,7 @@ import {
   SHELL_CHANNELS,
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
+  UPDATE_NOTICE_CHANNELS,
   VALIDATOR_DEPOSIT_CHANNELS,
   VALIDATOR_EXIT_CHANNELS,
   VALIDATOR_KEY_CHANNELS,
@@ -24,6 +25,7 @@ import {
   VALIDATOR_RUN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
+import type { UpdateNotice, UpdateNoticeApi } from "../bridge/update-notice";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorExitApi } from "../bridge/validator-exit";
 import type {
@@ -69,6 +71,19 @@ import type {
   TelemetryState,
   WalletActivity,
 } from "../bridge/types";
+
+const updateNotice: UpdateNoticeApi = {
+  list: () => ipcRenderer.invoke(UPDATE_NOTICE_CHANNELS.LIST),
+  onChanged: (callback) => {
+    const handler = (_: unknown, notices: readonly UpdateNotice[]): void =>
+      callback(notices);
+    ipcRenderer.on(UPDATE_NOTICE_CHANNELS.CHANGED, handler);
+    return () =>
+      ipcRenderer.removeListener(UPDATE_NOTICE_CHANNELS.CHANGED, handler);
+  },
+  openReleasePage: () =>
+    ipcRenderer.invoke(UPDATE_NOTICE_CHANNELS.OPEN_RELEASE_PAGE),
+};
 
 const validatorKeys: ValidatorKeysApi = {
   getSummary: () => ipcRenderer.invoke(VALIDATOR_KEY_CHANNELS.GET_SUMMARY),
@@ -278,6 +293,7 @@ const api = {
     dismiss: (id: string): Promise<void> =>
       ipcRenderer.invoke(ANNOUNCEMENT_CHANNELS.DISMISS, id),
   },
+  updateNotice,
   validatorKeys,
   validatorDeposit,
   validatorExit,

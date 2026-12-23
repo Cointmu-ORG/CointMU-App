@@ -5,6 +5,7 @@ import {
   createAnnouncementService,
   parseAnnouncementConfig,
   type AnnouncementConfig,
+  type AnnouncementService,
 } from "../announcements/announcementService";
 import { feedCollector } from "../announcements/feedCollector";
 import { reportAnnouncementFailure } from "../diagnostics/announcementReporting";
@@ -53,13 +54,17 @@ function readConfig(): FeedSetup | null {
  * the telemetry host (fetched through the pinned telemetry session). Without
  * them the list is always empty. A failure never reaches the renderer.
  * @param store - Holds the dismissed announcement ids.
+ * @returns Reads the feed's mandatory update for a profile; always null when
+ *   announcements are off.
  */
-export function registerAnnouncementHandlers(store: AppStore): void {
+export function registerAnnouncementHandlers(
+  store: AppStore,
+): AnnouncementService["mandatoryUpdate"] {
   const setup = readConfig();
   if (!setup) {
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.LIST, () => []);
     ipcMain.handle(ANNOUNCEMENT_CHANNELS.DISMISS, () => undefined);
-    return;
+    return () => null;
   }
   const service = createAnnouncementService({
     config: setup.config,
@@ -79,4 +84,5 @@ export function registerAnnouncementHandlers(store: AppStore): void {
   );
   app.on("before-quit", () => service.stop());
   service.start();
+  return service.mandatoryUpdate;
 }

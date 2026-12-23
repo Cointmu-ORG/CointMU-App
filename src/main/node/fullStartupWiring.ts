@@ -26,10 +26,7 @@ import {
 } from "../geth/process/ports";
 import { getActiveProfile } from "../network/activeNetwork";
 import { checkedPair } from "../network/finalizedCrossCheck";
-import { getBeaconData, GatewayUnreachableError } from "../network/gatewayHttp";
-import { PROBE_TIMEOUT_MS } from "../network/gatewayProbe";
 import { getGatewaySelector } from "../network/gatewayRpc";
-import { NODE_PINS } from "../nodeBinaries/pins";
 import { buildNimbusArgs, type NimbusCheckpoint } from "../nimbus/nimbusArgs";
 import { nimbusBootstrapEnrs } from "../nimbus/nimbusBootnodes";
 import { createKeymanagerClient } from "../nimbus/keymanagerClient";
@@ -50,11 +47,7 @@ import {
 import { stopNodeOrphansAtStart } from "../network/lightSession";
 import { isNimbusDbEmpty, readAgreedCheckpoint } from "./checkpoint";
 import { CHECKPOINT_PATHS, startCheckpointProxy } from "./checkpointProxy";
-import {
-  firstUnsupportedFork,
-  type ForkScheduleEntry,
-  parseForkSchedule,
-} from "./forkSchedule";
+import { chainConfigSourceDir, checkForks } from "./forkCheck";
 import { checkFullModePreflight } from "./fullModePreflight";
 import {
   fullStartupSteps,
@@ -73,21 +66,8 @@ import { nodeFilePaths, prepareNodeFiles } from "./nodeFiles";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const LOCALHOST_ADDR = "127.0.0.1";
-const FORK_SCHEDULE_ROUTE = "/eth/v1/config/fork_schedule";
 
 const execFileAsync = promisify(execFile);
-
-/**
- * @param profileId - The network profile's id.
- * @returns The profile's pinned chain config as shipped (extraResources),
- *   or in the source tree during development.
- */
-function chainConfigSourceDir(profileId: string): string {
-  const base = app.isPackaged
-    ? join(process.resourcesPath, "chain-config")
-    : join(app.getAppPath(), "src", "main", "network", "chain-config");
-  return join(base, profileId);
-}
 
 /** R6: the wallet selected at start; none leaves the option out. */
 function feeRecipient(store: AppStore): string | null {
@@ -193,43 +173,6 @@ function blockWith(
   };
 }
 
-/** R17: no gateway or an odd answer leaves the pinned config to decide. */
-async function readGatewayForkSchedule(): Promise<
-  readonly ForkScheduleEntry[] | null
-> {
-  // Minor 7: never the local node, which may be the Nimbus that is restarting.
-  const pair = await getGatewaySelector()?.beaconGatewayPair();
-  const endpoint = pair?.primary;
-  if (!endpoint) return null;
-  try {
-    const data = await getBeaconData(
-      endpoint,
-      FORK_SCHEDULE_ROUTE,
-      PROBE_TIMEOUT_MS,
-    );
-    return parseForkSchedule(data);
-  } catch (err) {
-    if (err instanceof GatewayUnreachableError) return null;
-    throw err;
-  }
-}
-
-async function checkForks(): Promise<UnsupportedForkInfo | null> {
-  const profile = getActiveProfile();
-  // The preflight already refused a profile without chain params.
-  if (profile.chainParams === null) return null;
-  const configYaml = await readFile(
-    join(chainConfigSourceDir(profile.id), "config.yaml"),
-    "utf8",
-  );
-  return firstUnsupportedFork({
-    configYaml,
-    pins: NODE_PINS,
-    gatewaySchedule: await readGatewayForkSchedule(),
-    params: profile.chainParams,
-  });
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -315,7 +258,7 @@ export function createFullStartupDeps(
       }),
     onNimbusStarted: (handle) => supervise({ store, enrs, isStopped }, handle),
     block: blockWith(store, options.onBlock),
-    checkForks,
+    checkForks: async () => (await checkForks()).fork,
     isStopping: isStopped,
     isNimbusDbEmpty: () =>
       isNimbusDbEmpty(

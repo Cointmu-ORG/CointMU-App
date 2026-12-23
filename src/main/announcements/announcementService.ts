@@ -1,6 +1,12 @@
 import { isAddress } from "ethers";
 import type { Announcement } from "../../bridge/types";
+import type { MandatoryUpdate } from "../../bridge/update-notice";
+import type { NetworkId } from "../network/networkProfiles";
 import type { AppStore } from "../store/appStore";
+import {
+  selectMandatoryUpdate,
+  type MandatoryUpdateItem,
+} from "./mandatoryUpdate";
 import {
   FeedRejectedError,
   selectVisibleAnnouncements,
@@ -42,6 +48,8 @@ export interface AnnouncementService {
   list: () => Announcement[];
   /** Hides a dismissible announcement for good; anything else is ignored. */
   dismiss: (id: unknown) => void;
+  /** @returns The update the last good feed demands of this app, or null. */
+  mandatoryUpdate: (profile: NetworkId) => MandatoryUpdate | null;
   /** Fetches now and every 3 hours. */
   start: () => void;
   stop: () => void;
@@ -130,6 +138,7 @@ export function createAnnouncementService(
   const fetchFeed = deps.fetchFeed ?? fetch;
   const now = deps.now ?? Date.now;
   let items: readonly FeedItem[] = [];
+  let mandatoryUpdates: readonly MandatoryUpdateItem[] = [];
   let timer: ReturnType<typeof setInterval> | null = null;
 
   const dismissedIds = (): string[] => {
@@ -144,6 +153,7 @@ export function createAnnouncementService(
       const body = await fetchFeedBody(config.feedUrl, fetchFeed);
       const feed = verifySignedFeed(body, config.signerAddress, now());
       items = feed.items;
+      mandatoryUpdates = feed.mandatoryUpdates;
       // The feed holds only live items: an id gone from it has ended or been
       // withdrawn, so its dismissal is no longer needed.
       const liveIds = new Set(items.map((item) => item.id));
@@ -175,6 +185,8 @@ export function createAnnouncementService(
         store.set(DISMISSED_KEY, [...dismissed, item.id]);
       }
     },
+    mandatoryUpdate: (profile) =>
+      selectMandatoryUpdate(mandatoryUpdates, { profile, appVersion }),
     start: () => {
       if (timer) return;
       void refresh();

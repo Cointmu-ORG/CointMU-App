@@ -51,6 +51,7 @@ import { registerExplorerHandlers } from "../ipc/explorerIpc";
 import { registerShellHandlers } from "../ipc/shellIpc";
 import { registerTokenHandlers } from "../ipc/tokenIpc";
 import { registerAnnouncementHandlers } from "../ipc/announcementIpc";
+import { startUpdateNotices } from "../updateNotice/appUpdateNotices";
 import { registerValidatorDepositHandlers } from "../ipc/validatorDepositIpc";
 import { registerValidatorExitHandlers } from "../ipc/validatorExitIpc";
 import { registerValidatorKeyHandlers } from "../ipc/validatorKeysIpc";
@@ -150,7 +151,9 @@ app.whenReady().then(async () => {
     rebuild: requestIndexRebuild,
   });
   await registerTokenHandlers();
-  registerAnnouncementHandlers(store);
+  const stopUpdateNotices = startUpdateNotices(
+    registerAnnouncementHandlers(store),
+  );
   registerActivityHandlers(getRpcPort);
   const vault = appKeyVault(store);
   const dropValidatorSecrets = registerValidatorKeyHandlers({
@@ -210,6 +213,7 @@ app.whenReady().then(async () => {
   const stopValidatorRunState = startValidatorRunState(store);
 
   app.on("before-quit", () => {
+    stopUpdateNotices();
     stopHeldKeyWatch();
     stopValidatorRunState();
     extSyncServer.close();

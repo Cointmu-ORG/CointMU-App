@@ -1,4 +1,13 @@
 {
+  "updateNotice": {
+    "title": "CointMU wajib diperbarui",
+    "openReleasePage": "Buka halaman rilis",
+    "fork": "Perbarui CointMU sebelum {{date}} ({{left}}). Versi ini tidak dapat mengikuti jaringan setelah upgrade {{fork}}: node Anda, beserta validator di dalamnya, akan offline.",
+    "forkPassed": "Jaringan sudah melakukan upgrade {{fork}} pada {{date}} ({{left}}). Versi ini tidak dapat mengikutinya. Perbarui CointMU agar node Anda kembali online.",
+    "forkUnknown": "Versi ini tidak dapat memastikan dukungan untuk upgrade {{fork}} yang dijadwalkan jaringan ini. Perbarui CointMU agar node Anda tetap online.",
+    "mandatory": "Perbarui ke CointMU {{version}} atau yang lebih baru sebelum {{date}} ({{left}}).",
+    "mandatoryPassed": "CointMU {{version}} atau yang lebih baru wajib digunakan sejak {{date}} ({{left}}). Perbarui sekarang."
+  },
   "sync": {
     "syncingNetwork": "Menyinkronkan dari jaringan...",
     "syncingBlocks": "Menyinkronkan blok {{current}} / {{highest}} ({{percent}}%)",
