@@ -29,6 +29,7 @@ const DEPOSIT_WEI = 32n * 10n ** 18n;
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: `0x${"4c".repeat(32)}`,
   genesisForkVersion: "0xc0de0000",
+  capellaForkVersion: "0x40000000",
   beaconGenesisTime: TEST_NOW_MS / 1000 - 3600,
   slotDurationMs: 6000,
   depositContract: { address: CONTRACT, block: 0 },

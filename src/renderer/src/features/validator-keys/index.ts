@@ -1,4 +1,5 @@
 export { useValidatorSleepReport } from "./model/use-sleep-report";
+export { useValidatorKey } from "./model/use-validator-key";
 export { ValidatorUpdateNote } from "./ui/update-note.component";
 export { BlockedValidatorAlert } from "./ui/blocked-alert.component";
 export { KeyError } from "./ui/key-error.component";

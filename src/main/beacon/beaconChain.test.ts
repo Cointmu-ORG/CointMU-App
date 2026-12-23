@@ -86,22 +86,33 @@ describe("chainSpecFrom", () => {
         SECONDS_PER_SLOT: "6",
         SLOTS_PER_EPOCH: "32",
         EJECTION_BALANCE: "16000000000",
+        SHARD_COMMITTEE_PERIOD: "256",
+        MIN_VALIDATOR_WITHDRAWABILITY_DELAY: "128",
       }),
     ).toEqual({
       slotDurationMs: 6000,
       slotsPerEpoch: 32,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 128,
     });
   });
 
   it.each([
-    ["no epoch length", { SECONDS_PER_SLOT: "6", EJECTION_BALANCE: "1" }],
-    ["no ejection balance", { SECONDS_PER_SLOT: "6", SLOTS_PER_EPOCH: "32" }],
-    [
-      "a non-decimal ejection balance",
-      { SECONDS_PER_SLOT: "6", SLOTS_PER_EPOCH: "32", EJECTION_BALANCE: "x" },
-    ],
-  ])("rejects a spec with %s", (_name, spec) => {
-    expect(() => chainSpecFrom(spec)).toThrow(BeaconError);
+    ["no epoch length", { SLOTS_PER_EPOCH: undefined }],
+    ["no ejection balance", { EJECTION_BALANCE: undefined }],
+    ["a non-decimal ejection balance", { EJECTION_BALANCE: "x" }],
+    ["no exit age", { SHARD_COMMITTEE_PERIOD: undefined }],
+    ["no withdrawal delay", { MIN_VALIDATOR_WITHDRAWABILITY_DELAY: undefined }],
+  ])("rejects a spec with %s", (_name, change) => {
+    const spec = {
+      SECONDS_PER_SLOT: "6",
+      SLOTS_PER_EPOCH: "32",
+      EJECTION_BALANCE: "1",
+      SHARD_COMMITTEE_PERIOD: "256",
+      MIN_VALIDATOR_WITHDRAWABILITY_DELAY: "256",
+    };
+    expect(() => chainSpecFrom(spec)).not.toThrow();
+    expect(() => chainSpecFrom({ ...spec, ...change })).toThrow(BeaconError);
   });
 });

@@ -10,11 +10,12 @@ import {
   ValidatorView,
   useTrackedValidators,
 } from "@/features/staking-validator";
-import { ValidatorKeyCard } from "@/features/validator-keys";
+import { useValidatorKey, ValidatorKeyCard } from "@/features/validator-keys";
 import { formatGweiAsCmu } from "@/shared/lib";
 import { isDelegationAvailable, useAppStore } from "@/shared/model";
 import { DotPill, Notice, type DotPillTone } from "@/shared/ui";
 import { ValidatorDeposit } from "@/widgets/validator-deposit";
+import { KeyExit, WalletExit } from "@/widgets/validator-exit";
 import { StakingEntry } from "./staking-entry.component";
 import {
   StakingError,
@@ -64,7 +65,11 @@ export function StakingPage({
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
   const indices = useTrackedValidators((s) => s.indices);
-  const { state, reload } = useStakingSnapshot(indices);
+  const { result: ownKey, reload: reloadOwnKey } = useValidatorKey();
+  const ownPubkey = ownKey?.ok ? (ownKey.value.key?.pubkey ?? null) : null;
+  const { state, reload } = useStakingSnapshot(
+    ownPubkey === null ? indices : [ownPubkey, ...indices],
+  );
   const isNodeConnected = useAppStore((s) => s.isConnected);
   const [tab, setTab] = useState<Tab>("overview");
   const tabs = isDelegationAvailable()
@@ -107,24 +112,38 @@ export function StakingPage({
       );
     }
     if (tab === "validator") {
+      const { snapshot } = state;
+      const activeAccount = accounts.find(
+        ({ address }) => address === activeWalletAddress,
+      );
       return (
         <div className="space-y-5">
           <ValidatorKeyCard
+            onChanged={reloadOwnKey}
             deposit={
               <ValidatorDeposit
-                account={accounts.find(
-                  ({ address }) => address === activeWalletAddress,
-                )}
+                account={activeAccount}
                 ejectionCmu={formatGweiAsCmu(
-                  BigInt(state.snapshot.network.spec.ejectionBalanceGwei),
+                  BigInt(snapshot.network.spec.ejectionBalanceGwei),
                 )}
               />
             }
+            exit={(info, onChanged) => (
+              <KeyExit info={info} staking={snapshot} onChanged={onChanged} />
+            )}
           />
           <ValidatorView
-            snapshot={state.snapshot}
+            snapshot={snapshot}
             onReload={reload}
             onBrowsePools={openPools}
+            ownPubkey={ownPubkey}
+            walletExit={(validator) => (
+              <WalletExit
+                account={activeAccount}
+                validator={validator}
+                staking={snapshot}
+              />
+            )}
           />
         </div>
       );

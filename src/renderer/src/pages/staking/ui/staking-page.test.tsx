@@ -27,15 +27,25 @@ vi.mock("@/features/staking-validator", () => ({
   // Shows whether the page wired the pool list into the validator tab.
   ValidatorView: ({ onBrowsePools }: { onBrowsePools: unknown }) =>
     onBrowsePools === null ? "pools-unwired" : "pools-wired",
-  useTrackedValidators: () => [],
+  useTrackedValidators: () => ["58"],
 }));
 vi.mock("@/features/validator-keys", () => ({
   ValidatorKeyCard: () => "key-card",
+  useValidatorKey: () => ({
+    result: { ok: true, value: { key: { pubkey: "0xown" } } },
+    reload: () => {},
+  }),
 }));
-const snapshotState = vi.hoisted(() => ({ value: null as unknown }));
+const snapshotState = vi.hoisted(() => ({
+  value: null as unknown,
+  ids: [] as readonly string[],
+}));
 vi.mock("@/entities/validator", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/entities/validator")>()),
-  useStakingSnapshot: () => ({ state: snapshotState.value, reload: () => {} }),
+  useStakingSnapshot: (ids: readonly string[]) => {
+    snapshotState.ids = ids;
+    return { state: snapshotState.value, reload: () => {} };
+  },
 }));
 
 (
@@ -62,6 +72,8 @@ const ready = (head: Partial<typeof HEAD> = {}) => ({
         slotDurationMs: 6000,
         slotsPerEpoch: 32,
         ejectionBalanceGwei: "1",
+        shardCommitteePeriod: 256,
+        minWithdrawabilityDelay: 256,
       },
       head: { ...HEAD, ...head },
       currentEpoch: 22,
@@ -134,6 +146,12 @@ describe("StakingPage delegation gating", () => {
     );
     openValidatorTab();
     expect(container.textContent).toContain("pools-unwired");
+  });
+
+  it("reads this install's validator without following it", () => {
+    render(false);
+
+    expect(snapshotState.ids).toEqual(["0xown", "58"]);
   });
 
   it("keeps delegation where pools exist", () => {

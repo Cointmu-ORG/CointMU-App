@@ -59,17 +59,17 @@ function toCount(name: string, value: string): number {
  * @throws {BeaconError} When one is missing or not a decimal number.
  */
 export function chainSpecFrom(spec: Record<string, unknown>): BeaconChainSpec {
-  const { SLOTS_PER_EPOCH: slots, EJECTION_BALANCE: ejection } = spec;
-  if (typeof slots !== "string" || typeof ejection !== "string") {
-    throw new BeaconError(
-      "beacon spec has no epoch length or ejection balance",
-    );
-  }
-  toCount("EJECTION_BALANCE", ejection);
+  const countOf = (name: string): number => {
+    const value = spec[name];
+    if (typeof value === "string") return toCount(name, value);
+    throw new BeaconError(`beacon spec has no ${name}`);
+  };
   return {
     slotDurationMs: slotDurationFromSpec(spec),
-    slotsPerEpoch: toCount("SLOTS_PER_EPOCH", slots),
-    ejectionBalanceGwei: ejection,
+    slotsPerEpoch: countOf("SLOTS_PER_EPOCH"),
+    ejectionBalanceGwei: String(countOf("EJECTION_BALANCE")),
+    shardCommitteePeriod: countOf("SHARD_COMMITTEE_PERIOD"),
+    minWithdrawabilityDelay: countOf("MIN_VALIDATOR_WITHDRAWABILITY_DELAY"),
   };
 }
 

@@ -184,6 +184,24 @@ export async function readFolderKeystore(folder: string): Promise<unknown> {
 }
 
 /**
+ * @param root - The node root, `<userData>/node`.
+ * @returns The key's keystore, parsed, from validators/ or else from hold/;
+ *   null when neither has it.
+ */
+export async function readKeystore(
+  root: string,
+  pubkey: string,
+): Promise<unknown> {
+  try {
+    return await readActiveKeystore(root, pubkey);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== ERROR_NOT_FOUND) throw err;
+  }
+  const folder = await findHeldFolder(root, pubkey);
+  return folder === null ? null : readFolderKeystore(folder);
+}
+
+/**
  * Moves a held keystore back where Nimbus loads it (phase 14 L5). The hold
  * folder keeps the rest (slashing file, a held secret).
  * @param folder - From findHeldFolder.

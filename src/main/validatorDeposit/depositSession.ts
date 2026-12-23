@@ -32,12 +32,12 @@ import {
 import type { DepositSubject } from "./depositChainChecks";
 import { checkDepositData } from "./depositChecks";
 import {
-  isTransactionKnown,
   type NodeRpc,
   readDepositState,
   writeDepositRecord,
 } from "./depositRecord";
 import { checkSignedDeposit, depositTransaction } from "./depositTransaction";
+import { sendSignedCall } from "./signedCall";
 
 const PREFIXES: Record<WithdrawalKind, WithdrawalPrefix> = {
   [WithdrawalKind.SWEEP]: WithdrawalPrefix.EXECUTION,
@@ -163,21 +163,18 @@ async function broadcast(
     from: deposit.withdrawalAddress,
     sentAtMs: now(),
   });
-  const sent = await deps.rpc("eth_sendRawTransaction", [signed.raw]);
-  if ("result" in sent) return;
-  // A server can take the transaction and still fail to answer.
-  const isKnown = await isTransactionKnown(deps.rpc, signed.txHash);
-  if (isKnown === true) return;
-  if (isKnown === null) {
+  const result = await sendSignedCall(deps.rpc, signed);
+  if (result.kind === "sent") return;
+  if (result.kind === "unknown") {
     refuse(
       ValidatorKeyErrorCode.BROADCAST_UNKNOWN,
-      `No server says whether the deposit was sent: ${sent.error.message}`,
+      `No server says whether the deposit was sent: ${result.reason}`,
     );
   }
   writeDepositRecord(store, null);
   refuse(
     ValidatorKeyErrorCode.BROADCAST_FAILED,
-    `The network refused the deposit: ${sent.error.message}`,
+    `The network refused the deposit: ${result.reason}`,
   );
 }
 

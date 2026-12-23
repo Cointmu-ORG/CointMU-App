@@ -20,6 +20,8 @@ function installBeacon(activeValidatorCount: () => Promise<number | null>) {
       slotDurationMs: 6000,
       slotsPerEpoch: 32,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 256,
     })),
     activeValidatorCount: vi.fn(activeValidatorCount),
     validatorBalances: vi.fn(async () => []),

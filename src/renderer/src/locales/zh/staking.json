@@ -75,6 +75,17 @@
       "NODE_STARTING": "节点正在启动。请在节点运行后重试。",
       "MOVE_OUT_FAILED": "节点没有交出密钥，因此密钥仍留在这里，未做更改。请一分钟后重试。",
       "FILE_EXISTS": "该文件夹中已有同名的密钥文件。请选择其他文件夹；未写入任何内容。",
+      "EXIT_UNCHECKED": "检查验证者需要一台服务器，或您自己已同步的节点，且所有结果必须一致。未发送任何内容。请稍后重试。",
+      "EXIT_NOT_ACTIVE": "此验证者未处于活跃状态，因此无法退出。未发送任何内容。",
+      "EXIT_TOO_EARLY": "此验证者的活跃时间还不够长，无法退出。未发送任何内容。",
+      "EXIT_INDEX_MISMATCH": "此编号不属于该密钥的验证者。未发送任何内容。",
+      "EXIT_DECLINED": "您取消了退出。未发送任何内容。",
+      "EXIT_REFUSED": "没有服务器接受此退出。验证者仍处于活跃状态。请稍后重试，或在完整模式下使用您自己已同步的节点重试。",
+      "EXIT_UNKNOWN": "没有服务器能确认退出请求是否已发送。请先检查您的交易，再重试。",
+      "EXIT_WRONG_WALLET": "只有接收此验证者余额的钱包才能请求此退出。请切换到该账户。",
+      "EXIT_UNAVAILABLE": "网络目前不接受来自钱包的退出请求，或其费用过高。未发送任何内容。请稍后重试。",
+      "EXIT_EXPIRED": "此退出请求已失效。请返回并重新开始。",
+      "EXIT_TX_MISMATCH": "已签名的交易与检查过的退出请求不符。未发送任何内容。",
       "NEEDS_NEWER_SLASHING": "此密钥已从本应用迁出。请使用其迁入的安装中的防罚没保护文件导入。",
       "UNKNOWN": "出现问题。请在设置中打开日志查看详情。"
     }
@@ -118,6 +129,33 @@
     "confirmAction": "迁出",
     "pickFolder": "选择存放密钥文件的文件夹",
     "notWritten": "未选择文件夹。密钥已离开本应用；请再次点击迁出以保存其文件。"
+  },
+  "exit": {
+    "title": "退出验证者",
+    "busy": "处理中…",
+    "warnTitle": "退出不可撤销",
+    "warn": {
+      "irreversible": "此操作无法撤销。此密钥将永远无法再进行验证。",
+      "online": "请保持完整模式运行，直到退出完成。在此之前验证者仍有职责，离线时会损失余额。",
+      "payout": "网络会自动将余额支付到提款地址，最早在 {{time}} 之后。退出排队可能会使其延后。"
+    },
+    "typeIndex": "输入验证者编号 {{index}} 以继续",
+    "action": "退出验证者",
+    "again": "再次发送退出",
+    "hint": "永久停止此验证者，并将其余额退回提款地址。",
+    "review": "查看请求",
+    "tooEarly": "此验证者可从 {{time}} 起退出。",
+    "sentTitle": "退出已发送",
+    "sentBody": "发送于 {{time}}。网络尚未将其纳入。请保持完整模式运行。再次发送是安全的。",
+    "exitingTitle": "验证者正在退出",
+    "exitingBody": "请保持完整模式运行至 {{exit}}。网络会在 {{payout}} 之后将余额支付到提款地址。",
+    "request": "验证者退出请求",
+    "contract": "退出请求合约",
+    "fieldIndex": "验证者",
+    "walletIntro": "丢失了验证者密钥？此钱包接收其余额，因此无需密钥即可向网络请求退出。",
+    "walletAction": "用此钱包退出",
+    "walletSentTitle": "退出请求已发送",
+    "walletSentBody": "交易确认后，网络将开始退出。此处的状态会在几分钟内更新。"
   },
   "validatorDeposit": {
     "intro": "存入 {{amount}} CMU 后，网络才会接纳此验证者。",
@@ -334,8 +372,13 @@
       "ejected": "已驱逐",
       "exited": "已退出",
       "activeOffline": "活跃 · 离线",
+      "withdrawable": "待支付",
+      "withdrawn": "已提款",
       "exitingOffline": "退出中 · 离线"
     },
+    "yours": "您的验证者",
+    "exitAt": "退出时间",
+    "withdrawableAt": "支付开始",
     "tracked": "跟踪的验证者",
     "trackLabel": "验证者索引",
     "track": "跟踪",
@@ -376,7 +419,7 @@
     "compoundingBody": "奖励会留在验证者余额中并提高其有效余额，而不是自动支付。",
     "checkDuplicate": "检查重复密钥",
     "switch": "改为委托",
-    "outOfScope": "本应用显示您的验证者状态。密钥、补充余额和退出仍在您运行验证者的工具中完成。"
+    "outOfScope": "本应用只运行其保存了密钥的验证者。其他验证者的密钥请在运行它们的工具中管理。"
   },
   "duplicate": {
     "liveTitle": "此密钥可能正在别处运行",

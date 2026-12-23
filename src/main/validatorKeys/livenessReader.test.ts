@@ -13,6 +13,7 @@ const VALIDATOR: BeaconValidator = {
     slashed: false,
     activation_epoch: "3",
     exit_epoch: "18446744073709551615",
+    withdrawable_epoch: "18446744073709551615",
     withdrawal_credentials: "0x01",
   },
 };

@@ -75,6 +75,17 @@
       "NODE_STARTING": "The node is starting. Try again once it runs.",
       "MOVE_OUT_FAILED": "The node did not give the key up, so it stays here unchanged. Try again in a minute.",
       "FILE_EXISTS": "That folder already has a key file of that name. Pick another folder; nothing was written.",
+      "EXIT_UNCHECKED": "The exit needs a server, or your own node in sync, to check the validator, and all of them must agree. Nothing was sent. Try again later.",
+      "EXIT_NOT_ACTIVE": "This validator is not active, so it cannot exit. Nothing was sent.",
+      "EXIT_TOO_EARLY": "This validator has not been active long enough to exit. Nothing was sent.",
+      "EXIT_INDEX_MISMATCH": "This number does not belong to the validator of this key. Nothing was sent.",
+      "EXIT_DECLINED": "You cancelled the exit. Nothing was sent.",
+      "EXIT_REFUSED": "No server accepted the exit. The validator is still active. Try again later, or in full mode with your own node in sync.",
+      "EXIT_UNKNOWN": "No server says whether the exit request was sent. Check your transactions before you try again.",
+      "EXIT_WRONG_WALLET": "Only the wallet that receives this validator's balance can ask for this exit. Switch to that account.",
+      "EXIT_UNAVAILABLE": "The network does not accept exit requests from wallets right now, or its fee is too high. Nothing was sent. Try again later.",
+      "EXIT_EXPIRED": "This exit request is no longer valid. Go back and start again.",
+      "EXIT_TX_MISMATCH": "The signed transaction is not the exit request that was checked. Nothing was sent.",
       "NEEDS_NEWER_SLASHING": "This key moved out of this app. Import it with the slashing protection file from the install it moved to.",
       "UNKNOWN": "Something went wrong. Open the logs in Settings for details."
     }
@@ -118,6 +129,33 @@
     "confirmAction": "Move out",
     "pickFolder": "Choose a folder for the key files",
     "notWritten": "No folder was picked. The key already left this app; press Move out again to save its files."
+  },
+  "exit": {
+    "title": "Exit the validator",
+    "busy": "Working…",
+    "warnTitle": "An exit is final",
+    "warn": {
+      "irreversible": "It cannot be undone. This key can never validate again.",
+      "online": "Keep full mode running until the exit is complete. Until then the validator still has duties and loses balance while it is offline.",
+      "payout": "The network pays the balance to the withdrawal address by itself, not before {{time}}. A queue of exits can make it later."
+    },
+    "typeIndex": "Type the validator number {{index}} to go on",
+    "action": "Exit validator",
+    "again": "Send the exit again",
+    "hint": "Stops this validator for good and returns its balance to the withdrawal address.",
+    "review": "Review the request",
+    "tooEarly": "This validator can exit from {{time}}.",
+    "sentTitle": "Exit sent",
+    "sentBody": "Sent on {{time}}. The network has not included it yet. Keep full mode running. Sending it again is safe.",
+    "exitingTitle": "The validator is leaving",
+    "exitingBody": "Keep full mode running until {{exit}}. The network pays the balance to the withdrawal address after {{payout}}.",
+    "request": "Validator exit request",
+    "contract": "Exit request contract",
+    "fieldIndex": "Validator",
+    "walletIntro": "Lost the validator key? This wallet receives the balance, so it can ask the network for the exit without the key.",
+    "walletAction": "Exit with this wallet",
+    "walletSentTitle": "Exit request sent",
+    "walletSentBody": "Once the transaction is confirmed, the network starts the exit. The status here changes within a few minutes."
   },
   "validatorDeposit": {
     "intro": "The network lets this validator in after a deposit of {{amount}} CMU.",
@@ -340,8 +378,13 @@
       "ejected": "Ejected",
       "exited": "Exited",
       "activeOffline": "Active · Offline",
+      "withdrawable": "Payout due",
+      "withdrawn": "Withdrawn",
       "exitingOffline": "Exiting · Offline"
     },
+    "yours": "Your validator",
+    "exitAt": "Leaves on",
+    "withdrawableAt": "Payout from",
     "tracked": "Followed validators",
     "trackLabel": "Validator index",
     "track": "Follow",
@@ -384,7 +427,7 @@
     "compoundingBody": "Rewards stay in the validator's balance and raise its effective balance, instead of being paid out automatically.",
     "checkDuplicate": "Check for a duplicate key",
     "switch": "Switch to delegation",
-    "outOfScope": "This app shows your validator's status. Keys, top-ups and exits stay in the tool you run the validator with."
+    "outOfScope": "This app runs only the validator whose key it holds. Manage the keys of other validators in the tool that runs them."
   },
   "duplicate": {
     "liveTitle": "This key may be running somewhere else",

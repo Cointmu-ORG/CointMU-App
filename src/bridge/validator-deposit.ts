@@ -3,6 +3,7 @@
  * (docs/node-architecture-2.0.md 3.2). Main builds and checks it, the wallet
  * signs it, and main checks the signed transaction before it sends it.
  */
+import type { PreparedCall } from "./validator-exit";
 import type { ValidatorKeyResult } from "./validator-keys";
 
 /** Every 2.0 deposit is exactly 32 CMU. */
@@ -37,13 +38,8 @@ export interface PreparedDeposit {
   readonly kind: WithdrawalKind;
   /** The active wallet address; it must also sign. */
   readonly withdrawalAddress: string;
-  readonly transaction: {
-    /** The profile's deposit contract. */
-    readonly to: string;
-    /** Wei, as a decimal string. */
-    readonly value: string;
-    readonly data: string;
-  };
+  /** To the profile's deposit contract. */
+  readonly transaction: PreparedCall;
 }
 
 type Answer<T> = Promise<ValidatorKeyResult<T>>;

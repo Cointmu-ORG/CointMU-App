@@ -3,6 +3,7 @@ import type {
   BeaconChainHead,
   BeaconChainSpec,
 } from "@bridge/beacon";
+import { epochOrNull } from "../model/exit-times";
 import {
   performanceOf,
   type EpochRewards,
@@ -27,6 +28,9 @@ export interface ValidatorSnapshot {
   readonly view: ValidatorView;
   readonly performance: ValidatorPerformance;
   readonly activationEpoch: string;
+  /** null until the chain has an exit for it. */
+  readonly exitEpoch: number | null;
+  readonly withdrawableEpoch: number | null;
   /** Where withdrawals go, for 0x01 and 0x02 credentials; else null. */
   readonly withdrawalAddress: string | null;
 }
@@ -77,20 +81,25 @@ export function withdrawalAddressOf(credentials: string): string | null {
 /**
  * Reads the tracked validators at head, their liveness in the last epoch and
  * their attestation rewards over the last REWARD_EPOCHS completed epochs.
- * @param indices - Decimal validator indices.
+ * @param ids - Decimal validator indices or 0x public keys.
  * @param network - From fetchStakingNetwork.
  * @returns One snapshot per validator the node knows, in index order.
  * @throws When the validator or liveness read fails.
  */
 export async function fetchValidatorSnapshots(
-  indices: readonly string[],
+  ids: readonly string[],
   network: StakingNetwork,
   api: BeaconApi = beacon(),
 ): Promise<ValidatorSnapshot[]> {
-  if (indices.length === 0) return [];
+  if (ids.length === 0) return [];
+  const found = await api.validators("head", ids);
+  // A validator asked for by its index and its key may come back twice.
+  const validators = [...new Map(found.map((v) => [v.index, v])).values()];
+  if (validators.length === 0) return [];
+  // The other routes take indices only.
+  const indices = validators.map((v) => v.index);
   const lastEpoch = network.currentEpoch - 1;
-  const [validators, liveness, rewards] = await Promise.all([
-    api.validators("head", indices),
+  const [liveness, rewards] = await Promise.all([
     lastEpoch >= 0 ? api.liveness(lastEpoch, indices) : Promise.resolve([]),
     readRewards(api, indices, network.currentEpoch),
   ]);
@@ -110,6 +119,8 @@ export async function fetchValidatorSnapshots(
           view.effectiveBalanceGwei,
         ),
         activationEpoch: validator.validator.activation_epoch,
+        exitEpoch: epochOrNull(validator.validator.exit_epoch),
+        withdrawableEpoch: epochOrNull(validator.validator.withdrawable_epoch),
         withdrawalAddress: withdrawalAddressOf(
           validator.validator.withdrawal_credentials,
         ),

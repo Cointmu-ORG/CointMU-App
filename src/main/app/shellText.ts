@@ -36,6 +36,13 @@ const DEFAULT_SHELL_TEXT: ShellText = {
   depositKey: "Validator key",
   depositConfirm: "Send deposit",
   depositCancel: "Cancel",
+  exitTitle: "Validator exit",
+  exitMessage: "Exit this validator for good?",
+  exitDetail:
+    "This cannot be undone, and this key can never validate again. Keep the validator running until the exit is complete. The network then pays the balance to the withdrawal address.",
+  exitIndex: "Validator",
+  exitFee: "Fee to the network",
+  exitConfirm: "Exit validator",
   trayValidatorNone: "Validator: not running",
   trayValidatorWaitingForSync: "Validator: waiting for the node to sync",
   trayValidatorDoppelganger: "Validator: checking the network first",

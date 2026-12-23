@@ -75,6 +75,17 @@
       "NODE_STARTING": "Node sedang dimulai. Coba lagi setelah node berjalan.",
       "MOVE_OUT_FAILED": "Node tidak melepaskan kunci, jadi kunci tetap di sini tanpa perubahan. Coba lagi sebentar lagi.",
       "FILE_EXISTS": "Folder itu sudah berisi file kunci dengan nama yang sama. Pilih folder lain; tidak ada yang ditulis.",
+      "EXIT_UNCHECKED": "Pemeriksaan validator membutuhkan satu server, atau node Anda sendiri yang sudah sinkron, dan semuanya harus sepakat. Tidak ada yang dikirim. Coba lagi nanti.",
+      "EXIT_NOT_ACTIVE": "Validator ini tidak aktif, jadi tidak bisa keluar. Tidak ada yang dikirim.",
+      "EXIT_TOO_EARLY": "Validator ini belum cukup lama aktif untuk keluar. Tidak ada yang dikirim.",
+      "EXIT_INDEX_MISMATCH": "Nomor ini bukan milik validator dari kunci ini. Tidak ada yang dikirim.",
+      "EXIT_DECLINED": "Anda membatalkan proses keluar. Tidak ada yang dikirim.",
+      "EXIT_REFUSED": "Tidak ada server yang menerima permintaan keluar. Validator masih aktif. Coba lagi nanti, atau dalam mode penuh dengan node Anda sendiri yang sudah sinkron.",
+      "EXIT_UNKNOWN": "Tidak ada server yang bisa memastikan apakah permintaan keluar sudah dikirim. Periksa transaksi Anda sebelum mencoba lagi.",
+      "EXIT_WRONG_WALLET": "Hanya wallet penerima saldo validator ini yang bisa meminta keluar. Beralihlah ke akun tersebut.",
+      "EXIT_UNAVAILABLE": "Jaringan sedang tidak menerima permintaan keluar dari wallet, atau biayanya terlalu tinggi. Tidak ada yang dikirim. Coba lagi nanti.",
+      "EXIT_EXPIRED": "Permintaan keluar ini tidak berlaku lagi. Kembali dan mulai lagi.",
+      "EXIT_TX_MISMATCH": "Transaksi yang ditandatangani bukan permintaan keluar yang sudah diperiksa. Tidak ada yang dikirim.",
       "NEEDS_NEWER_SLASHING": "Kunci ini sudah dipindahkan dari aplikasi ini. Impor dengan file perlindungan slashing dari instalasi tempat kunci itu dipindahkan.",
       "UNKNOWN": "Terjadi kesalahan. Buka log di Pengaturan untuk melihat detailnya."
     }
@@ -118,6 +129,33 @@
     "confirmAction": "Pindahkan",
     "pickFolder": "Pilih folder untuk file kunci",
     "notWritten": "Tidak ada folder yang dipilih. Kunci sudah keluar dari aplikasi ini; tekan Pindahkan lagi untuk menyimpan file-nya."
+  },
+  "exit": {
+    "title": "Keluarkan validator",
+    "busy": "Memproses…",
+    "warnTitle": "Keluar bersifat final",
+    "warn": {
+      "irreversible": "Tidak bisa dibatalkan. Kunci ini tidak akan pernah bisa memvalidasi lagi.",
+      "online": "Biarkan mode penuh tetap berjalan sampai proses keluar selesai. Sampai saat itu validator masih punya tugas dan kehilangan saldo selama offline.",
+      "payout": "Jaringan membayarkan saldo ke alamat penarikan secara otomatis, paling cepat {{time}}. Antrean keluar bisa membuatnya lebih lama."
+    },
+    "typeIndex": "Ketik nomor validator {{index}} untuk melanjutkan",
+    "action": "Keluarkan validator",
+    "again": "Kirim ulang permintaan keluar",
+    "hint": "Menghentikan validator ini selamanya dan mengembalikan saldonya ke alamat penarikan.",
+    "review": "Tinjau permintaan",
+    "tooEarly": "Validator ini bisa keluar mulai {{time}}.",
+    "sentTitle": "Permintaan keluar terkirim",
+    "sentBody": "Dikirim pada {{time}}. Jaringan belum memasukkannya. Biarkan mode penuh tetap berjalan. Mengirim ulang aman dilakukan.",
+    "exitingTitle": "Validator sedang keluar",
+    "exitingBody": "Biarkan mode penuh tetap berjalan sampai {{exit}}. Jaringan membayarkan saldo ke alamat penarikan setelah {{payout}}.",
+    "request": "Permintaan keluar validator",
+    "contract": "Kontrak permintaan keluar",
+    "fieldIndex": "Validator",
+    "walletIntro": "Kunci validator hilang? Wallet ini penerima saldonya, jadi bisa meminta keluar ke jaringan tanpa kunci tersebut.",
+    "walletAction": "Keluar dengan wallet ini",
+    "walletSentTitle": "Permintaan keluar terkirim",
+    "walletSentBody": "Setelah transaksi terkonfirmasi, jaringan memulai proses keluar. Status di sini berubah dalam beberapa menit."
   },
   "validatorDeposit": {
     "intro": "Jaringan menerima validator ini setelah deposit sebesar {{amount}} CMU.",
@@ -334,8 +372,13 @@
       "ejected": "Dikeluarkan",
       "exited": "Sudah keluar",
       "activeOffline": "Aktif · Offline",
+      "withdrawable": "Menunggu pembayaran",
+      "withdrawn": "Sudah ditarik",
       "exitingOffline": "Sedang keluar · Offline"
     },
+    "yours": "Validator Anda",
+    "exitAt": "Keluar pada",
+    "withdrawableAt": "Pembayaran mulai",
     "tracked": "Validator yang dipantau",
     "trackLabel": "Indeks validator",
     "track": "Pantau",
@@ -376,7 +419,7 @@
     "compoundingBody": "Imbalan tetap berada di saldo validator dan menaikkan saldo efektifnya, alih-alih dibayarkan secara otomatis.",
     "checkDuplicate": "Periksa kunci ganda",
     "switch": "Beralih ke delegasi",
-    "outOfScope": "Aplikasi ini menampilkan status validator Anda. Kunci, penambahan saldo, dan keluar tetap dilakukan di alat yang Anda gunakan untuk menjalankan validator."
+    "outOfScope": "Aplikasi ini hanya menjalankan validator yang kuncinya tersimpan di sini. Kelola kunci validator lain di alat yang menjalankannya."
   },
   "duplicate": {
     "liveTitle": "Kunci ini mungkin berjalan di tempat lain",

@@ -9,8 +9,11 @@ export const ValidatorState = {
   SLASHED: "slashed",
   /** Forced out after its effective balance fell to the ejection balance. */
   EJECTED: "ejected",
-  /** Left on its own (voluntary exit) or fully withdrawn. */
+  /** Left on its own; the balance is still locked. */
   EXITED: "exited",
+  /** The network pays the balance out with its next sweep. */
+  WITHDRAWABLE: "withdrawable",
+  WITHDRAWN: "withdrawn",
 } as const;
 export type ValidatorState =
   (typeof ValidatorState)[keyof typeof ValidatorState];
@@ -50,17 +53,17 @@ export const LOW_BALANCE_MARGIN_GWEI = 8_000_000_000n;
 const CREDENTIAL_PREFIX_LENGTH = 4;
 
 const PENDING = new Set(["pending_initialized", "pending_queued"]);
-const EXITED = new Set([
-  "exited_unslashed",
-  "withdrawal_possible",
-  "withdrawal_done",
-]);
+const EXITED: Partial<Record<string, ValidatorState>> = {
+  exited_unslashed: ValidatorState.EXITED,
+  withdrawal_possible: ValidatorState.WITHDRAWABLE,
+  withdrawal_done: ValidatorState.WITHDRAWN,
+};
 
 /**
  * Maps a beacon API validator status (Lighthouse/standard names) to the view
  * state. Slashing wins over every other status. An exited validator whose
  * effective balance is at or under the ejection balance (and above zero) was
- * ejected; any other exit reads as exited.
+ * ejected until its balance is paid out.
  */
 export function validatorStateOf(
   validator: BeaconValidator,
@@ -73,12 +76,12 @@ export function validatorStateOf(
   if (PENDING.has(status)) return ValidatorState.PENDING;
   if (status === "active_ongoing") return ValidatorState.ACTIVE;
   if (status === "active_exiting") return ValidatorState.EXITING;
-  if (EXITED.has(status)) {
-    const effective = BigInt(validator.validator.effective_balance);
-    const isEjected = effective > 0n && effective <= ejectionBalanceGwei;
-    return isEjected ? ValidatorState.EJECTED : ValidatorState.EXITED;
-  }
-  return ValidatorState.PENDING;
+  const exited = EXITED[status];
+  if (exited === undefined) return ValidatorState.PENDING;
+  if (exited === ValidatorState.WITHDRAWN) return exited;
+  const effective = BigInt(validator.validator.effective_balance);
+  const isEjected = effective > 0n && effective <= ejectionBalanceGwei;
+  return isEjected ? ValidatorState.EJECTED : exited;
 }
 
 /** @returns The credential type from the 0x-prefixed credentials. */

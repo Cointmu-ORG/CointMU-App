@@ -14,6 +14,7 @@ export interface BeaconValidator {
     readonly slashed: boolean;
     readonly activation_epoch: string;
     readonly exit_epoch: string;
+    readonly withdrawable_epoch: string;
     /** 0x00 BLS, 0x01 execution address, 0x02 compounding (EIP-7251). */
     readonly withdrawal_credentials: string;
   };
@@ -77,6 +78,10 @@ export interface BeaconChainSpec {
   readonly slotsPerEpoch: number;
   /** A validator whose effective balance falls to this is ejected, in gwei. */
   readonly ejectionBalanceGwei: string;
+  /** Epochs a validator must be active before it can exit. */
+  readonly shardCommitteePeriod: number;
+  /** Epochs from the exit until the balance can be withdrawn, at least. */
+  readonly minWithdrawabilityDelay: number;
 }
 
 /** Head slot, finality and node sync state, read together. */
