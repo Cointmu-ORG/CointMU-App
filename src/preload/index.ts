@@ -18,12 +18,14 @@ import {
   SYSTEM_CHANNELS,
   TOKEN_CHANNELS,
   VALIDATOR_DEPOSIT_CHANNELS,
+  VALIDATOR_EXIT_CHANNELS,
   VALIDATOR_KEY_CHANNELS,
   VALIDATOR_MOVE_CHANNELS,
   VALIDATOR_RUN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
+import type { ValidatorExitApi } from "../bridge/validator-exit";
 import type {
   ValidatorKeysApi,
   ValidatorRunState,
@@ -113,6 +115,18 @@ const validatorDeposit: ValidatorDepositApi = {
   submit: (signedTransaction) =>
     ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.SUBMIT, signedTransaction),
   cancel: () => ipcRenderer.invoke(VALIDATOR_DEPOSIT_CHANNELS.CANCEL),
+};
+
+const validatorExit: ValidatorExitApi = {
+  submit: (index) => ipcRenderer.invoke(VALIDATOR_EXIT_CHANNELS.SUBMIT, index),
+  prepareWallet: (index) =>
+    ipcRenderer.invoke(VALIDATOR_EXIT_CHANNELS.WALLET_PREPARE, index),
+  submitWallet: (signedTransaction) =>
+    ipcRenderer.invoke(
+      VALIDATOR_EXIT_CHANNELS.WALLET_SUBMIT,
+      signedTransaction,
+    ),
+  cancelWallet: () => ipcRenderer.invoke(VALIDATOR_EXIT_CHANNELS.WALLET_CANCEL),
 };
 
 const appInfo: AppInfo = ipcRenderer.sendSync(SYSTEM_CHANNELS.GET_APP_INFO);
@@ -266,6 +280,7 @@ const api = {
   },
   validatorKeys,
   validatorDeposit,
+  validatorExit,
   network: {
     getInsights: () => ipcRenderer.invoke("network:getInsights"),
     getGenesisConfig: () => ipcRenderer.invoke("network:getGenesisConfig"),

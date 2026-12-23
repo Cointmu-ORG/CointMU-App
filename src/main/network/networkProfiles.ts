@@ -48,6 +48,8 @@ export interface ChainParams {
   readonly genesisValidatorsRoot: string;
   /** 0x + 4 bytes; deposits are signed for it (GENESIS_FORK_VERSION). */
   readonly genesisForkVersion: string;
+  /** 0x + 4 bytes; voluntary exits are signed for it (EIP-7044). */
+  readonly capellaForkVersion: string;
   readonly beaconGenesisTime: number;
   readonly slotDurationMs: number;
   readonly depositContract: DepositContract;
@@ -143,6 +145,7 @@ export const DEVNET: ProfileBase = {
     genesisValidatorsRoot:
       "0x4ccae4fedec65f000316a54df443747cd64691a24eb1ce07d6c6a41b52d5a2e8",
     genesisForkVersion: "0x10000000",
+    capellaForkVersion: "0x40000000",
     beaconGenesisTime: 1797407848,
     slotDurationMs: 6000,
     depositContract: {

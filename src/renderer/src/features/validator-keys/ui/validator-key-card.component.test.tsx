@@ -30,6 +30,7 @@ const KEY: ValidatorKeyInfo = {
   state: "active-here",
   passwordStorage: "safe-storage",
   slashingProtection: "new-key",
+  exitSentAtMs: null,
 };
 
 const ok = <T,>(value: T) => Promise.resolve({ ok: true as const, value });

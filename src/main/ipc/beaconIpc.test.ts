@@ -21,6 +21,8 @@ function fakeClient(): BeaconClient {
       slotDurationMs: 6000,
       slotsPerEpoch: 32,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 256,
     })),
     chainHead: vi.fn(async () => ({
       headSlot: 1,

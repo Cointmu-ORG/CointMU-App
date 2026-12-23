@@ -18,12 +18,13 @@ export class GatewayUnreachableError extends Error {
 
 let nextRequestId = 1;
 
-async function readJson(
+/** @returns The 2xx answer. */
+async function request(
   endpoint: RoutedEndpoint,
   url: string,
   init: RequestInit,
   timeoutMs: number,
-): Promise<unknown> {
+): Promise<Response> {
   let response: Response;
   try {
     response = await endpoint.fetch(url, {
@@ -40,6 +41,16 @@ async function readJson(
       `${endpoint.id} answered HTTP ${response.status}`,
     );
   }
+  return response;
+}
+
+async function readJson(
+  endpoint: RoutedEndpoint,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<unknown> {
+  const response = await request(endpoint, url, init, timeoutMs);
   try {
     return await response.json();
   } catch {
@@ -86,6 +97,28 @@ function isErrorObject(value: unknown): value is JsonRpcErrorObject {
     typeof value.code === "number" &&
     "message" in value &&
     typeof value.message === "string"
+  );
+}
+
+/**
+ * Posts JSON to a beacon API route that answers without a body.
+ * @throws {GatewayUnreachableError} Unless the server answers 2xx.
+ */
+export async function postBeacon(
+  endpoint: RoutedEndpoint,
+  path: string,
+  body: unknown,
+  timeoutMs: number,
+): Promise<void> {
+  await request(
+    endpoint,
+    `${endpoint.beaconUrl}${path}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    timeoutMs,
   );
 }
 

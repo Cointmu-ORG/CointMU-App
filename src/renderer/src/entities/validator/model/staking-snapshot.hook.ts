@@ -44,14 +44,14 @@ const lastOf = (state: StakingSnapshotState): StakingSnapshot | null => {
 /**
  * Polls the beacon node through main for the network state and the tracked
  * validators. Mounted only when Staking is available (#194).
- * @param indices - Decimal validator indices to follow.
+ * @param ids - Decimal validator indices or 0x public keys to follow.
  * @returns The current read state and a reload that starts over.
  */
-export function useStakingSnapshot(indices: readonly string[]): {
+export function useStakingSnapshot(ids: readonly string[]): {
   state: StakingSnapshotState;
   reload: () => void;
 } {
-  const key = indices.join(",");
+  const key = ids.join(",");
   const [state, setState] = useState<StakingSnapshotState>({
     status: "loading",
   });

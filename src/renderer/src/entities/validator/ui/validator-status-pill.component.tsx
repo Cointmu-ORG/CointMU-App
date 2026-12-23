@@ -10,6 +10,8 @@ const TONES: Record<ValidatorState, DotPillTone> = {
   [ValidatorState.SLASHED]: "danger",
   [ValidatorState.EJECTED]: "neutral",
   [ValidatorState.EXITED]: "neutral",
+  [ValidatorState.WITHDRAWABLE]: "info",
+  [ValidatorState.WITHDRAWN]: "neutral",
 };
 
 interface ValidatorStatusPillProps {
@@ -21,7 +23,7 @@ interface ValidatorStatusPillProps {
 /**
  * @param props - The validator's lifecycle state and whether it is offline.
  * @returns Its status pill: Pending, Active, Active · Offline, Exiting,
- *   Exiting · Offline, Slashed, Ejected or Exited.
+ *   Exiting · Offline, Slashed, Ejected, Exited, Withdrawable or Withdrawn.
  */
 export function ValidatorStatusPill({
   state,
@@ -35,6 +37,8 @@ export function ValidatorStatusPill({
     [ValidatorState.SLASHED]: t("staking:validator.state.slashed"),
     [ValidatorState.EJECTED]: t("staking:validator.state.ejected"),
     [ValidatorState.EXITED]: t("staking:validator.state.exited"),
+    [ValidatorState.WITHDRAWABLE]: t("staking:validator.state.withdrawable"),
+    [ValidatorState.WITHDRAWN]: t("staking:validator.state.withdrawn"),
   };
   if (isOffline && state === ValidatorState.ACTIVE) {
     return (

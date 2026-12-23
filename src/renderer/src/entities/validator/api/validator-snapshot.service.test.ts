@@ -15,17 +15,20 @@ import {
 const ADDRESS = "8f3a00000000000000000000000000000000091c";
 const credentials = (prefix: string) => `${prefix}${"0".repeat(22)}${ADDRESS}`;
 
+const pubkeyOf = (index: string): string => `0x${index.repeat(48)}`;
+
 function validator(index: string, prefix = "0x01"): BeaconValidator {
   return {
     index,
     balance: "32000002784",
     status: "active_ongoing",
     validator: {
-      pubkey: `0x${"ab".repeat(48)}`,
+      pubkey: pubkeyOf(index),
       effective_balance: "32000000000",
       slashed: false,
       activation_epoch: "0",
       exit_epoch: "18446744073709551615",
+      withdrawable_epoch: "18446744073709551615",
       withdrawal_credentials: credentials(prefix),
     },
   };
@@ -39,6 +42,8 @@ function fakeApi(): BeaconApi {
       slotDurationMs: 6000,
       slotsPerEpoch: 32,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 256,
     })),
     chainHead: vi.fn(async () => ({
       headSlot: 8_353,
@@ -49,7 +54,14 @@ function fakeApi(): BeaconApi {
       isElOffline: false,
       syncDistance: 0,
     })),
-    validators: vi.fn(async () => [validator("60", "0x02"), validator("58")]),
+    // One answer per id, so a validator asked for twice comes back twice.
+    validators: vi.fn(async (_state: string, ids: readonly string[]) =>
+      ids.flatMap((id) =>
+        [validator("60", "0x02"), validator("58")].filter(
+          (v) => v.index === id || v.validator.pubkey === id,
+        ),
+      ),
+    ),
     validatorBalances: vi.fn(),
     liveness: vi.fn(async () => [
       { index: "58", is_live: false },
@@ -112,6 +124,32 @@ describe("fetchValidatorSnapshots", () => {
     expect(api.liveness).toHaveBeenCalledWith(260, ["58"]);
     expect(api.attestationRewards).toHaveBeenCalledTimes(REWARD_EPOCHS);
     expect(v58.performance.epochs.map((e) => e.epoch)).toEqual([259, 258]);
+  });
+
+  it("finds a validator by its key, once, and asks the rest by index", async () => {
+    const api = fakeApi();
+    const network = await fetchStakingNetwork(api);
+
+    const found = await fetchValidatorSnapshots(
+      [pubkeyOf("58"), "58"],
+      network,
+      api,
+    );
+
+    expect(found.map(({ view }) => view.index)).toEqual(["58"]);
+    expect(found[0]).toMatchObject({
+      exitEpoch: null,
+      withdrawableEpoch: null,
+    });
+    expect(api.liveness).toHaveBeenCalledWith(260, ["58"]);
+  });
+
+  it("asks nothing more when the chain knows none of them", async () => {
+    const api = fakeApi();
+    const network = await fetchStakingNetwork(api);
+
+    expect(await fetchValidatorSnapshots(["7"], network, api)).toEqual([]);
+    expect(api.liveness).not.toHaveBeenCalled();
   });
 
   it("reads nothing for no validators", async () => {

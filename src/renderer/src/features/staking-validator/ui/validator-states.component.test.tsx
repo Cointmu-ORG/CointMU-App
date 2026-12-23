@@ -13,6 +13,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
       options ? `${key}(${Object.values(options).join("|")})` : key,
+    i18n: { language: "en" },
   }),
 }));
 
@@ -54,6 +55,8 @@ function snapshot(
       idealRewardGwei: 10n,
     },
     activationEpoch: "0",
+    exitEpoch: null,
+    withdrawableEpoch: null,
     withdrawalAddress: null,
   };
 }
@@ -137,6 +140,23 @@ const hero = (
   );
 
 describe("ValidatorHero", () => {
+  it("shows when the validator leaves only once the chain says so", () => {
+    const times = {
+      canExit: true,
+      earliestExitMs: 0,
+      earliestPayoutMs: 0,
+      exitMs: Date.UTC(2027, 0, 5, 12),
+      withdrawableMs: null,
+    };
+    const html = renderToStaticMarkup(
+      <ValidatorHero snapshot={snapshot({}, ATTESTED)} times={times} />,
+    );
+
+    expect(html).toContain("staking:validator.exitAt");
+    expect(html).toContain("2027");
+    expect(html).not.toContain("staking:validator.withdrawableAt");
+  });
+
   it("shows an active, online validator as Active", () => {
     const html = hero({}, ATTESTED);
 

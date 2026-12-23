@@ -444,6 +444,15 @@ export interface ShellText {
   readonly depositKey: string;
   readonly depositConfirm: string;
   readonly depositCancel: string;
+  /** The question before a validator exit (phase 16). */
+  readonly exitTitle: string;
+  readonly exitMessage: string;
+  readonly exitDetail: string;
+  /** Label of the validator index. */
+  readonly exitIndex: string;
+  /** Label of the EIP-7002 fee. */
+  readonly exitFee: string;
+  readonly exitConfirm: string;
 }
 
 /**

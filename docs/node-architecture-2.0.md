@@ -858,9 +858,17 @@ goes through the existing wallet signing and approval path, with the decoded fie
   local Nimbus and the gateways. No fee. Nimbus's own `deposits exit --validator=<keystore>` [S34]
   is the reference the module is tested against on the devnet. The app warns that the exit is
   irreversible and asks the user to type the validator index.
+  (Phase 16) Main reads the validator again, compares the typed index with it, checks the exit age
+  and asks in a native dialog before it signs. The signature uses the Capella fork version
+  (EIP-7044), pinned in the network profile, and a test compares it byte for byte with the exit of
+  the pinned Nimbus. One server that accepts the exit is enough, and sending it again is safe. The
+  gateway proxies of the devnet do not pass this route yet, so in light mode no server accepts the
+  exit until they do; a synced local Nimbus always can.
 - **Exit, fallback:** if the validator keys are lost, an execution-layer exit from the wallet
   (EIP-7002 [S14]). It needs Prague's withdrawal-request contract on the chain: the devnet runs
-  every fork up to Fulu from genesis, and the 1912 fork schedule must include it (N12).
+  every fork up to Fulu from genesis, and the 1912 fork schedule must include it (N12). The app
+  offers it when the active account is the validator's withdrawal address, reads the fee from the
+  contract, refuses a fee above 0.1 CMU, and sends only the request that main prepared.
 - An exit is possible only after `SHARD_COMMITTEE_PERIOD = 256` epochs of activity, and funds
   become withdrawable `MIN_VALIDATOR_WITHDRAWABILITY_DELAY = 256` epochs after the exit epoch [S17].
   The UI states both as times from the profile's slot duration.

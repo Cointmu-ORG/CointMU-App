@@ -43,6 +43,7 @@ const VALIDATOR: Shape = {
     slashed: "boolean",
     activation_epoch: "string",
     exit_epoch: "string",
+    withdrawable_epoch: "string",
     withdrawal_credentials: "string",
   },
 };

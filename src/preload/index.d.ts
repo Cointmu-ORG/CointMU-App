@@ -38,6 +38,7 @@ import type {
 } from "../bridge/types";
 import type { BeaconApi } from "../bridge/beacon";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
+import type { ValidatorExitApi } from "../bridge/validator-exit";
 import type { ValidatorKeysApi } from "../bridge/validator-keys";
 
 interface UpdaterProgress {
@@ -115,6 +116,7 @@ interface CointmuAPI {
   };
   validatorKeys: ValidatorKeysApi;
   validatorDeposit: ValidatorDepositApi;
+  validatorExit: ValidatorExitApi;
   network: {
     getInsights: () => Promise<{
       isOnline: boolean;

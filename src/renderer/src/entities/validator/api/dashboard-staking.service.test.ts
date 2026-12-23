@@ -11,6 +11,8 @@ function fakeApi(active: number | null): BeaconApi {
       slotDurationMs: SLOT_MS,
       slotsPerEpoch: SLOTS_PER_EPOCH,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 256,
     })),
     activeValidatorCount: vi.fn(async () => active),
     validatorBalances: vi.fn(async () => [
