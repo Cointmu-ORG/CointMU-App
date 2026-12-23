@@ -875,10 +875,11 @@ value is read from the beacon spec at runtime).
 ### 3.7 Keeping the validator online
 
 - **Tray:** while a validator is active, closing the window hides it to the tray (`app/tray.ts`);
-  the tray icon shows the validator state.
+  the tray icon shows the validator state. macOS keeps its dock convention instead. A Linux desktop
+  without a tray host cannot hide the window; closing there quits, with the question below.
 - **Auto-start on login:** `app/loginItem.ts` covers Windows and macOS for packaged builds. Linux
-  gets an XDG autostart entry (`~/.config/autostart/cointmu.desktop`) (N16). Turning on a validator
-  offers auto-start.
+  gets an XDG autostart entry (`~/.config/autostart/cointmu.desktop`) (N16), rewritten at each start
+  and when an update renames the AppImage. The validator key card offers auto-start.
 - **Sleep:** while the validator is active, `powerSaveBlocker.start('prevent-app-suspension')`; on
   `powerMonitor` `suspend` the app records the time, on `resume` it shows how long the validator was
   offline [S28].

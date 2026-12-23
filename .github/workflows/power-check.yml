@@ -1,0 +1,49 @@
+name: Power check
+
+# Whether Windows and macOS honor the validator's power blocker
+# (docs/node-architecture-2.0.md 2.5): src/main/app/validatorPower.ts.
+on:
+  pull_request:
+    paths:
+      - "src/main/app/validatorPower.ts"
+      - "scripts/power-check/**"
+      - ".github/workflows/power-check.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: power-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  power-blocker:
+    name: power blocker (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          # Its npm caching runs `npm config get cache` with Node's bundled
+          # npm 11, which devEngines rejects.
+          package-manager-cache: false
+
+      # bash so the same script runs on the Windows runner.
+      - name: Use pinned npm
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+
+      # With scripts: Electron's binary.
+      - run: npm ci
+
+      - run: npx --no -- electron scripts/power-check/probe.cjs
+        timeout-minutes: 5

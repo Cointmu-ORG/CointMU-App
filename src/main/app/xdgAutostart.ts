@@ -24,19 +24,23 @@ export function autostartFilePath(
 }
 
 /**
- * Quotes a program for `Exec`. The desktop entry spec escapes twice: `"`,
- * backtick, `$` and `\` inside the quotes, then every backslash again as in
- * any string value. `%` starts a field code, so it is doubled.
+ * How a quoted `Exec` argument writes its special characters. The desktop
+ * entry spec escapes twice: a backslash inside the quotes, and each backslash
+ * again as in any string value. `%` starts a field code, so it is doubled.
  */
+const EXEC_ESCAPES: Readonly<Record<string, string>> = {
+  '"': '\\\\"',
+  "`": "\\\\`",
+  $: "\\\\$",
+  "\\": "\\\\\\\\",
+  "%": "%%",
+};
+
 function quoteExec(program: string): string {
   if (/[\r\n]/.test(program)) {
     throw new Error("The program path has a line break");
   }
-  const quoted = program
-    .replace(/["`$\\]/g, "\\$&")
-    .replace(/\\/g, "\\\\")
-    .replace(/%/g, "%%");
-  return `"${quoted}"`;
+  return `"${program.replace(/["`$\\%]/g, (char) => EXEC_ESCAPES[char] ?? char)}"`;
 }
 
 /**

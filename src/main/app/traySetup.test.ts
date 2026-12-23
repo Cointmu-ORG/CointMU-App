@@ -5,7 +5,7 @@ import type { AppStore } from "../store/appStore";
 
 const tray = vi.hoisted(() => ({
   isShown: false,
-  onState: (_: string | null): void => undefined,
+  onState: vi.fn<(state: string | null) => void>(),
 }));
 vi.mock("electron", () => ({ app: { quit: vi.fn() } }));
 vi.mock("../geth/rpc/nodeStatus", () => ({ readNodeStatus: vi.fn() }));
@@ -18,7 +18,7 @@ vi.mock("./tray", () => ({
   hideTray: vi.fn(() => (tray.isShown = false)),
   isTrayShown: () => tray.isShown,
   onTrayValidatorState: (listener: (state: string | null) => void) => {
-    tray.onState = listener;
+    tray.onState.mockImplementation(listener);
   },
 }));
 
