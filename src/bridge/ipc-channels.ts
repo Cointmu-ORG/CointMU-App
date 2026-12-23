@@ -88,6 +88,14 @@ export const VALIDATOR_DEPOSIT_CHANNELS = {
   CANCEL: "validator:deposit-cancel",
 } as const;
 
+/** Ending a validator (design 3.5): an index or a signed transaction in. */
+export const VALIDATOR_EXIT_CHANNELS = {
+  SUBMIT: "validator:exit-submit",
+  WALLET_PREPARE: "validator:exit-wallet-prepare",
+  WALLET_SUBMIT: "validator:exit-wallet-submit",
+  WALLET_CANCEL: "validator:exit-wallet-cancel",
+} as const;
+
 export const SHELL_CHANNELS = {
   SET_TEXT: "shell:set-text",
   GET_CAPABILITIES: "shell:get-capabilities",

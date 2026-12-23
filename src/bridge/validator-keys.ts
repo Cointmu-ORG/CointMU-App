@@ -105,6 +105,8 @@ export interface ValidatorKeyInfo {
   readonly state: ValidatorKeyState;
   readonly passwordStorage: PasswordStorage;
   readonly slashingProtection: SlashingProtection;
+  /** When this install last sent the key's exit; null = never (phase 16 E4). */
+  readonly exitSentAtMs: number | null;
 }
 
 /** Why a validator key operation was refused. Messages never carry key material. */
@@ -168,6 +170,28 @@ export const ValidatorKeyErrorCode = {
   FILE_EXISTS: "FILE_EXISTS",
   /** A moved-out key comes back only with a newer slashing file (L13). */
   NEEDS_NEWER_SLASHING: "NEEDS_NEWER_SLASHING",
+  /** No server says what the validator is, or two disagree (phase 16 E2). */
+  EXIT_UNCHECKED: "EXIT_UNCHECKED",
+  /** Not an active validator: unknown, pending, or leaving already. */
+  EXIT_NOT_ACTIVE: "EXIT_NOT_ACTIVE",
+  /** Active for less than SHARD_COMMITTEE_PERIOD. */
+  EXIT_TOO_EARLY: "EXIT_TOO_EARLY",
+  /** The typed index is not this key's validator. */
+  EXIT_INDEX_MISMATCH: "EXIT_INDEX_MISMATCH",
+  /** The user declined the native confirmation. */
+  EXIT_DECLINED: "EXIT_DECLINED",
+  /** No server took the exit, or the network refused the request. */
+  EXIT_REFUSED: "EXIT_REFUSED",
+  /** No server answered the exit request, so it may or may not be sent. */
+  EXIT_UNKNOWN: "EXIT_UNKNOWN",
+  /** The active wallet is not the validator's withdrawal address. */
+  EXIT_WRONG_WALLET: "EXIT_WRONG_WALLET",
+  /** The chain has no withdrawal request contract, or its fee is too high. */
+  EXIT_UNAVAILABLE: "EXIT_UNAVAILABLE",
+  /** No prepared exit request: it was cancelled or the window closed. */
+  EXIT_EXPIRED: "EXIT_EXPIRED",
+  /** The signed transaction is not the prepared exit request. */
+  EXIT_TX_MISMATCH: "EXIT_TX_MISMATCH",
   /** Anything else; the log says more. */
   UNKNOWN: "UNKNOWN",
 } as const;

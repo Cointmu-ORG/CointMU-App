@@ -20,6 +20,24 @@ export async function answer<T>(
   }
 }
 
+/**
+ * Logs why a deposit or an exit was refused. Those messages name a check or a
+ * server, never a secret; other validator commands must not use this.
+ */
+export async function logRefusal<T>(
+  scope: "deposit" | "exit",
+  work: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (error instanceof ValidatorKeyError) {
+      console.warn(`[validator:${scope}] Refused:`, error.code, error.message);
+    }
+    throw error;
+  }
+}
+
 /** @returns An `answer` that runs one command at a time, in call order. */
 export function answerInOrder(): typeof answer {
   let last: Promise<unknown> = Promise.resolve();

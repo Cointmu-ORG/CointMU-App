@@ -34,6 +34,7 @@ function validator(
       slashed: overrides.slashed ?? false,
       activation_epoch: "0",
       exit_epoch: FAR_FUTURE,
+      withdrawable_epoch: FAR_FUTURE,
       withdrawal_credentials: overrides.credentials ?? `0x01${"0".repeat(62)}`,
     },
   };
@@ -48,7 +49,8 @@ describe("validatorStateOf", () => {
     ["active_slashed", ValidatorState.SLASHED],
     ["exited_slashed", ValidatorState.SLASHED],
     ["exited_unslashed", ValidatorState.EXITED],
-    ["withdrawal_done", ValidatorState.EXITED],
+    ["withdrawal_possible", ValidatorState.WITHDRAWABLE],
+    ["withdrawal_done", ValidatorState.WITHDRAWN],
   ])("maps %s to %s", (status, expected) => {
     expect(validatorStateOf(validator("1", { status }), EJECTION)).toBe(
       expected,
@@ -62,6 +64,15 @@ describe("validatorStateOf", () => {
     });
 
     expect(validatorStateOf(ejected, EJECTION)).toBe(ValidatorState.EJECTED);
+  });
+
+  it("reads an ejected validator that was paid out as withdrawn", () => {
+    const paid = validator("1", {
+      status: "withdrawal_done",
+      effective: "16000000000",
+    });
+
+    expect(validatorStateOf(paid, EJECTION)).toBe(ValidatorState.WITHDRAWN);
   });
 
   it("lets the slashed flag win over an exiting status", () => {

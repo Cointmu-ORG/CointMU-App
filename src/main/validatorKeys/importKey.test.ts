@@ -47,6 +47,7 @@ const EPOCH_MS = 32 * SLOT_MS;
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: `0x${"4c".repeat(32)}`,
   genesisForkVersion: "0x10000000",
+  capellaForkVersion: "0x40000000",
   // 10 epochs and a bit before now.
   beaconGenesisTime: (TEST_NOW_MS - 10 * EPOCH_MS - 60_000) / 1000,
   slotDurationMs: SLOT_MS,

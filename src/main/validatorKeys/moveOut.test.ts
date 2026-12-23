@@ -37,6 +37,7 @@ const ROOT = `0x${"4c".repeat(32)}`;
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: ROOT,
   genesisForkVersion: "0x10000000",
+  capellaForkVersion: "0x40000000",
   beaconGenesisTime: 0,
   slotDurationMs: 6000,
   depositContract: { address: `0x${"00".repeat(20)}`, block: 0 },

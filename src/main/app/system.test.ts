@@ -29,6 +29,7 @@ const GATEWAY: GatewayEndpoint = {
 const PARAMS: ChainParams = {
   genesisValidatorsRoot: `0x${"11".repeat(32)}`,
   genesisForkVersion: "0x10000000",
+  capellaForkVersion: "0x40000000",
   beaconGenesisTime: 1_700_000_000,
   slotDurationMs: 6_000,
   depositContract: { address: `0x${"22".repeat(20)}`, block: 0 },

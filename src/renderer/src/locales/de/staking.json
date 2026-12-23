@@ -75,6 +75,17 @@
       "NODE_STARTING": "Der Knoten startet gerade. Versuchen Sie es erneut, sobald er läuft.",
       "MOVE_OUT_FAILED": "Der Knoten hat den Schlüssel nicht freigegeben, er bleibt unverändert hier. Versuchen Sie es in einer Minute erneut.",
       "FILE_EXISTS": "Dieser Ordner enthält bereits eine Schlüsseldatei mit diesem Namen. Wählen Sie einen anderen Ordner; es wurde nichts geschrieben.",
+      "EXIT_UNCHECKED": "Zum Prüfen des Validators braucht der Austritt einen Server oder Ihren eigenen synchronen Node, und alle müssen übereinstimmen. Es wurde nichts gesendet. Versuchen Sie es später erneut.",
+      "EXIT_NOT_ACTIVE": "Dieser Validator ist nicht aktiv und kann daher nicht austreten. Es wurde nichts gesendet.",
+      "EXIT_TOO_EARLY": "Dieser Validator ist noch nicht lange genug aktiv, um auszutreten. Es wurde nichts gesendet.",
+      "EXIT_INDEX_MISMATCH": "Diese Nummer gehört nicht zum Validator dieses Schlüssels. Es wurde nichts gesendet.",
+      "EXIT_DECLINED": "Sie haben den Austritt abgebrochen. Es wurde nichts gesendet.",
+      "EXIT_REFUSED": "Kein Server hat den Austritt angenommen. Der Validator ist weiterhin aktiv. Versuchen Sie es später erneut oder im Vollmodus mit Ihrem eigenen synchronen Node.",
+      "EXIT_UNKNOWN": "Kein Server sagt, ob der Austrittsantrag gesendet wurde. Prüfen Sie Ihre Transaktionen, bevor Sie es erneut versuchen.",
+      "EXIT_WRONG_WALLET": "Nur das Wallet, das das Guthaben dieses Validators erhält, kann diesen Austritt beantragen. Wechseln Sie zu diesem Konto.",
+      "EXIT_UNAVAILABLE": "Das Netzwerk nimmt derzeit keine Austrittsanträge von Wallets an, oder die Gebühr ist zu hoch. Es wurde nichts gesendet. Versuchen Sie es später erneut.",
+      "EXIT_EXPIRED": "Dieser Austrittsantrag ist nicht mehr gültig. Gehen Sie zurück und beginnen Sie neu.",
+      "EXIT_TX_MISMATCH": "Die signierte Transaktion ist nicht der geprüfte Austrittsantrag. Es wurde nichts gesendet.",
       "NEEDS_NEWER_SLASHING": "Dieser Schlüssel wurde aus dieser App umgezogen. Importieren Sie ihn mit der Slashing-Schutzdatei der Installation, zu der er umgezogen ist.",
       "UNKNOWN": "Etwas ist schiefgelaufen. Details finden Sie in den Protokollen unter Einstellungen."
     }
@@ -118,6 +129,33 @@
     "confirmAction": "Umziehen",
     "pickFolder": "Ordner für die Schlüsseldateien wählen",
     "notWritten": "Es wurde kein Ordner gewählt. Der Schlüssel hat diese App bereits verlassen; drücken Sie erneut Umziehen, um seine Dateien zu speichern."
+  },
+  "exit": {
+    "title": "Validator austreten lassen",
+    "busy": "Wird bearbeitet…",
+    "warnTitle": "Ein Austritt ist endgültig",
+    "warn": {
+      "irreversible": "Er lässt sich nicht rückgängig machen. Dieser Schlüssel kann nie wieder validieren.",
+      "online": "Lassen Sie den Vollmodus laufen, bis der Austritt abgeschlossen ist. Bis dahin hat der Validator Aufgaben und verliert Guthaben, solange er offline ist.",
+      "payout": "Das Netzwerk zahlt das Guthaben von selbst an die Auszahlungsadresse, frühestens am {{time}}. Eine Warteschlange kann es verzögern."
+    },
+    "typeIndex": "Geben Sie die Validator-Nummer {{index}} ein, um fortzufahren",
+    "action": "Validator austreten lassen",
+    "again": "Austritt erneut senden",
+    "hint": "Beendet diesen Validator endgültig und gibt sein Guthaben an die Auszahlungsadresse zurück.",
+    "review": "Antrag prüfen",
+    "tooEarly": "Dieser Validator kann ab {{time}} austreten.",
+    "sentTitle": "Austritt gesendet",
+    "sentBody": "Gesendet am {{time}}. Das Netzwerk hat ihn noch nicht aufgenommen. Lassen Sie den Vollmodus laufen. Erneutes Senden ist unbedenklich.",
+    "exitingTitle": "Der Validator tritt aus",
+    "exitingBody": "Lassen Sie den Vollmodus bis {{exit}} laufen. Das Netzwerk zahlt das Guthaben nach {{payout}} an die Auszahlungsadresse.",
+    "request": "Austrittsantrag des Validators",
+    "contract": "Vertrag für Austrittsanträge",
+    "fieldIndex": "Validator",
+    "walletIntro": "Validator-Schlüssel verloren? Dieses Wallet erhält das Guthaben und kann den Austritt daher ohne den Schlüssel beantragen.",
+    "walletAction": "Mit diesem Wallet austreten",
+    "walletSentTitle": "Austrittsantrag gesendet",
+    "walletSentBody": "Sobald die Transaktion bestätigt ist, beginnt das Netzwerk den Austritt. Der Status hier ändert sich innerhalb weniger Minuten."
   },
   "validatorDeposit": {
     "intro": "Das Netzwerk nimmt diesen Validator nach einer Einzahlung von {{amount}} CMU auf.",
@@ -340,8 +378,13 @@
       "ejected": "Ausgeschlossen",
       "exited": "Ausgetreten",
       "activeOffline": "Aktiv · Offline",
+      "withdrawable": "Auszahlung steht an",
+      "withdrawn": "Ausgezahlt",
       "exitingOffline": "Im Austritt · Offline"
     },
+    "yours": "Ihr Validator",
+    "exitAt": "Austritt am",
+    "withdrawableAt": "Auszahlung ab",
     "tracked": "Verfolgte Validatoren",
     "trackLabel": "Validator-Index",
     "track": "Verfolgen",
@@ -384,7 +427,7 @@
     "compoundingBody": "Belohnungen bleiben im Guthaben des Validators und erhöhen sein effektives Guthaben, statt automatisch ausgezahlt zu werden.",
     "checkDuplicate": "Auf doppelten Schlüssel prüfen",
     "switch": "Zur Delegation wechseln",
-    "outOfScope": "Diese App zeigt den Status Ihres Validators. Schlüssel, Aufladungen und Austritte bleiben in dem Werkzeug, mit dem Sie den Validator betreiben."
+    "outOfScope": "Diese App betreibt nur den Validator, dessen Schlüssel sie besitzt. Verwalten Sie die Schlüssel anderer Validatoren in dem Werkzeug, das sie betreibt."
   },
   "duplicate": {
     "liveTitle": "Dieser Schlüssel läuft möglicherweise woanders",

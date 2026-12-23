@@ -75,6 +75,17 @@
       "NODE_STARTING": "El nodo está arrancando. Inténtalo de nuevo cuando esté en marcha.",
       "MOVE_OUT_FAILED": "El nodo no soltó la clave, así que sigue aquí sin cambios. Inténtalo de nuevo en un minuto.",
       "FILE_EXISTS": "Esa carpeta ya tiene un archivo de clave con ese nombre. Elige otra carpeta; no se escribió nada.",
+      "EXIT_UNCHECKED": "Para comprobar el validador, la salida necesita un servidor o tu propio nodo sincronizado, y todos deben coincidir. No se envió nada. Inténtalo más tarde.",
+      "EXIT_NOT_ACTIVE": "Este validador no está activo, así que no puede salir. No se envió nada.",
+      "EXIT_TOO_EARLY": "Este validador no lleva activo el tiempo suficiente para salir. No se envió nada.",
+      "EXIT_INDEX_MISMATCH": "Este número no corresponde al validador de esta clave. No se envió nada.",
+      "EXIT_DECLINED": "Cancelaste la salida. No se envió nada.",
+      "EXIT_REFUSED": "Ningún servidor aceptó la salida. El validador sigue activo. Inténtalo más tarde, o en modo completo con tu propio nodo sincronizado.",
+      "EXIT_UNKNOWN": "Ningún servidor indica si la solicitud de salida se envió. Revisa tus transacciones antes de volver a intentarlo.",
+      "EXIT_WRONG_WALLET": "Solo la billetera que recibe el saldo de este validador puede solicitar esta salida. Cambia a esa cuenta.",
+      "EXIT_UNAVAILABLE": "La red no acepta ahora solicitudes de salida desde billeteras, o su comisión es demasiado alta. No se envió nada. Inténtalo más tarde.",
+      "EXIT_EXPIRED": "Esta solicitud de salida ya no es válida. Vuelve atrás y empieza de nuevo.",
+      "EXIT_TX_MISMATCH": "La transacción firmada no es la solicitud de salida que se comprobó. No se envió nada.",
       "NEEDS_NEWER_SLASHING": "Esta clave salió de esta app. Impórtala con el archivo de protección contra slashing de la instalación a la que se trasladó.",
       "UNKNOWN": "Algo salió mal. Abre los registros en Ajustes para ver los detalles."
     }
@@ -118,6 +129,33 @@
     "confirmAction": "Trasladar",
     "pickFolder": "Elige una carpeta para los archivos de la clave",
     "notWritten": "No se eligió ninguna carpeta. La clave ya salió de esta app; pulsa Trasladar otra vez para guardar sus archivos."
+  },
+  "exit": {
+    "title": "Retirar el validador",
+    "busy": "Procesando…",
+    "warnTitle": "La salida es definitiva",
+    "warn": {
+      "irreversible": "No se puede deshacer. Esta clave no podrá validar nunca más.",
+      "online": "Mantén el modo completo en marcha hasta que termine la salida. Hasta entonces el validador tiene tareas y pierde saldo mientras está desconectado.",
+      "payout": "La red paga el saldo por sí sola a la dirección de retiro, no antes del {{time}}. Una cola de salidas puede retrasarlo."
+    },
+    "typeIndex": "Escribe el número de validador {{index}} para continuar",
+    "action": "Retirar el validador",
+    "again": "Enviar la salida otra vez",
+    "hint": "Detiene este validador para siempre y devuelve su saldo a la dirección de retiro.",
+    "review": "Revisar la solicitud",
+    "tooEarly": "Este validador puede salir a partir del {{time}}.",
+    "sentTitle": "Salida enviada",
+    "sentBody": "Enviada el {{time}}. La red aún no la ha incluido. Mantén el modo completo en marcha. Enviarla otra vez es seguro.",
+    "exitingTitle": "El validador está saliendo",
+    "exitingBody": "Mantén el modo completo en marcha hasta el {{exit}}. La red paga el saldo a la dirección de retiro después del {{payout}}.",
+    "request": "Solicitud de salida del validador",
+    "contract": "Contrato de solicitudes de salida",
+    "fieldIndex": "Validador",
+    "walletIntro": "¿Perdiste la clave del validador? Esta billetera recibe el saldo, así que puede solicitar la salida a la red sin la clave.",
+    "walletAction": "Salir con esta billetera",
+    "walletSentTitle": "Solicitud de salida enviada",
+    "walletSentBody": "Cuando se confirme la transacción, la red inicia la salida. El estado aquí cambia en unos minutos."
   },
   "validatorDeposit": {
     "intro": "La red admite este validador después de un depósito de {{amount}} CMU.",
@@ -346,8 +384,13 @@
       "ejected": "Expulsado",
       "exited": "Salido",
       "activeOffline": "Activo · Desconectado",
+      "withdrawable": "Pago pendiente",
+      "withdrawn": "Retirado",
       "exitingOffline": "Saliendo · Desconectado"
     },
+    "yours": "Tu validador",
+    "exitAt": "Sale el",
+    "withdrawableAt": "Pago desde",
     "tracked": "Validadores seguidos",
     "trackLabel": "Índice del validador",
     "track": "Seguir",
@@ -392,7 +435,7 @@
     "compoundingBody": "Las recompensas se quedan en el saldo del validador y aumentan su saldo efectivo, en lugar de pagarse automáticamente.",
     "checkDuplicate": "Comprobar clave duplicada",
     "switch": "Cambiar a delegación",
-    "outOfScope": "Esta app muestra el estado de tu validador. Las claves, recargas y salidas se gestionan en la herramienta con la que ejecutas el validador."
+    "outOfScope": "Esta app solo ejecuta el validador cuya clave guarda. Gestiona las claves de otros validadores en la herramienta que los ejecuta."
   },
   "duplicate": {
     "liveTitle": "Esta clave puede estar en ejecución en otro lugar",

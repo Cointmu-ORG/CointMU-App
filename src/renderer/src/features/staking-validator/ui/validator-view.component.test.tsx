@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   CredentialType,
   Liveness,
@@ -32,6 +32,8 @@ const SNAPSHOT: StakingSnapshot = {
       slotDurationMs: 6000,
       slotsPerEpoch: 32,
       ejectionBalanceGwei: "16000000000",
+      shardCommitteePeriod: 256,
+      minWithdrawabilityDelay: 256,
     },
     head: {
       headSlot: 724,
@@ -63,6 +65,8 @@ const SNAPSHOT: StakingSnapshot = {
         idealRewardGwei: 0n,
       },
       activationEpoch: "0",
+      exitEpoch: null,
+      withdrawableEpoch: null,
       withdrawalAddress: null,
     },
   ],
@@ -105,5 +109,67 @@ describe("ValidatorView switch to delegation", () => {
 
     expect(text).toContain("staking:validator.switch");
     expect(text).toContain("staking:validator.lowBody(");
+  });
+});
+
+describe("ValidatorView with this install's validator", () => {
+  const [validator] = SNAPSHOT.validators;
+  const PUBKEY = `0x${"ab".repeat(48)}`;
+
+  const render = (
+    indices: string[],
+    ownPubkey: string | null,
+  ): HTMLDivElement => {
+    useTrackedValidators.setState({ indices });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    act(() =>
+      root.render(
+        <ValidatorView
+          snapshot={{
+            ...SNAPSHOT,
+            validators: [
+              {
+                ...validator,
+                view: { ...validator.view, index: "7", pubkey: "0xcd" },
+              },
+              validator,
+            ],
+          }}
+          onReload={() => {}}
+          onBrowsePools={null}
+          ownPubkey={ownPubkey}
+          walletExit={({ view }) => `wallet-exit-of-${view.index}`}
+        />,
+      ),
+    );
+    onTestFinished(() => act(() => root.unmount()));
+    return container;
+  };
+  const untracks = (container: HTMLDivElement): (string | null)[] =>
+    [...container.querySelectorAll("button[aria-label]")]
+      .map((button) => button.getAttribute("aria-label"))
+      .filter((label) => label?.startsWith("staking:validator.untrack"));
+
+  it("shows it first with a badge, and nothing to unfollow", () => {
+    const container = render(["7"], PUBKEY);
+
+    expect(container.textContent).toContain("staking:validator.yours");
+    expect(container.textContent).toContain("wallet-exit-of-58");
+    expect(container.textContent).toContain("#58");
+    expect(untracks(container)).toEqual(["staking:validator.untrack(7)"]);
+  });
+
+  it("lists it once when it is followed too", () => {
+    const container = render(["58", "7"], PUBKEY);
+
+    expect(untracks(container)).toHaveLength(2);
+  });
+
+  it("has no badge for someone else's validator", () => {
+    const container = render(["7", "58"], null);
+
+    expect(container.textContent).not.toContain("staking:validator.yours");
+    expect(container.textContent).toContain("wallet-exit-of-7");
   });
 });

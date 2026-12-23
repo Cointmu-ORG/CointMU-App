@@ -25,6 +25,7 @@ import {
   NO_SIGNING_EPOCHS,
 } from "../validatorKeys/importKey";
 import {
+  readExitSentMs,
   readKeyRecord,
   readKeyState,
   readLastRunEndMs,
@@ -131,6 +132,7 @@ function readSummary(deps: ValidatorKeysIpcDeps): ValidatorKeySummary {
       state: readKeyState(store, record.pubkey),
       passwordStorage: record.passwordStorage,
       slashingProtection: record.slashingProtection,
+      exitSentAtMs: readExitSentMs(store, record.pubkey),
     },
     isSupported: params !== null,
     noSigningMinutes:

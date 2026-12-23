@@ -1,0 +1,7 @@
+{
+  "source": "nimbus_beacon_node v26.11.2 `deposits exit --epoch=2000` for the throwaway keystore in validatorKeys/fixtures/deposit-cli-v1.3.0.json, posted to a local fake REST server on 2026-12-23 with the pinned devnet config.yaml",
+  "body": {
+    "message": { "epoch": "2000", "validator_index": "77" },
+    "signature": "0x80d7da6333f30e679de5e63e98bb878befc6be51809bd28109ac562a29df8fd9e649997b0334a88f366a20cc142b59bf025438c647811e34a5848df63fce571f525bca05646f8baed15ce1c59586b3cad7bb7c28f3c3f5f29612af1d0abbf79d"
+  }
+}

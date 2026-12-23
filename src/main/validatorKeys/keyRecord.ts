@@ -20,6 +20,8 @@ export const KEY_STATES_KEY = `${VALIDATOR_SECTION}.keyStates`;
 export const HOLD_REASONS_KEY = `${VALIDATOR_SECTION}.holdReasons`;
 export const LAST_RUN_END_KEY = `${VALIDATOR_SECTION}.lastRunEndMs`;
 export const CLEAR_EPOCHS_KEY = `${VALIDATOR_SECTION}.clearEpochs`;
+/** Store map pubkey → when its exit was last sent, ms (phase 16 E4). */
+export const EXIT_SENT_KEY = `${VALIDATOR_SECTION}.exitSentMs`;
 
 /** @returns Whether a dotted store key is in the section only this module writes. */
 export function isValidatorSettingKey(key: string): boolean {
@@ -183,6 +185,20 @@ export function setLastRunEndMs(
       ]),
     ),
   );
+}
+
+/** @returns When this install last sent the key's exit, or null. */
+export function readExitSentMs(store: KeyStore, pubkey: string): number | null {
+  const value = readMap(store, EXIT_SENT_KEY)[pubkey];
+  return isCount(value) ? (value as number) : null;
+}
+
+export function setExitSentMs(
+  store: KeyStore,
+  pubkey: string,
+  atMs: number,
+): void {
+  setInMap(store, EXIT_SENT_KEY, { [pubkey]: atMs });
 }
 
 /** @returns The rewards epochs the check saw clear (L5), oldest first. */

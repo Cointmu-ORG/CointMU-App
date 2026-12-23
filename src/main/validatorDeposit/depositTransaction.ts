@@ -1,4 +1,4 @@
-import { Interface, Transaction } from "ethers";
+import { Interface } from "ethers";
 import {
   DEPOSIT_FUNCTION,
   type PreparedDeposit,
@@ -8,6 +8,7 @@ import {
   ValidatorKeyError,
   ValidatorKeyErrorCode,
 } from "../validatorKeys/validatorKeyError";
+import { signedCallHash } from "./signedCall";
 
 const DEPOSIT_ABI = new Interface([DEPOSIT_FUNCTION]);
 const WEI_PER_GWEI = 10n ** 9n;
@@ -33,17 +34,7 @@ export function depositTransaction(
   };
 }
 
-function decode(raw: string): Transaction | null {
-  try {
-    return Transaction.from(raw);
-  } catch {
-    // Not a transaction ethers can decode, so not the prepared one either.
-    return null;
-  }
-}
-
 /**
- * The renderer signs, so main trusts nothing it sends back.
  * @param raw - The signed, serialized transaction.
  * @param prepared - The deposit main prepared.
  * @param chainId - The profile's chain ID.
@@ -56,19 +47,9 @@ export function checkSignedDeposit(
   prepared: PreparedDeposit,
   chainId: number,
 ): string {
-  const tx = decode(raw);
-  const { to, value, data } = prepared.transaction;
-  if (
-    tx !== null &&
-    tx.hash !== null &&
-    tx.to?.toLowerCase() === to.toLowerCase() &&
-    tx.value === BigInt(value) &&
-    tx.data === data &&
-    tx.chainId === BigInt(chainId) &&
-    tx.from?.toLowerCase() === prepared.withdrawalAddress.toLowerCase()
-  ) {
-    return tx.hash;
-  }
+  const { transaction, withdrawalAddress: from } = prepared;
+  const hash = signedCallHash(raw, { transaction, from, chainId });
+  if (hash !== null) return hash;
   throw new ValidatorKeyError(
     ValidatorKeyErrorCode.DEPOSIT_TX_MISMATCH,
     "The signed transaction is not the prepared deposit",

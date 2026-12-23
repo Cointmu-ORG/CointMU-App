@@ -9,6 +9,8 @@ export {
   validatorStateOf,
 } from "./model/validator-status";
 export type { ValidatorView } from "./model/validator-status";
+export { exitTimesOf } from "./model/exit-times";
+export type { ExitTimes } from "./model/exit-times";
 export { offlineCostGwei, performanceOf } from "./model/validator-performance";
 export type {
   EpochResult,

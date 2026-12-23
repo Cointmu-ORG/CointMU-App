@@ -9,6 +9,9 @@ import { ssz } from "@lodestar/types";
 /** DOMAIN_DEPOSIT from the phase 0 specs. */
 export const DOMAIN_DEPOSIT = Uint8Array.of(3, 0, 0, 0);
 
+/** DOMAIN_VOLUNTARY_EXIT from the phase 0 specs. */
+export const DOMAIN_VOLUNTARY_EXIT = Uint8Array.of(4, 0, 0, 0);
+
 /** Deposits are signed with a zero genesis validators root (specs). */
 export const ZERO_ROOT = new Uint8Array(32);
 

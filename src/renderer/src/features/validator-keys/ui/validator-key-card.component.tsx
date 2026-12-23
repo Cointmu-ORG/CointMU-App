@@ -23,15 +23,20 @@ const STATE_TONES: Record<ValidatorKeyState, NoticeTone> = {
   [ValidatorKeyState.EXITED]: "info",
 };
 
+/** Renders the key's exit; `onChanged` reads the key again. */
+type ExitSlot = (key: ValidatorKeyInfo, onChanged: () => void) => ReactNode;
+
 function KeyDetails({
   info,
   minutes,
   deposit,
+  exit,
   onChanged,
 }: {
   info: ValidatorKeyInfo;
   minutes: number;
   deposit: ReactNode;
+  exit: ExitSlot | undefined;
   onChanged: () => void;
 }): JSX.Element {
   const { t } = useTranslation(["staking"]);
@@ -53,7 +58,10 @@ function KeyDetails({
         <ExportSlashing />
       )}
       {info.state !== ValidatorKeyState.EXITED && (
-        <MoveOutAction onChanged={onChanged} />
+        <>
+          <MoveOutAction onChanged={onChanged} />
+          {exit?.(info, onChanged)}
+        </>
       )}
     </>
   );
@@ -122,16 +130,27 @@ function KeyActions({
  * This install's one validator key (N14): create or import it, or see its
  * state and export its slashing protection.
  * @param props.deposit - Shown for a key that runs here.
+ * @param props.exit - Shown for a key whose validator has not left.
+ * @param props.onChanged - The key was created, imported, moved or exited.
  * @returns The card; nothing while main answers.
  */
 export function ValidatorKeyCard({
   deposit,
+  exit,
+  onChanged,
 }: {
   deposit?: ReactNode;
+  exit?: ExitSlot;
+  onChanged?: () => void;
 }): JSX.Element | null {
   const { t } = useTranslation(["staking"]);
-  const { result, reload } = useValidatorKey();
+  const { result, reload: reloadKey } = useValidatorKey();
   if (result === null) return null;
+
+  const reload = (): void => {
+    reloadKey();
+    onChanged?.();
+  };
 
   const body = ((): JSX.Element => {
     if (!result.ok) return <KeyError code={result.code} />;
@@ -142,6 +161,7 @@ export function ValidatorKeyCard({
           info={key}
           minutes={noSigningMinutes}
           deposit={deposit}
+          exit={exit}
           onChanged={reload}
         />
       );
