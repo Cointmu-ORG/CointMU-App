@@ -54,6 +54,26 @@ describe("quoteContractCall", () => {
     expect(api.estimateGas).toHaveBeenCalledWith({ from: SENDER, ...REQUEST });
   });
 
+  it.each([
+    [REQUEST.value + 200_000n * GAS_PRICE, true],
+    [REQUEST.value + 200_000n * GAS_PRICE - 1n, false],
+  ])(
+    "uses the call's own gas limit for the fee; balance %s is affordable: %s",
+    async (balance, expected) => {
+      const fixed = { ...REQUEST, gasLimit: 200_000n };
+      api.getBalance.mockResolvedValue(balance);
+
+      expect(await quoteContractCall(SENDER, fixed)).toEqual({
+        gasLimit: 200_000n,
+        gasPriceHex: "0xa",
+        feeCmu: "fee of 200000",
+        isAffordable: expected,
+      });
+      // Still run, so a call that would revert is refused.
+      expect(api.estimateGas).toHaveBeenCalledWith({ from: SENDER, ...fixed });
+    },
+  );
+
   it("refuses when the server names no gas price", async () => {
     api.getBalance.mockResolvedValue(0n);
     api.call.mockResolvedValue(null);

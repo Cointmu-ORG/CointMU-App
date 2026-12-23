@@ -10,6 +10,8 @@ export interface ContractCall {
   /** Wei. */
   readonly value: bigint;
   readonly data: string;
+  /** Replaces the buffered estimate when the call can cost more once mined. */
+  readonly gasLimit?: bigint;
 }
 
 export interface ContractCallQuote {
@@ -38,7 +40,7 @@ export async function quoteContractCall(
     call("eth_gasPrice", []),
   ]);
   if (!gasPriceHex) throw new Error(i18next.t("wallet:errors.unexpected"));
-  const gasLimit = applyGasBuffer(estimate);
+  const gasLimit = request.gasLimit ?? applyGasBuffer(estimate);
   const feeWei = gasLimit * BigInt(gasPriceHex);
   return {
     gasLimit,

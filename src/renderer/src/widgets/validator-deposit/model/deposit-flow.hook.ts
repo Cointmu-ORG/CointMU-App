@@ -27,10 +27,18 @@ interface Review {
   readonly summary: SendSummary;
 }
 
+/**
+ * The contract writes more storage for some deposit counts than for others,
+ * and an estimate does not see the deposits that are mined first. The highest
+ * use seen is 84,702 gas.
+ */
+const DEPOSIT_GAS_LIMIT = 200_000n;
+
 const callOf = ({ transaction }: PreparedDeposit): ContractCall => ({
   to: transaction.to,
   value: BigInt(transaction.value),
   data: transaction.data,
+  gasLimit: DEPOSIT_GAS_LIMIT,
 });
 
 /** Lists the sent deposit and notifies once it is mined, like any send. */
