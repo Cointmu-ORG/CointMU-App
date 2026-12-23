@@ -252,15 +252,14 @@ describe("ValidatorDeposit", () => {
 
     expect(result).toEqual({ isOk: true });
     expect(wallet.approve).toHaveBeenCalledWith(ACCOUNT, "pw");
-    expect(wallet.sign).toHaveBeenCalledWith(
-      "unlocked",
-      {
-        to: PREPARED.transaction.to,
-        value: 32_000_000_000_000_000_000n,
-        data: PREPARED.transaction.data,
-      },
-      QUOTE,
-    );
+    const call = {
+      to: PREPARED.transaction.to,
+      value: 32_000_000_000_000_000_000n,
+      data: PREPARED.transaction.data,
+      gasLimit: 200_000n,
+    };
+    expect(wallet.quote).toHaveBeenCalledWith(ACCOUNT.address, call);
+    expect(wallet.sign).toHaveBeenCalledWith("unlocked", call, QUOTE);
     expect(api.submit).toHaveBeenCalledWith("0x02signed");
     expect(useAppStore.getState().pendingTransactions).toMatchObject([
       { hash: "0xhash", amount: 32, to: PREPARED.transaction.to },
