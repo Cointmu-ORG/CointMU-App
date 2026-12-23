@@ -82,6 +82,28 @@ describe("createAnnouncementService", () => {
     expect(onFailure).not.toHaveBeenCalled();
   });
 
+  it("reads a mandatory update from the signed feed, not as an announcement", async () => {
+    const deadline = "2026-12-20T00:00:00+07:00";
+    const update = {
+      id: "m1",
+      type: "mandatory-update",
+      minAppVersion: "2.0.0",
+      profile: "mainnet",
+      deadline,
+    };
+    const { service } = setup([await feedResponse([feedItem("a"), update])]);
+    expect(service.mandatoryUpdate("mainnet")).toBeNull();
+
+    await service.refresh();
+
+    expect(service.mandatoryUpdate("mainnet")).toEqual({
+      minAppVersion: "2.0.0",
+      deadlineMs: Date.parse(deadline),
+    });
+    expect(service.mandatoryUpdate("devnet")).toBeNull();
+    expect(service.list().map((a) => a.id)).toEqual(["a"]);
+  });
+
   it("shows nothing when the pinned fetch is refused, off campus or wrong key", async () => {
     const { service, onFailure } = setup([
       new TypeError("net::ERR_CERT_AUTHORITY_INVALID"),

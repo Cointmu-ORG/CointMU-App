@@ -37,6 +37,7 @@ import type {
   WalletActivity,
 } from "../bridge/types";
 import type { BeaconApi } from "../bridge/beacon";
+import type { UpdateNoticeApi } from "../bridge/update-notice";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorExitApi } from "../bridge/validator-exit";
 import type { ValidatorKeysApi } from "../bridge/validator-keys";
@@ -114,6 +115,7 @@ interface CointmuAPI {
     /** Fires after a scan step changed detections, balances or the head. @returns Unsubscribe. */
     onChanged: (callback: () => void) => () => void;
   };
+  updateNotice: UpdateNoticeApi;
   validatorKeys: ValidatorKeysApi;
   validatorDeposit: ValidatorDepositApi;
   validatorExit: ValidatorExitApi;

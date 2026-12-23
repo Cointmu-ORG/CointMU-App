@@ -1,4 +1,13 @@
 {
+  "updateNotice": {
+    "title": "Actualización de CointMU obligatoria",
+    "openReleasePage": "Abrir la página de la versión",
+    "fork": "Actualiza CointMU antes del {{date}} ({{left}}). Esta versión no puede seguir la red después de la actualización {{fork}}: tu nodo, y un validador en él, quedarían sin conexión.",
+    "forkPassed": "La red aplicó la actualización {{fork}} el {{date}} ({{left}}). Esta versión no puede seguirla. Actualiza CointMU para que tu nodo vuelva a estar en línea.",
+    "forkUnknown": "Esta versión no puede confirmar que admite la actualización {{fork}} programada en esta red. Actualiza CointMU para mantener tu nodo en línea.",
+    "mandatory": "Actualiza a CointMU {{version}} o posterior antes del {{date}} ({{left}}).",
+    "mandatoryPassed": "CointMU {{version}} o posterior es obligatorio desde el {{date}} ({{left}}). Actualiza ahora."
+  },
   "sync": {
     "syncingNetwork": "Sincronizando de la red...",
     "syncingBlocks": "Sincronizando bloque {{current}} / {{highest}} ({{percent}}%)",

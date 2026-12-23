@@ -142,6 +142,13 @@ export const ANNOUNCEMENT_CHANNELS = {
   DISMISS: "announcements:dismiss",
 } as const;
 
+/** Fork and mandatory-update notices (design 6). */
+export const UPDATE_NOTICE_CHANNELS = {
+  LIST: "update-notice:list",
+  CHANGED: "update-notice:changed",
+  OPEN_RELEASE_PAGE: "update-notice:open-release-page",
+} as const;
+
 /** Gateway status of a devnet session (design 1.4); null in a local-node session. */
 export const GATEWAY_CHANNELS = {
   GET_STATUS: "gateway:get-status",

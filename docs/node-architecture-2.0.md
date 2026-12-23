@@ -1024,11 +1024,13 @@ releases (`pins.json`, N19), so **an app update is a client update**.
      {fork} upgrade at epoch {N} (about {date}). Update CointMU to use full node mode." Light mode
      keeps working.
    - **A running full node or validator is never stopped by the app.** It gets a non-dismissable
-     banner with the countdown, and a tray notification.
+     banner with the countdown, and a desktop notification once per app run (phase 17). The check
+     repeats every 5 minutes. The local Nimbus is not asked: it runs the same pinned `chainConfig`.
 2. **Signed feed notice.** A new item type in the signed announcement feed (verified by
    `verifySignedFeed`): `mandatory-update` with `minAppVersion`, `profile` and `deadline`. It shows
-   the same banner. The link goes only to the fixed release page (`isAllowedReleasePageUrl`), never
-   to a URL from the feed. The publisher side is a CointMU-Bot PR.
+   the same banner, in light mode too. The link goes only to the fixed release page
+   (`isAllowedReleasePageUrl`), never to a URL from the feed. The publisher side is a CointMU-Bot
+   PR; the item's format is in the phase 17 plan.
 3. The normal updater (`app/updater.ts`) delivers the release; macOS builds that are not notarized
    stay notify-only.
 
