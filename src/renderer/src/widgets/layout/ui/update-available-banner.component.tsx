@@ -1,6 +1,7 @@
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "lucide-react";
+import { ValidatorUpdateNote } from "@/features/validator-keys";
 import type { Updater } from "@/shared/lib";
 
 interface UpdateAvailableBannerProps {
@@ -48,6 +49,7 @@ export function UpdateAvailableBanner({
             version: updater.info?.version ?? "",
           })}
         </p>
+        <ValidatorUpdateNote />
         <div className="flex gap-2 mt-3">
           <button
             type="button"

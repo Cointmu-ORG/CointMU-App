@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { paintBadge } from "./trayBadge";
+import { ValidatorRunState } from "../../bridge/validator-keys";
+import { BadgeColor, badgeColorOf, paintBadge } from "./trayBadge";
+
+describe("badgeColorOf", () => {
+  it.each([
+    [null, null],
+    [ValidatorRunState.NONE, null],
+    [ValidatorRunState.WAITING_FOR_SYNC, BadgeColor.AMBER],
+    [ValidatorRunState.DOPPELGANGER, BadgeColor.AMBER],
+    [ValidatorRunState.ACTIVE, BadgeColor.GREEN],
+    [ValidatorRunState.HELD, BadgeColor.AMBER],
+    [ValidatorRunState.BLOCKED, BadgeColor.RED],
+    [ValidatorRunState.MOVED_OUT, null],
+    [ValidatorRunState.EXITED, null],
+  ])("for %s is %s", (state, color) => {
+    expect(badgeColorOf(state)).toBe(color);
+  });
+});
 
 const SIZE_PX = 32;
 const BYTES_PER_PIXEL = 4;
@@ -19,8 +36,8 @@ function pixel(bitmap: Buffer, x: number, y: number): number[] {
 }
 
 describe("paintBadge", () => {
-  it("paints a red dot in the bottom right corner only", () => {
-    const painted = paintBadge(whiteIcon(), SIZE_PX);
+  it("paints a dot of the color in the bottom right corner only", () => {
+    const painted = paintBadge(whiteIcon(), SIZE_PX, BadgeColor.RED);
 
     expect(pixel(painted, SIZE_PX - 6, SIZE_PX - 6)).toEqual(RED);
     expect(pixel(painted, 0, 0)).toEqual(WHITE);
@@ -32,12 +49,14 @@ describe("paintBadge", () => {
   it("leaves the icon it was given unchanged", () => {
     const icon = whiteIcon();
 
-    paintBadge(icon, SIZE_PX);
+    paintBadge(icon, SIZE_PX, BadgeColor.GREEN);
 
     expect(pixel(icon, SIZE_PX - 6, SIZE_PX - 6)).toEqual(WHITE);
   });
 
   it("refuses a bitmap of the wrong size", () => {
-    expect(() => paintBadge(Buffer.alloc(8), SIZE_PX)).toThrow(/bitmap/);
+    expect(() => paintBadge(Buffer.alloc(8), SIZE_PX, BadgeColor.RED)).toThrow(
+      /bitmap/,
+    );
   });
 });

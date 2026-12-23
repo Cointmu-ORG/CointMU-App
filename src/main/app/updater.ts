@@ -8,6 +8,7 @@ import { stopNode } from "../node/nodeStop";
 import { UpdateInstallMode } from "../../bridge/setting-values";
 import type { AppStore } from "../store/appStore";
 import { QuitReason, markQuitReason, setQuitFinisher } from "./appQuit";
+import { repointLoginItem } from "./loginItem";
 import { initMacUpdateNotice } from "./macUpdateNotice";
 
 // If the installer does not end the app, it still has to exit: geth is gone.
@@ -162,6 +163,12 @@ function initUpdater(mainWindow: BrowserWindow, store: AppStore): void {
       shouldAskToInstall:
         store.get("updates.installMode") === UpdateInstallMode.ASK,
     });
+  });
+
+  // The AppImage's name holds its version, so an update moves the file that
+  // start at login points to.
+  autoUpdater.on("appimage-filename-updated", (path: string) => {
+    repointLoginItem(path);
   });
 
   autoUpdater.on("error", (err: Error) => {

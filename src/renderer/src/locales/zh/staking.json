@@ -95,6 +95,16 @@
     "body": "应用已在此处停止它并将密钥移到一旁，以免因双重签名被罚没。请先停止另一份副本。然后点击按钮：应用会在密钥在此运行前再次检查网络。",
     "action": "我已停止另一份"
   },
+  "online": {
+    "autoStartTitle": "登录电脑时启动 CointMU？",
+    "autoStartBody": "验证者仅在 CointMU 打开时运行。登录时启动可让它在电脑重启后恢复运行。你可以在设置中更改。",
+    "autoStartAction": "登录时启动",
+    "autoStartFailed": "无法开启。请在设置中打开日志查看详情。",
+    "updateNote": "你的验证者正在运行。重启后，它会等待约 2 个 epoch 才再次进行证明。",
+    "sleptTitle": "你的验证者曾离线",
+    "sleptMinutes": "电脑休眠了 {{minutes}} 分钟。验证者在此期间错过了职责。离线不会被罚没。",
+    "sleptHours": "电脑休眠了 {{hours}} 小时 {{minutes}} 分钟。验证者在此期间错过了职责。离线不会被罚没。"
+  },
   "moveOut": {
     "action": "迁至其他安装",
     "hint": "将密钥从本应用取出，并与其签名历史一起保存，以便在别处运行。",

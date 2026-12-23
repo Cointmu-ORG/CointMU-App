@@ -58,12 +58,25 @@ describe("validator run state IPC", () => {
       encryptedPassword: null,
     });
     watch.poll.mockClear();
-    registerValidatorRunStateHandlers({ store, watch });
+    registerValidatorRunStateHandlers({
+      store,
+      watch,
+      takeSleepMs: () => 90_000,
+    });
+  });
+
+  it("hands the sleep over and takes no argument", async () => {
+    expect(await call(CHANNELS.TAKE_SLEEP_MS)).toBe(90_000);
+    expect(() => call(CHANNELS.TAKE_SLEEP_MS, "x")).toThrow(TypeError);
   });
 
   it("registers exactly the run state commands", () => {
     expect([...handlers.keys()].sort()).toEqual(
-      [CHANNELS.CONFIRM_OTHER_STOPPED, CHANNELS.GET_RUN_STATE].sort(),
+      [
+        CHANNELS.CONFIRM_OTHER_STOPPED,
+        CHANNELS.GET_RUN_STATE,
+        CHANNELS.TAKE_SLEEP_MS,
+      ].sort(),
     );
   });
 

@@ -8,10 +8,10 @@ import { ChainDataSettings } from "./chain-data-settings.component";
 import { TroubleshootingSettings } from "./troubleshooting-settings.component";
 import { UpdatesSettings } from "./updates-settings.component";
 
-// Login items exist on Windows and macOS; only the Windows entry can carry
-// the argument that starts the app minimized (main/app/loginItem.ts).
+// Only the Windows login entry can carry the argument that starts the app
+// minimized (main/app/loginItem.ts).
 const OS = window.systemInfo?.os;
-const CAN_LAUNCH_AT_LOGIN = OS === "win32" || OS === "darwin";
+const CAN_LAUNCH_AT_LOGIN = OS === "win32" || OS === "darwin" || OS === "linux";
 const CAN_OPEN_IN_BACKGROUND = OS === "win32";
 
 interface GeneralSettingsProps {
@@ -55,8 +55,8 @@ function ToggleRow({
 }
 
 /**
- * General settings pane: the startup behaviors the OS supports (none on
- * Linux), the close button and the display language.
+ * General settings pane: the startup behaviors the OS supports, the close
+ * button and the display language.
  * @param props The configuration state and the update callback.
  * @returns The General Settings form component.
  */

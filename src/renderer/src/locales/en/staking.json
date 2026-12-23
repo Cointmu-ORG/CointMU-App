@@ -95,6 +95,16 @@
     "body": "The app stopped it here and put the key aside, so it cannot be slashed for signing twice. Stop the other copy first. Then press the button: the app checks the network again before the key runs here.",
     "action": "I stopped the other one"
   },
+  "online": {
+    "autoStartTitle": "Start CointMU when you log in?",
+    "autoStartBody": "Your validator runs only while CointMU is open. Starting at login brings it back after the computer restarts. You can change this in Settings.",
+    "autoStartAction": "Start at login",
+    "autoStartFailed": "This could not be turned on. Open the logs in Settings for details.",
+    "updateNote": "Your validator runs. After the restart it waits about 2 epochs before it attests again.",
+    "sleptTitle": "Your validator was offline",
+    "sleptMinutes": "The computer slept for {{minutes}} min. The validator missed its duties in that time. Being offline is not slashed.",
+    "sleptHours": "The computer slept for {{hours}} h {{minutes}} min. The validator missed its duties in that time. Being offline is not slashed."
+  },
   "moveOut": {
     "action": "Move to another install",
     "hint": "Takes the key out of this app and saves it with its signing history, so it can run somewhere else.",

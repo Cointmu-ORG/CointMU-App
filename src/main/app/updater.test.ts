@@ -4,6 +4,7 @@ import { autoUpdater } from "electron-updater";
 import { killGethProcess } from "../geth/process/gethProcess";
 import { initUpdater } from "./updater";
 import { markQuitReason, setQuitFinisher } from "./appQuit";
+import { repointLoginItem } from "./loginItem";
 
 // The real module downloads the Electron binary on first require (#74).
 vi.mock("electron", () => ({
@@ -26,6 +27,7 @@ vi.mock("electron-updater", () => ({
   },
 }));
 vi.mock("../geth/process/gethProcess", () => ({ killGethProcess: vi.fn() }));
+vi.mock("./loginItem", () => ({ repointLoginItem: vi.fn() }));
 vi.mock("./appQuit", () => ({
   QuitReason: { UPDATER: "updater" },
   markQuitReason: vi.fn(),
@@ -129,6 +131,19 @@ describe("installing an update", () => {
       );
     },
   );
+
+  it("points start at login to an AppImage that the update renamed", () => {
+    initUpdater(window, storeWith({ installMode: "on-quit" }));
+
+    registered(
+      vi.mocked(autoUpdater.on).mock.calls,
+      "appimage-filename-updated",
+    )("/apps/cointmu-9.9.9.AppImage");
+
+    expect(repointLoginItem).toHaveBeenCalledWith(
+      "/apps/cointmu-9.9.9.AppImage",
+    );
+  });
 
   it("installs a downloaded update silently, without relaunch, at quit in mode on-quit", () => {
     initUpdater(window, storeWith({ installMode: "on-quit" }));

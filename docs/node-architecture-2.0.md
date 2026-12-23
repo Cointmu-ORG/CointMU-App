@@ -528,8 +528,12 @@ offers full mode.
 - After waking, Nimbus catches up and validates again. Doppelganger detection runs when Nimbus
   starts ("you will miss two attestations when restarting" [S19]), not after a sleep.
 - Sleep cannot be fully prevented: Electron's `prevent-app-suspension` blocker keeps the system
-  from idle sleep, not from a closed lid or the user's "Sleep" [S28] (per-platform behavior
-  **UNVERIFIED**, checked in Phase 15).
+  from idle sleep, not from a closed lid or the user's "Sleep" [S28]. On Linux it is best effort:
+  on a desktop without GNOME's session manager or `org.freedesktop.PowerManagement` (measured on
+  Hyprland, 2026-12-22) it reports started but blocks nothing. On Windows and macOS the system lists
+  the request only while the blocker is on (`power-check.yml`, 2026-12-23). On Windows it is an
+  `EXECUTION` request: it blocks idle sleep on S3 systems, but a Modern Standby laptop on battery
+  ends it 5 minutes after the sleep timeout (Microsoft, `PowerSetRequest`).
 
 ### 2.6 Switching between light and full while the app runs
 
@@ -874,10 +878,11 @@ value is read from the beacon spec at runtime).
 ### 3.7 Keeping the validator online
 
 - **Tray:** while a validator is active, closing the window hides it to the tray (`app/tray.ts`);
-  the tray icon shows the validator state.
+  the tray icon shows the validator state. macOS keeps its dock convention instead. A Linux desktop
+  without a tray host cannot hide the window; closing there quits, with the question below.
 - **Auto-start on login:** `app/loginItem.ts` covers Windows and macOS for packaged builds. Linux
-  gets an XDG autostart entry (`~/.config/autostart/cointmu.desktop`) (N16). Turning on a validator
-  offers auto-start.
+  gets an XDG autostart entry (`~/.config/autostart/cointmu.desktop`) (N16), rewritten at each start
+  and when an update renames the AppImage. The validator key card offers auto-start.
 - **Sleep:** while the validator is active, `powerSaveBlocker.start('prevent-app-suspension')`; on
   `powerMonitor` `suspend` the app records the time, on `resume` it shows how long the validator was
   offline [S28].

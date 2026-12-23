@@ -422,6 +422,9 @@ export interface ShellText {
   readonly quitConfirmQuit: string;
   readonly quitConfirmCancel: string;
   readonly quitConfirmNeverAsk: string;
+  /** The quit question while the validator runs (phase 15 O6). */
+  readonly quitValidatorMessage: string;
+  readonly quitValidatorDetail: string;
   /** The tray status while a stop waits for geth (NodeStopWait). */
   readonly trayStopWaiting: string;
   /** The question before the switch to full mode downloads geth and Nimbus. */
@@ -458,6 +461,8 @@ export interface NodeStopWait {
 export interface ShellCapabilities {
   /** False on macOS (dock convention) and on Linux desktops without a tray host. */
   readonly isTraySupported: boolean;
+  /** False in development builds: start at login needs the installed app. */
+  readonly isLoginItemSupported: boolean;
 }
 
 /** Why moving the chain data did not happen; the renderer localizes it. */

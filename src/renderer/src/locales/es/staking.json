@@ -95,6 +95,16 @@
     "body": "La app la detuvo aquí y apartó la clave para que no sufra slashing por firmar dos veces. Detén primero la otra copia. Después pulsa el botón: la app vuelve a comprobar la red antes de que la clave funcione aquí.",
     "action": "Ya detuve la otra"
   },
+  "online": {
+    "autoStartTitle": "¿Abrir CointMU al iniciar sesión?",
+    "autoStartBody": "Tu validador solo funciona mientras CointMU está abierto. Si se abre al iniciar sesión, vuelve a funcionar después de reiniciar el equipo. Puedes cambiarlo en Ajustes.",
+    "autoStartAction": "Abrir al iniciar sesión",
+    "autoStartFailed": "No se pudo activar. Abre los registros en Ajustes para ver los detalles.",
+    "updateNote": "Tu validador está en marcha. Tras el reinicio espera unas 2 épocas antes de volver a atestiguar.",
+    "sleptTitle": "Tu validador estuvo sin conexión",
+    "sleptMinutes": "El equipo estuvo suspendido {{minutes}} min. El validador no cumplió sus tareas en ese tiempo. Estar sin conexión no causa slashing.",
+    "sleptHours": "El equipo estuvo suspendido {{hours}} h {{minutes}} min. El validador no cumplió sus tareas en ese tiempo. Estar sin conexión no causa slashing."
+  },
   "moveOut": {
     "action": "Trasladar a otra instalación",
     "hint": "Saca la clave de esta app y la guarda con su historial de firmas para que funcione en otro sitio.",

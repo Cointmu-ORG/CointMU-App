@@ -17,6 +17,10 @@ const DEFAULT_SHELL_TEXT: ShellText = {
   quitConfirmQuit: "Quit",
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
+  quitValidatorMessage:
+    "Quitting stops your validator. It will miss duties until you open CointMU again.",
+  quitValidatorDetail:
+    "After the next start it also waits about 2 epochs before it attests again.",
   trayStopWaiting: "Node is repairing data; waiting to stop safely",
   fullDownloadTitle: "Full node mode",
   fullDownloadMessage: "Download the node software?",

@@ -38,21 +38,46 @@ export async function confirmQuitIfBusy(
   return answer.isConfirmed;
 }
 
+/** What a quit question says; without a checkbox it cannot be turned off. */
+type QuitQuestion = Pick<
+  Electron.MessageBoxOptions,
+  "message" | "detail" | "checkboxLabel"
+>;
+
+function busyQuestion(): QuitQuestion {
+  const text = getShellText();
+  return {
+    message: text.quitConfirmMessage,
+    detail: text.quitConfirmDetail,
+    checkboxLabel: text.quitConfirmNeverAsk,
+  };
+}
+
+function validatorQuestion(): QuitQuestion {
+  const text = getShellText();
+  return {
+    message: text.quitValidatorMessage,
+    detail: text.quitValidatorDetail,
+  };
+}
+
 /**
  * @param win - The main window, the dialog's parent while it is visible.
+ * @param question - What to ask.
  * @returns The user's answer from a native dialog in the UI language.
  */
-async function askWithDialog(win: BrowserWindow): Promise<QuitAnswer> {
+async function askWithDialog(
+  win: BrowserWindow,
+  question: QuitQuestion,
+): Promise<QuitAnswer> {
   const text = getShellText();
   const options: Electron.MessageBoxOptions = {
     type: "warning",
     title: text.quitConfirmTitle,
-    message: text.quitConfirmMessage,
-    detail: text.quitConfirmDetail,
+    ...question,
     buttons: [text.quitConfirmQuit, text.quitConfirmCancel],
     defaultId: CANCEL_BUTTON,
     cancelId: CANCEL_BUTTON,
-    checkboxLabel: text.quitConfirmNeverAsk,
     noLink: true,
   };
   // A hidden (tray) window would hide its child dialog too.
@@ -70,15 +95,21 @@ async function askWithDialog(win: BrowserWindow): Promise<QuitAnswer> {
  * @param store - The settings store.
  * @param win - The main window.
  * @param rpcPort - Reads the node's RPC port.
+ * @param isValidatorOn - Whether the validator runs now; its question is
+ *   always asked, whatever the setting says (phase 15 O6).
  * @returns The quit confirmation for setQuitConfirmation.
  */
 export function createQuitConfirmation(
   store: AppStore,
   win: BrowserWindow,
   rpcPort: () => number,
+  isValidatorOn: () => boolean,
 ): () => Promise<boolean> {
-  return () =>
-    confirmQuitIfBusy({
+  return async () => {
+    if (isValidatorOn()) {
+      return (await askWithDialog(win, validatorQuestion())).isConfirmed;
+    }
+    return confirmQuitIfBusy({
       // A12: light mode syncs nothing locally; the mode can change live (C1).
       isEnabled: () =>
         getNodeMode() === NodeMode.FULL &&
@@ -87,7 +118,8 @@ export function createQuitConfirmation(
         const status = await readNodeStatus(rpcPort());
         return status.syncPercent !== null;
       },
-      ask: () => askWithDialog(win),
+      ask: () => askWithDialog(win, busyQuestion()),
       disable: () => store.set(CONFIRM_SETTING_KEY, false),
     });
+  };
 }

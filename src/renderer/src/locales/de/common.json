@@ -87,6 +87,8 @@
     "quitConfirmQuit": "Beenden",
     "quitConfirmCancel": "Abbrechen",
     "quitConfirmNeverAsk": "Nicht mehr fragen",
+    "quitValidatorMessage": "Beim Beenden stoppt der Validator. Er verpasst seine Aufgaben, bis CointMU wieder geöffnet wird.",
+    "quitValidatorDetail": "Nach dem nächsten Start wartet er außerdem etwa 2 Epochen, bevor er wieder attestiert.",
     "trayStopWaiting": "Node repariert Daten; wartet auf sicheres Beenden",
     "fullDownloadTitle": "Full-Node-Modus",
     "fullDownloadMessage": "Node-Software herunterladen?",

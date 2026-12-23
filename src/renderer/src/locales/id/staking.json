@@ -95,6 +95,16 @@
     "body": "Aplikasi menghentikannya di sini dan menyisihkan kunci agar Anda tidak terkena slashing karena menandatangani dua kali. Hentikan salinan yang lain terlebih dahulu. Lalu tekan tombol: aplikasi memeriksa jaringan lagi sebelum kunci berjalan di sini.",
     "action": "Saya sudah menghentikan yang lain"
   },
+  "online": {
+    "autoStartTitle": "Buka CointMU saat Anda masuk ke komputer?",
+    "autoStartBody": "Validator Anda hanya berjalan selama CointMU terbuka. Jika CointMU dibuka saat Anda masuk, validator berjalan lagi setelah komputer dimulai ulang. Anda dapat mengubahnya di Pengaturan.",
+    "autoStartAction": "Buka saat masuk",
+    "autoStartFailed": "Tidak dapat diaktifkan. Buka log di Pengaturan untuk melihat detailnya.",
+    "updateNote": "Validator Anda sedang berjalan. Setelah dimulai ulang, validator menunggu sekitar 2 epoch sebelum melakukan atestasi lagi.",
+    "sleptTitle": "Validator Anda sempat offline",
+    "sleptMinutes": "Komputer tidur selama {{minutes}} menit. Validator melewatkan tugasnya selama itu. Offline tidak menyebabkan slashing.",
+    "sleptHours": "Komputer tidur selama {{hours}} jam {{minutes}} menit. Validator melewatkan tugasnya selama itu. Offline tidak menyebabkan slashing."
+  },
   "moveOut": {
     "action": "Pindahkan ke instalasi lain",
     "hint": "Mengeluarkan kunci dari aplikasi ini dan menyimpannya bersama riwayat penandatanganannya agar dapat berjalan di tempat lain.",

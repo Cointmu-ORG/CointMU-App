@@ -76,6 +76,21 @@ export const ValidatorRunState = {
 export type ValidatorRunState =
   (typeof ValidatorRunState)[keyof typeof ValidatorRunState];
 
+const RUNNING_STATES: ReadonlySet<ValidatorRunState | null> = new Set([
+  ValidatorRunState.WAITING_FOR_SYNC,
+  ValidatorRunState.DOPPELGANGER,
+  ValidatorRunState.ACTIVE,
+]);
+
+/**
+ * @param state - The run state; null without a key.
+ * @returns True while the key is loaded or about to load here, so that a quit
+ *   or a sleep costs duties (phase 15 O1).
+ */
+export function isValidatorRunning(state: ValidatorRunState | null): boolean {
+  return RUNNING_STATES.has(state);
+}
+
 /** The single display of a new mnemonic. Never store or log it. */
 export interface CreateKeyDisplay {
   readonly words: readonly string[];
@@ -203,6 +218,10 @@ export interface ValidatorKeysApi {
   onRunState: (
     callback: (state: ValidatorRunState | null) => void,
   ) => () => void;
+  /** @returns How long the computer slept while the validator ran, in ms; once. */
+  takeSleepMs: () => Promise<number | null>;
+  /** A sleep waits to be taken. @returns Stops listening. */
+  onSleepReport: (callback: () => void) => () => void;
   /** The blocked alert's "I stopped the other one": the key waits held. */
   confirmOtherStopped: () => Answer<void>;
   /**

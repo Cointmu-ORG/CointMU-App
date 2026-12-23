@@ -86,6 +86,8 @@
     "quitConfirmQuit": "Keluar",
     "quitConfirmCancel": "Batal",
     "quitConfirmNeverAsk": "Jangan tanya lagi",
+    "quitValidatorMessage": "Keluar akan menghentikan validator Anda. Validator melewatkan tugasnya sampai Anda membuka CointMU lagi.",
+    "quitValidatorDetail": "Setelah dibuka lagi, validator juga menunggu sekitar 2 epoch sebelum melakukan atestasi lagi.",
     "trayStopWaiting": "Node memperbaiki data; menunggu agar bisa berhenti dengan aman",
     "fullDownloadTitle": "Mode full node",
     "fullDownloadMessage": "Unduh perangkat lunak node?",

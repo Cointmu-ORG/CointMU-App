@@ -86,6 +86,8 @@
     "quitConfirmQuit": "終了",
     "quitConfirmCancel": "キャンセル",
     "quitConfirmNeverAsk": "今後確認しない",
+    "quitValidatorMessage": "終了するとバリデーターが停止します。CointMU を再び開くまで任務を果たせません。",
+    "quitValidatorDetail": "次回の起動後も、アテステーションを再開するまで約 2 エポック待機します。",
     "trayStopWaiting": "ノードがデータを修復中です。安全に停止できるまで待機しています",
     "fullDownloadTitle": "フルノードモード",
     "fullDownloadMessage": "ノードソフトウェアをダウンロードしますか？",

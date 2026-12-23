@@ -25,6 +25,8 @@ const TEXT: ShellText = {
   quitConfirmQuit: "Quit",
   quitConfirmCancel: "Cancel",
   quitConfirmNeverAsk: "Don't ask again",
+  quitValidatorMessage: "Stops the validator.",
+  quitValidatorDetail: "Waits 2 epochs.",
   trayStopWaiting: "Waiting to stop",
   fullDownloadTitle: "Full node mode",
   fullDownloadMessage: "Download?",

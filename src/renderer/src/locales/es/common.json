@@ -88,6 +88,8 @@
     "quitConfirmQuit": "Salir",
     "quitConfirmCancel": "Cancelar",
     "quitConfirmNeverAsk": "No volver a preguntar",
+    "quitValidatorMessage": "Al salir se detiene tu validador. No cumplirá sus tareas hasta que vuelvas a abrir CointMU.",
+    "quitValidatorDetail": "Tras el próximo inicio también espera unas 2 épocas antes de volver a atestiguar.",
     "trayStopWaiting": "El nodo está reparando datos; esperando para detenerse con seguridad",
     "fullDownloadTitle": "Modo nodo completo",
     "fullDownloadMessage": "¿Descargar el software del nodo?",

@@ -89,6 +89,8 @@
     "quitConfirmQuit": "Выйти",
     "quitConfirmCancel": "Отмена",
     "quitConfirmNeverAsk": "Больше не спрашивать",
+    "quitValidatorMessage": "При выходе валидатор остановится. Он будет пропускать обязанности, пока вы снова не откроете CointMU.",
+    "quitValidatorDetail": "После следующего запуска он также ждёт около 2 эпох, прежде чем снова аттестовать.",
     "trayStopWaiting": "Узел восстанавливает данные; ожидание безопасной остановки",
     "fullDownloadTitle": "Режим полного узла",
     "fullDownloadMessage": "Загрузить программы узла?",

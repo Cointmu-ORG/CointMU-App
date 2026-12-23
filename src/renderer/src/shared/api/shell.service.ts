@@ -1,6 +1,9 @@
 import type { ShellCapabilities, ShellText } from "@bridge/types";
 
-const NO_CAPABILITIES: ShellCapabilities = { isTraySupported: false };
+const NO_CAPABILITIES: ShellCapabilities = {
+  isTraySupported: false,
+  isLoginItemSupported: false,
+};
 
 /**
  * Sends the tray text in the current language to the main process.

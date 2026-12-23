@@ -26,6 +26,8 @@ function buildShellText(t: TFunction): ShellText {
     quitConfirmQuit: t("common:shell.quitConfirmQuit"),
     quitConfirmCancel: t("common:shell.quitConfirmCancel"),
     quitConfirmNeverAsk: t("common:shell.quitConfirmNeverAsk"),
+    quitValidatorMessage: t("common:shell.quitValidatorMessage"),
+    quitValidatorDetail: t("common:shell.quitValidatorDetail"),
     trayStopWaiting: t("common:shell.trayStopWaiting"),
     fullDownloadTitle: t("common:shell.fullDownloadTitle"),
     fullDownloadMessage: t("common:shell.fullDownloadMessage"),

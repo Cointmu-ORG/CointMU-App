@@ -4,7 +4,7 @@
  */
 import { BrowserWindow } from "electron";
 import { VALIDATOR_RUN_CHANNELS } from "../../bridge/ipc-channels";
-import type { ValidatorRunState } from "../../bridge/validator-keys";
+import { ValidatorKeyState } from "../../bridge/validator-keys";
 import { SYNCING_PATH } from "../beacon/beaconChain";
 import { getNimbusPorts } from "../geth/process/ports";
 import { registerValidatorRunStateHandlers } from "../ipc/validatorRunStateIpc";
@@ -28,17 +28,15 @@ import {
   type RunStateReads,
 } from "../validatorKeys/runStateWatch";
 import { setTrayValidatorState } from "./tray";
+import { startValidatorPower } from "./validatorPower";
 
 const RUN_STATE_POLL_MS = 12_000;
 const MS_PER_SECOND = 1000;
 const LOCALHOST_ADDR = "127.0.0.1";
 
-function broadcast(state: ValidatorRunState | null): void {
-  setTrayValidatorState(state);
+function sendToWindows(channel: string, ...args: readonly unknown[]): void {
   for (const win of BrowserWindow.getAllWindows()) {
-    if (!win.isDestroyed()) {
-      win.webContents.send(VALIDATOR_RUN_CHANNELS.RUN_STATE, state);
-    }
+    if (!win.isDestroyed()) win.webContents.send(channel, ...args);
   }
 }
 
@@ -77,12 +75,36 @@ function appReads(store: AppStore): RunStateReads {
 }
 
 /**
- * Starts the poll and registers its IPC handlers.
+ * Whether a quit stops the validator, read now instead of at the last poll.
+ * @returns True exactly when isValidatorRunning holds for a fresh run state.
+ */
+export function isValidatorRunningNow(store: AppStore): boolean {
+  const reads = appReads(store);
+  return (
+    reads.key()?.state === ValidatorKeyState.ACTIVE_HERE &&
+    reads.isFullRunning()
+  );
+}
+
+/**
+ * Starts the poll and registers its IPC handlers. Each new state goes to the
+ * tray, the power blocker and every window.
  * @returns Stops the poll.
  */
 export function startValidatorRunState(store: AppStore): () => void {
-  const watch = createRunStateWatch(appReads(store), broadcast);
-  registerValidatorRunStateHandlers({ store, watch });
+  const power = startValidatorPower(() =>
+    sendToWindows(VALIDATOR_RUN_CHANNELS.SLEEP_REPORT),
+  );
+  const watch = createRunStateWatch(appReads(store), (state) => {
+    setTrayValidatorState(state);
+    power.setState(state);
+    sendToWindows(VALIDATOR_RUN_CHANNELS.RUN_STATE, state);
+  });
+  registerValidatorRunStateHandlers({
+    store,
+    watch,
+    takeSleepMs: power.takeSleepMs,
+  });
   const poll = (): void => {
     watch.poll().catch((err: unknown) => {
       console.error("[validator:run-state] Poll failed:", err);
