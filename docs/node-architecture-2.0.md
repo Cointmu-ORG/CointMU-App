@@ -530,7 +530,10 @@ offers full mode.
 - Sleep cannot be fully prevented: Electron's `prevent-app-suspension` blocker keeps the system
   from idle sleep, not from a closed lid or the user's "Sleep" [S28]. On Linux it is best effort:
   on a desktop without GNOME's session manager or `org.freedesktop.PowerManagement` (measured on
-  Hyprland, 2026-12-22) it reports started but blocks nothing. Windows and macOS: **UNVERIFIED**.
+  Hyprland, 2026-12-22) it reports started but blocks nothing. On Windows and macOS the system lists
+  the request only while the blocker is on (`power-check.yml`, 2026-12-23). On Windows it is an
+  `EXECUTION` request: it blocks idle sleep on S3 systems, but a Modern Standby laptop on battery
+  ends it 5 minutes after the sleep timeout (Microsoft, `PowerSetRequest`).
 
 ### 2.6 Switching between light and full while the app runs
 
