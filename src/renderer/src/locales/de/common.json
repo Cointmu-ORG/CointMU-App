@@ -118,7 +118,7 @@
   "announcement": {
     "dismiss": "Ausblenden",
     "learnMore": "Mehr erfahren",
-    "migrationFallback": "CointMU wechselt zu Proof of Stake. Die Chain pausiert am 5. Januar und startet etwa am 24. Januar neu. Dein Guthaben ist sicher. Senden kommt mit CointMU 2.0 zurück.",
+    "migrationFallback": "CointMU wechselt zu Proof of Stake. Die Chain pausiert am 30. Dezember und startet etwa am 6. Januar neu. Dein Guthaben ist sicher. Senden kommt mit CointMU 2.0 zurück.",
     "showMore_one": "+{{count}} weitere",
     "showMore_other": "+{{count}} weitere",
     "showLess": "Weniger anzeigen",

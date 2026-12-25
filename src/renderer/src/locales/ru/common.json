@@ -120,7 +120,7 @@
   "announcement": {
     "dismiss": "Скрыть",
     "learnMore": "Подробнее",
-    "migrationFallback": "CointMU переходит на Proof of Stake. Цепочка остановится 5 января и запустится примерно 24 января. Ваш баланс в безопасности. Отправка вернётся в CointMU 2.0.",
+    "migrationFallback": "CointMU переходит на Proof of Stake. Цепочка остановится 30 декабря и запустится примерно 6 января. Ваш баланс в безопасности. Отправка вернётся в CointMU 2.0.",
     "showMore_one": "+{{count}} ещё",
     "showMore_few": "+{{count}} ещё",
     "showMore_many": "+{{count}} ещё",

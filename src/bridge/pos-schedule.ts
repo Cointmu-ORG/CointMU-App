@@ -7,8 +7,8 @@
 /** Default notice start: 2026-12-05 00:00 WIB (UTC+7), fixed by the owner. */
 export const NOTICE_START_MS = Date.parse("2026-12-05T00:00:00+07:00");
 
-/** Default switch to Proof of Stake: 50 days after the notice starts. */
-export const SWITCH_AT_MS = Date.parse("2027-01-24T00:00:00+07:00");
+/** Default switch to Proof of Stake: 32 days after the notice starts. */
+export const SWITCH_AT_MS = Date.parse("2027-01-06T00:00:00+07:00");
 
 /** The effective PoW to PoS schedule, in epoch milliseconds. */
 export interface PosSchedule {
