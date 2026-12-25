@@ -117,7 +117,7 @@
   "announcement": {
     "dismiss": "关闭",
     "learnMore": "了解更多",
-    "migrationFallback": "CointMU 将迁移到权益证明（Proof of Stake）。链将于 1 月 5 日暂停，约 1 月 24 日重启。您的余额是安全的。发送功能将在 CointMU 2.0 中恢复。",
+    "migrationFallback": "CointMU 将迁移到权益证明（Proof of Stake）。链将于 12 月 30 日暂停，约 1 月 6 日重启。您的余额是安全的。发送功能将在 CointMU 2.0 中恢复。",
     "showMore_other": "另外 {{count}} 条",
     "showLess": "收起",
     "type": {
