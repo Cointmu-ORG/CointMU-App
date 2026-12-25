@@ -1193,6 +1193,16 @@ Starting Phase 1 surfaced four gaps between 1.1 and the code. The maintainers ch
 | P3  | 1.1 does not say how a QA build picks devnet.                                         | A build with `MAIN_VITE_QA_DEVNET=1` runs only the devnet profile, in its `-devnet` userData folder. No runtime switch. Until Phase 2 routes gateways through the pinned session, such a build refuses to start.                                       |
 | P4  | The devnet `reset.sh` regenerates genesis, which changes the pinned files.            | The devnet is pinned like mainnet (placeholders now); every devnet reset needs a PR that updates the files and pins, and a new QA build.                                                                                                               |
 
+### 9.4 Release decisions, 2026-12-25
+
+- **R1. Soak.** 48 hours instead of 7 days, and still a condition for the relaunch of chain 1912. A
+  change to node or validator code after the start restarts the 48 hours, and so does a new pinned
+  version of geth or Nimbus. The version number, the final 1912 chain config, pins and the gateway
+  list do not. Latest start: Jan 3, 2027, 10:00 WIB, for the go/no-go on Jan 5, 10:00 WIB. Planned
+  start: Dec 29, 2026, so that a restart still fits.
+- **R2. Beta.** Running a validator from the app ships in 2.0, marked beta with a warning.
+- **R3. Delegation.** Phase 18 is not a condition for 2.0.
+
 ## 10. Sources
 
 All checked on 2026-12-06.
