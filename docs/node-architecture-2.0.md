@@ -516,7 +516,7 @@ database, full mode starts without any gateway (R13).
 **Resources.** For Ethereum mainnet, Nimbus recommends 4 GB RAM and 200 GB disk for the beacon node
 alone, and a 2 TB SSD with 16 GB RAM for beacon node plus execution client [S26]. CointMU's chain
 is much smaller, so these numbers do not carry over. Real CointMU numbers are **UNVERIFIED**: Phase
-19 measures disk, RAM and bandwidth of geth + Nimbus + one validator on the devnet for 7 days, and
+19 measures disk, RAM and bandwidth of geth + Nimbus + one validator on the devnet for 48 hours, and
 the release sets minimums from that with a margin. The app checks free disk and RAM before it
 offers full mode.
 
@@ -1037,8 +1037,8 @@ releases (`pins.json`, N19), so **an app update is a client update**.
 Risks: the feed is reachable only where the telemetry server is (campus or ZeroTier), so off campus
 only check 1 works; a stolen feed key can only show a false notice that links to the real release
 page; users who ignore the notice go offline at the fork; a release with a broken client reaches
-every full node, so each release candidate runs the devnet soak ([7.2](#72-test-plan)) and ships as
-a prerelease first.
+every full node, so the node and validator code of each release candidate passes the devnet soak
+([7.2](#72-test-plan), [9.4](#94-release-decisions-2026-12-25)) and ships as a prerelease first.
 
 ## 7. Security and tests
 
@@ -1085,7 +1085,19 @@ the app is the only writer, through normal transactions): light mode and the gat
 full mode with checkpoint sync and light ↔ full switching; a new validator from mnemonic to
 deposit, activation, attesting, doppelganger on restart, liveness block while the key runs on
 another client, move-out and import, exit, withdrawal; the 1.x index fixture migrated and extended
-past the merge; a 7-day soak of one validator for the resource numbers.
+past the merge.
+
+**Soak** (48 hours, a condition for the relaunch of chain 1912; decision R1 in
+[9.4](#94-release-decisions-2026-12-25)): one validator, run by the app in full mode on an Ubuntu
+machine that is not the devnet host, against the devnet. It also gives the resource numbers of
+[2.5](#25-resources-and-laptops).
+
+- Before the start: a QA build of the chosen commit (`MAIN_VITE_QA_DEVNET=1` with the devnet
+  gateways), the validator screens opened once in the running app, the key created and 32 devnet CMU
+  deposited, the devnet gateways in sync, sleep turned off, and disk, RAM and bandwidth logged.
+- The 48 hours start when the validator attests. They end with the validator still attesting, no
+  crash, no unexplained missed attestations, and geth and Nimbus in sync.
+- The soak keeps running afterwards, and findings are fixed as they come.
 
 **Per platform** (Linux AppImage and deb, Windows x64, macOS arm64): binary download and checks,
 full mode, validator, sleep and resume, login auto-start (XDG on Linux), quit confirmation, tray.
@@ -1119,7 +1131,7 @@ including tests and review fixes.
 | 16  | Exit and withdrawal (signed in `validatorKeys/`, EL fallback), "Your validator" on the #181/#183 card                                                                                        | 14                              | 2–3      |
 | 17  | Update notices: fork-schedule banner, `mandatory-update` feed item (and the CointMU-Bot publisher PR)                                                                                        | 4, 10                           | 2–3      |
 | 18  | Delegation: `ContractStakingPoolService` and the ABI shape test                                                                                                                              | contracts deployed, npm package | 3–4      |
-| 19  | End to end on the devnet per platform, 7-day soak, release checklist, README                                                                                                                 | 1–17, N                         | 5–7      |
+| 19  | End to end on the devnet per platform, 48-hour soak, release checklist, README                                                                                                               | 1–17, N                         | 5–7      |
 
 Total without 18: about 56–74 engineer-days (CointMU-Node PR included). Phases 1–6 (light mode and
 the index) ship and get tested before any full-node work; 7–8, N and 11 can run in parallel with
