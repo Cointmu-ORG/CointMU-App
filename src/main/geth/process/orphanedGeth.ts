@@ -143,7 +143,9 @@ export function orphanStopMethod(
 
 /**
  * @param pid - A process ID.
- * @returns The process command line, or null when it cannot be read (gone).
+ * @returns The process command line, or null when the process is gone or the
+ *   system names none for it.
+ * @throws When the query fails while the process still exists.
  */
 async function readCommandLine(pid: number): Promise<string | null> {
   try {
@@ -158,7 +160,8 @@ async function readCommandLine(pid: number): Promise<string | null> {
               "-NoProfile",
               "-NonInteractive",
               "-Command",
-              `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`,
+              // Stop: a failed query exits 1 instead of printing nothing.
+              `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}" -ErrorAction Stop).CommandLine`,
             ],
           ]
         : // -ww: never truncate the command line to a column width.
@@ -168,7 +171,14 @@ async function readCommandLine(pid: number): Promise<string | null> {
       windowsHide: true,
     });
     return stdout.trim() || null;
-  } catch {
+  } catch (err) {
+    // A slow or failed query says nothing about a live process, which may be
+    // a Nimbus holding the validator key: never take it for gone.
+    if (isAlive(pid)) {
+      throw new Error(`Could not read the command line of process ${pid}`, {
+        cause: err,
+      });
+    }
     // ps exits 1 and /proc has no entry when the process is gone.
     return null;
   }
@@ -272,7 +282,8 @@ function supervisorWaitMs(target: OrphanTarget): number {
  * @param target - See OrphanTarget.
  * @returns Once no recorded client can still hold its data: whether one of
  *   ours was running until now (a Nimbus may have run the key, L4).
- * @throws When the recorded client cannot be signalled (e.g. EPERM), or is
+ * @throws When the recorded process lives but its command line cannot be
+ *   read, when the client cannot be signalled (e.g. EPERM), or when it is
  *   still running after the kill; its record is kept for the next start.
  */
 export async function stopOrphanedNode(target: OrphanTarget): Promise<boolean> {

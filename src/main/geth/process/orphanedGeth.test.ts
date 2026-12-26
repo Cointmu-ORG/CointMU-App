@@ -465,6 +465,47 @@ describe.runIf(process.platform === "linux")("stopOrphanedGeth", () => {
     expect(existsSync(join(root, "geth.pid"))).toBe(false);
   });
 
+  describe("when the command line query fails (#216)", () => {
+    const realPlatform = process.platform;
+
+    // The macOS path runs `ps` from PATH; this one always fails, as a
+    // PowerShell query does on Windows when it times out.
+    beforeEach(async () => {
+      await writeFile(join(root, "ps"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      vi.stubEnv("PATH", root);
+      Object.defineProperty(process, "platform", { value: "darwin" });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(process, "platform", { value: realPlatform });
+      vi.unstubAllEnvs();
+    });
+
+    it("refuses to go on while the process lives, and keeps the record", async () => {
+      const geth = await startFakeGeth({ datadir: join(root, "1912") });
+      writeGethPidFile(root, geth.pid ?? -1);
+
+      await expect(stopOrphanedGeth(root, SHORT_GRACE_MS)).rejects.toThrow(
+        `Could not read the command line of process ${geth.pid}`,
+      );
+
+      expect(geth.exitCode).toBeNull();
+      expect(existsSync(join(root, "geth.pid"))).toBe(true);
+    });
+
+    it("drops the record of a process that is gone", async () => {
+      const geth = await startFakeGeth({ datadir: join(root, "1912") });
+      const exited = exitSignal(geth);
+      geth.kill("SIGKILL");
+      await exited;
+      writeGethPidFile(root, geth.pid ?? -1);
+
+      await expect(stopOrphanedGeth(root, SHORT_GRACE_MS)).resolves.toBe(false);
+
+      expect(existsSync(join(root, "geth.pid"))).toBe(false);
+    });
+  });
+
   it("waits for a repairing geth to open IPC before SIGINT (#156)", async () => {
     // Like geth 1.10.26: no SIGINT handler until stack.Start opens IPC.
     const ipcPath = join(root, "geth.ipc");
