@@ -6,6 +6,7 @@ import { rawTxChainId, refuseForeignRawTx } from "./rawTxChain";
 const PROFILE_CHAIN_ID = 1912;
 const FOREIGN_CHAIN_ID = 1;
 const SEND = "eth_sendRawTransaction";
+const SEND_SYNC = "eth_sendRawTransactionSync";
 const wallet = Wallet.createRandom();
 
 function signType2(chainId: number): Promise<string> {
@@ -63,6 +64,16 @@ describe("refuseForeignRawTx", () => {
     const raw = await signType2(PROFILE_CHAIN_ID);
 
     expect(refuseForeignRawTx(SEND, [raw], PROFILE_CHAIN_ID)).toBeNull();
+  });
+
+  it("checks eth_sendRawTransactionSync too (#216)", async () => {
+    const foreign = await signType2(FOREIGN_CHAIN_ID);
+    const own = await signType2(PROFILE_CHAIN_ID);
+
+    expect(refuseForeignRawTx(SEND_SYNC, [foreign], PROFILE_CHAIN_ID)).toEqual(
+      refused,
+    );
+    expect(refuseForeignRawTx(SEND_SYNC, [own], PROFILE_CHAIN_ID)).toBeNull();
   });
 
   it("refuses a tx whose chain it cannot read", async () => {

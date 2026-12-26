@@ -1,7 +1,11 @@
 import { Transaction } from "ethers";
 import { IpcErrorCode, type JsonRpcEnvelope } from "../../bridge/types";
 
-const SEND_RAW_METHOD = "eth_sendRawTransaction";
+/** Every geth method that broadcasts a signed transaction, its first param. */
+const SEND_RAW_METHODS: ReadonlySet<string> = new Set([
+  "eth_sendRawTransaction",
+  "eth_sendRawTransactionSync",
+]);
 const JSON_RPC_INVALID_PARAMS = -32602;
 const NO_CHAIN_ID = 0n;
 
@@ -34,7 +38,7 @@ export function refuseForeignRawTx(
   params: readonly unknown[],
   chainId: number,
 ): JsonRpcEnvelope | null {
-  if (method !== SEND_RAW_METHOD) return null;
+  if (!SEND_RAW_METHODS.has(method)) return null;
   if (rawTxChainId(params[0]) === BigInt(chainId)) return null;
   return {
     error: {
