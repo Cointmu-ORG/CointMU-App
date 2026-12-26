@@ -84,7 +84,11 @@ interface ModeSwitch {
 const STARTING_KEY = "settings:networkSettings.nodeMode.starting";
 
 /** Sends switch requests to main and keeps what the row says about them. */
-function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
+function useModeSwitch(
+  language: string,
+  isFull: boolean,
+  hasProgress: boolean,
+): ModeSwitch {
   const [note, setNote] = useState<RefusalMessage | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -97,6 +101,8 @@ function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
     setWasFull(isFull);
     if (!isFull && note?.key === STARTING_KEY) setNote(null);
   }
+  // The progress says more, and "starting" must not return when it ends.
+  if (hasProgress && note?.key === STARTING_KEY) setNote(null);
 
   const request = async (switchRequest: SwitchRequest): Promise<void> => {
     setIsBusy(true);
@@ -175,14 +181,11 @@ export function NodeModeSetting(): JSX.Element {
   const { t, i18n } = useTranslation();
   const isFull = useIsFullNodeMode();
   const availability = useAvailability();
-  const modeSwitch = useModeSwitch(i18n.language, isFull);
+  const progress = useFullNodeProgress(isFull);
+  const modeSwitch = useModeSwitch(i18n.language, isFull, progress !== null);
   const current = isFull ? NodeMode.FULL : NodeMode.LIGHT;
   const offReason = isFull ? null : fullOffReason(availability, i18n.language);
-  const progress = useFullNodeProgress(isFull);
-  // The progress says more than "starting"; any other note still shows.
-  const isNoteReplaced =
-    progress !== null && modeSwitch.note?.key === STARTING_KEY;
-  const shown = offReason ?? (isNoteReplaced ? null : modeSwitch.note);
+  const shown = offReason ?? modeSwitch.note;
   const title = t("settings:networkSettings.nodeMode.title");
 
   return (

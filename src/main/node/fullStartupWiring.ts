@@ -216,6 +216,7 @@ function supervise(
     onGiveUp: (cause) => {
       console.error("[nimbus:exit] Full mode paused:", cause);
       trackNimbus(null);
+      fullNodeProgress.clear();
       blockWith(store, undefined)(NodeBlockReason.NIMBUS_CRASHED);
     },
   });

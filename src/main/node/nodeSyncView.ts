@@ -13,6 +13,7 @@ import {
 
 const PERCENT = 100;
 const DECIMAL = /^\d+$/;
+const NO_PEERS_KEY = "no peers";
 
 /** Raw answers of one local check; null when that read failed. */
 export interface LocalNodeSample {
@@ -72,7 +73,13 @@ export function readGeth(sample: LocalNodeSample): GethReading {
   if (syncing === false) {
     const isVerified = parseNimbus(sample.nimbusSyncing)?.isHeadVerified;
     const state = isVerified ? ClientSyncState.SYNCED : ClientSyncState.WAITING;
-    return { view: { ...idle, state }, progressKey: null };
+    // geth also says false while it fetches headers, so waiting is no stall
+    // unless it has nobody to fetch from.
+    const isAlone = !isVerified && peers === 0;
+    return {
+      view: { ...idle, state },
+      progressKey: isAlone ? NO_PEERS_KEY : null,
+    };
   }
   if (typeof syncing !== "object" || syncing === null) {
     return {

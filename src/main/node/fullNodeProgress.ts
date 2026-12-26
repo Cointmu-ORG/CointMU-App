@@ -77,7 +77,11 @@ export function createFullNodeProgress(now: () => number) {
     /** Late chunks of a start that ended or moved on are ignored. */
     download(download: DownloadProgress): void {
       if (state?.step !== "preparing" && state?.step !== "downloading") return;
-      state = { step: "downloading", download };
+      // Checking and unpacking follow: no more data is due.
+      const isComplete = download.receivedBytes >= download.totalBytes;
+      state = isComplete
+        ? { step: "preparing" }
+        : { step: "downloading", download };
       stepClock.note(`${download.client} ${download.receivedBytes}`);
     },
     /** One local check; ignored while the node is not up (a restart). */
@@ -136,12 +140,12 @@ export function createFullNodeProgress(now: () => number) {
   };
 }
 
-/** Only a client that is behind can stall. */
+/** The clock of an unreadable client runs on, but it may well be moving. */
 function isStalled(
   line: { readonly state: ClientSyncState },
   clock: { readonly isStalled: () => boolean },
 ): boolean {
-  return line.state === ClientSyncState.SYNCING && clock.isStalled();
+  return line.state !== ClientSyncState.UNREADABLE && clock.isStalled();
 }
 
 /** The app's one full node. */

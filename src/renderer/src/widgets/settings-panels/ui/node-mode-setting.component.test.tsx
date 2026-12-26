@@ -164,6 +164,28 @@ describe("NodeModeSetting", () => {
     );
   });
 
+  it("does not bring the starting note back when the start fails", async () => {
+    vi.useFakeTimers();
+    api.getFullNodeProgress.mockResolvedValueOnce({ step: "preparing" });
+    await render();
+    await act(async () => {
+      button("settings:networkSettings.nodeMode.full").click();
+    });
+    await act(async () => useNodeMode.setState({ mode: "full" }));
+    expect(container.textContent).toContain("progress.preparing");
+
+    // Main cleared the progress; the next poll answers null.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    vi.useRealTimers();
+
+    expect(container.textContent).not.toContain("progress.preparing");
+    expect(container.textContent).not.toContain(
+      "settings:networkSettings.nodeMode.starting",
+    );
+  });
+
   it("shows the progress of an app that started in full mode", async () => {
     useNodeMode.setState({ mode: "full" });
     api.getFullNodeProgress.mockResolvedValue({ step: "preparing" });

@@ -108,12 +108,26 @@ describe("the download", () => {
 
   it("starts the clock again for the second client", () => {
     progress.enter("preparing");
-    progress.download(chunk(100));
+    progress.download(chunk(99));
     nowMs = 59 * SECOND;
-    progress.download({ client: "nimbus", receivedBytes: 100, totalBytes: 9 });
+    progress.download({ client: "nimbus", receivedBytes: 99, totalBytes: 100 });
     nowMs = 61 * SECOND;
 
-    expect(progress.read()).toMatchObject({ isStalled: false });
+    expect(progress.read()).toMatchObject({
+      step: "downloading",
+      isStalled: false,
+    });
+  });
+
+  it("is preparing again once complete, not a download without data", () => {
+    progress.enter("preparing");
+    progress.download(chunk(100));
+    // The checksum, the unpacking and geth's genesis take time on a slow disk.
+    nowMs = 5 * MINUTE;
+    expect(progress.read()).toEqual({ step: "preparing" });
+
+    progress.download({ client: "nimbus", receivedBytes: 1, totalBytes: 100 });
+    expect(progress.read()).toMatchObject({ step: "downloading" });
   });
 
   it("ignores a late chunk after a clear or a later step", () => {
@@ -206,6 +220,35 @@ describe("the sync", () => {
       state: ClientSyncState.UNREADABLE,
       isStalled: false,
     });
+  });
+
+  it("stalls a geth that waits without any peer", () => {
+    const waiting = (gethPeers: number | null) =>
+      sampleOf({ gethPeers, nimbusSyncing: nimbusAt(1000, 0, true) });
+    progress.sample(waiting(0));
+    nowMs = 5 * MINUTE;
+    progress.sample(waiting(0));
+    expect(sync().geth).toMatchObject({
+      state: ClientSyncState.WAITING,
+      isStalled: true,
+    });
+
+    // A peer is progress: geth may fetch headers now, which it does not show.
+    progress.sample(waiting(1));
+    nowMs = 60 * MINUTE;
+    expect(sync().geth.isStalled).toBe(false);
+  });
+
+  it("does not stall a waiting geth whose peers are unknown", () => {
+    const sample = sampleOf({
+      gethPeers: null,
+      nimbusSyncing: nimbusAt(1000, 0, true),
+    });
+    progress.sample(sample);
+    nowMs = 60 * MINUTE;
+    progress.sample(sample);
+
+    expect(sync().geth.isStalled).toBe(false);
   });
 
   it("starts the clock when a synced client falls behind", () => {
