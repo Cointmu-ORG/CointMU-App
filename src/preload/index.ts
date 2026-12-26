@@ -25,6 +25,7 @@ import {
   VALIDATOR_RUN_CHANNELS,
 } from "../bridge/ipc-channels";
 import type { BeaconApi } from "../bridge/beacon";
+import type { FullNodeProgress } from "../bridge/node-progress";
 import type { UpdateNotice, UpdateNoticeApi } from "../bridge/update-notice";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorExitApi } from "../bridge/validator-exit";
@@ -487,6 +488,8 @@ const api = {
       ipcRenderer.invoke(NODE_CHANNELS.SET_MODE, request),
     getMode: (): Promise<NodeMode> =>
       ipcRenderer.invoke(NODE_CHANNELS.GET_MODE),
+    getFullNodeProgress: (): Promise<FullNodeProgress | null> =>
+      ipcRenderer.invoke(NODE_CHANNELS.GET_FULL_PROGRESS),
     onModeChanged: (callback: (mode: NodeMode) => void) => {
       const handler = (_: unknown, mode: NodeMode): void => callback(mode);
       ipcRenderer.on(NODE_CHANNELS.MODE_CHANGED, handler);

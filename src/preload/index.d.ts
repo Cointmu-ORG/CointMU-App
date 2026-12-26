@@ -37,6 +37,7 @@ import type {
   WalletActivity,
 } from "../bridge/types";
 import type { BeaconApi } from "../bridge/beacon";
+import type { FullNodeProgress } from "../bridge/node-progress";
 import type { UpdateNoticeApi } from "../bridge/update-notice";
 import type { ValidatorDepositApi } from "../bridge/validator-deposit";
 import type { ValidatorExitApi } from "../bridge/validator-exit";
@@ -250,6 +251,8 @@ interface CointmuAPI {
     }) => Promise<SwitchResult>;
     /** The mode main runs now, which may differ from appInfo's. */
     getMode: () => Promise<NodeMode>;
+    /** Null in light mode, and in full mode after a failed start. */
+    getFullNodeProgress: () => Promise<FullNodeProgress | null>;
     /** @returns Removes the listener. */
     onModeChanged: (callback: (mode: NodeMode) => void) => () => void;
   };
