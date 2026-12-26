@@ -22,6 +22,15 @@ const HTTP_OK = 200;
 const HTTP_PARTIAL_CONTENT = 206;
 const CONTENT_RANGE_START = /^bytes (\d+)-/;
 
+/**
+ * Hears the bytes on disk when a body starts (a resume keeps some, a restart
+ * has 0) and after each chunk. It must not throw.
+ */
+export type DownloadListener = (
+  receivedBytes: number,
+  totalBytes: number,
+) => void;
+
 export interface DownloadOptions {
   /** `<userData>/node/bin/.partial` */
   readonly partialDir: string;
@@ -29,6 +38,7 @@ export interface DownloadOptions {
   readonly stallTimeoutMs?: number;
   readonly maxAttempts?: number;
   readonly retryDelayMs?: number;
+  readonly onProgress?: DownloadListener;
 }
 
 async function sizeOf(file: string): Promise<number> {
@@ -73,9 +83,13 @@ function startsAt(response: Response, offset: number): boolean {
 async function fetchRest(
   pin: BinaryPin,
   file: string,
-  fetchImpl: FetchLike,
-  stallTimeoutMs: number,
+  options: {
+    readonly fetchImpl: FetchLike;
+    readonly stallTimeoutMs: number;
+    readonly onProgress?: DownloadListener;
+  },
 ): Promise<void> {
+  const { fetchImpl, stallTimeoutMs, onProgress } = options;
   const have = await sizeOf(file);
   if (have === pin.archiveBytes) return;
   const controller = new AbortController();
@@ -98,14 +112,17 @@ async function fetchRest(
       throw new Error(`206 did not continue at byte ${have}; restarting`);
     }
     if (!response.body) throw new Error("empty response");
+    const startBytes = isResume ? have : 0;
+    onProgress?.(startBytes, pin.archiveBytes);
     await writeBody(response.body, {
       file,
-      startBytes: isResume ? have : 0,
+      startBytes,
       limitBytes: pin.archiveBytes,
       signal: controller.signal,
-      onChunk: () => {
+      onChunk: (written) => {
         clearTimeout(timer);
         timer = setTimeout(() => controller.abort(stalled), stallTimeoutMs);
+        onProgress?.(written, pin.archiveBytes);
       },
     });
   } finally {
@@ -131,7 +148,8 @@ interface BodyTarget {
   readonly limitBytes: number;
   /** Aborted on a stall. */
   readonly signal: AbortSignal;
-  readonly onChunk: () => void;
+  /** Hears the bytes in the file after each chunk. */
+  readonly onChunk: (writtenBytes: number) => void;
 }
 
 /**
@@ -159,7 +177,7 @@ async function writeBody(
       written += value.length;
       if (written > target.limitBytes) throw verificationFailed();
       await fileHandle.write(value);
-      target.onChunk();
+      target.onChunk(written);
     }
     if (target.signal.aborted) throw target.signal.reason;
   } finally {
@@ -195,7 +213,11 @@ export async function downloadArchive(
     if (attempt > 0) await sleep(retryDelayMs * 2 ** (attempt - 1));
     try {
       if ((await sizeOf(file)) > pin.archiveBytes) throw verificationFailed();
-      await fetchRest(pin, file, fetchImpl, stallTimeoutMs);
+      await fetchRest(pin, file, {
+        fetchImpl,
+        stallTimeoutMs,
+        onProgress: options.onProgress,
+      });
       const have = await sizeOf(file);
       // Short means unfinished, not tampered: keep it and resume.
       if (have < pin.archiveBytes) {

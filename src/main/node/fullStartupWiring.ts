@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { app } from "electron";
+import type { DownloadProgress } from "../../bridge/node-progress";
 import { NodeBlockReason, type UnsupportedForkInfo } from "../../bridge/types";
 import { nimbusLog } from "../diagnostics/logging";
 import { getBootnodeConfig } from "../geth/bootnode/bootnodeWatcher";
@@ -33,7 +34,11 @@ import { createKeymanagerClient } from "../nimbus/keymanagerClient";
 import { type NimbusHandle, spawnNimbus } from "../nimbus/nimbusProcess";
 import { waitForNimbusHealth } from "../nimbus/nimbusReadiness";
 import { superviseNimbus } from "../nimbus/nimbusSupervision";
-import { ensureNodeBinary, nodeBinRoot } from "../nodeBinaries";
+import {
+  ensureNodeBinary,
+  nodeBinRoot,
+  type NodeClient,
+} from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
 import { appKeyGuardChecks } from "../validatorKeys/appKeyGuard";
 import { appKeyVault } from "../validatorKeys/appKeyVault";
@@ -49,6 +54,8 @@ import { isNimbusDbEmpty, readAgreedCheckpoint } from "./checkpoint";
 import { CHECKPOINT_PATHS, startCheckpointProxy } from "./checkpointProxy";
 import { chainConfigSourceDir, checkForks } from "./forkCheck";
 import { checkFullModePreflight } from "./fullModePreflight";
+import { fullNodeProgress } from "./fullNodeProgress";
+import { withProgress } from "./fullStartProgress";
 import {
   fullStartupSteps,
   NIMBUS_READY_TIMEOUT_MS,
@@ -86,6 +93,8 @@ export interface FullStartOptions {
   readonly confirmDownload: (sizeBytes: number) => Promise<boolean>;
   /** Hears the block reason of a refused or failed start. */
   readonly onBlock?: (reason: NodeBlockReason) => void;
+  /** Hears the bytes of each download. */
+  readonly onDownload?: (download: DownloadProgress) => void;
 }
 
 /** Launch and Retry: a missing binary fails the start; the switch downloads. */
@@ -95,11 +104,18 @@ export const NO_DOWNLOAD: FullStartOptions = {
 
 async function prepareFiles(
   store: AppStore,
-  confirmDownload: FullStartOptions["confirmDownload"],
+  { confirmDownload, onDownload }: FullStartOptions,
 ): Promise<void> {
   const binRoot = nodeBinRoot(app.getPath("userData"));
-  const gethPath = await ensureNodeBinary("geth", { binRoot, confirmDownload });
-  await ensureNodeBinary("nimbus", { binRoot, confirmDownload });
+  const ensure = (client: NodeClient): Promise<string> =>
+    ensureNodeBinary(client, {
+      binRoot,
+      confirmDownload,
+      onProgress: (receivedBytes, totalBytes) =>
+        onDownload?.({ client, receivedBytes, totalBytes }),
+    });
+  const gethPath = await ensure("geth");
+  await ensure("nimbus");
   const profile = getActiveProfile();
   const files = await prepareNodeFiles(
     nodeRoot(),
@@ -200,6 +216,7 @@ function supervise(
     onGiveUp: (cause) => {
       console.error("[nimbus:exit] Full mode paused:", cause);
       trackNimbus(null);
+      fullNodeProgress.clear();
       blockWith(store, undefined)(NodeBlockReason.NIMBUS_CRASHED);
     },
   });
@@ -239,7 +256,7 @@ export function createFullStartupDeps(
         nimbusEnrs: enrs,
       });
     },
-    prepare: () => prepareFiles(store, options.confirmDownload),
+    prepare: () => prepareFiles(store, options),
     spawnGeth: () => spawnGethProcess(store),
     waitGethReady: whenGethReady,
     stopGeth: killGethProcess,
@@ -307,15 +324,14 @@ export async function startFullStack(
     resetFullStop();
     const isStopped = stopCheckForRun();
     let reason: NodeBlockReason | null = null;
-    const steps = fullStartupSteps(
-      createFullStartupDeps(store, {
-        ...options,
-        onBlock: (blocked) => {
-          reason = blocked;
-          options.onBlock?.(blocked);
-        },
-      }),
-    );
+    const deps = createFullStartupDeps(store, {
+      ...options,
+      onBlock: (blocked) => {
+        reason = blocked;
+        options.onBlock?.(blocked);
+      },
+    });
+    const steps = fullStartupSteps(withProgress(deps, fullNodeProgress));
     await steps.stopOrphan();
     await steps.prepareIpc();
     await steps.spawn();

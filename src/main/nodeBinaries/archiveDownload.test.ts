@@ -102,6 +102,47 @@ describe("downloadArchive", () => {
     expect(await readFile(archivePath)).toEqual(FIXTURE);
   });
 
+  it("reports the bytes from 0 to the archive size", async () => {
+    const seen: number[] = [];
+    const { fetchImpl } = server();
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      onProgress: (received, total) => {
+        expect(total).toBe(FIXTURE.length);
+        seen.push(received);
+      },
+    });
+    expect(seen[0]).toBe(0);
+    expect(seen.at(-1)).toBe(FIXTURE.length);
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b));
+  });
+
+  it("reports a resume from the kept bytes", async () => {
+    await writeFile(archivePath, FIXTURE.subarray(0, HALF));
+    const onProgress = vi.fn();
+    const { fetchImpl } = server();
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      onProgress,
+    });
+    expect(onProgress.mock.calls[0]).toEqual([HALF, FIXTURE.length]);
+    expect(onProgress).toHaveBeenLastCalledWith(FIXTURE.length, FIXTURE.length);
+  });
+
+  it("reports 0 when the server ignores Range and sends all again", async () => {
+    await writeFile(archivePath, FIXTURE.subarray(0, HALF));
+    const onProgress = vi.fn();
+    const { fetchImpl } = server({ ignoreRange: true });
+    await downloadArchive(pinFor(FIXTURE), {
+      partialDir: dir,
+      fetchImpl,
+      onProgress,
+    });
+    expect(onProgress.mock.calls[0]).toEqual([0, FIXTURE.length]);
+  });
+
   it("resumes after a transport that followed a redirect", async () => {
     await writeFile(archivePath, FIXTURE.subarray(0, HALF));
     const { fetchImpl } = server();

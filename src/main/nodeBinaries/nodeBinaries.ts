@@ -4,6 +4,7 @@ import {
   bytesStillMissing,
   downloadArchive,
   partialArchivePath,
+  type DownloadListener,
 } from "./archiveDownload";
 import {
   installBinary,
@@ -41,6 +42,8 @@ export interface EnsureDeps {
   readonly platformKey?: PlatformKey | null;
   readonly fetchImpl?: FetchLike;
   readonly retryDelayMs?: number;
+  /** Not called when the binary is installed already. */
+  readonly onProgress?: DownloadListener;
 }
 
 /** Runs in flight, by client, binRoot and platform. */
@@ -72,6 +75,7 @@ async function ensure(client: NodeClient, deps: EnsureDeps): Promise<string> {
     partialDir,
     fetchImpl: deps.fetchImpl,
     retryDelayMs: deps.retryDelayMs,
+    onProgress: deps.onProgress,
   });
   return installBinary(pin, archive, deps.binRoot);
 }

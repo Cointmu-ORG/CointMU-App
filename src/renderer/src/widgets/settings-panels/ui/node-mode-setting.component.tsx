@@ -13,6 +13,10 @@ import {
 } from "@/shared/model";
 import { DIALOG_BUTTON_CLASS, SettingsDialog } from "@/shared/ui";
 import {
+  FullNodeProgressBlock,
+  useFullNodeProgress,
+} from "./full-node-progress.component";
+import {
   SettingChoice,
   SettingRow,
   SettingsGroup,
@@ -80,7 +84,11 @@ interface ModeSwitch {
 const STARTING_KEY = "settings:networkSettings.nodeMode.starting";
 
 /** Sends switch requests to main and keeps what the row says about them. */
-function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
+function useModeSwitch(
+  language: string,
+  isFull: boolean,
+  hasProgress: boolean,
+): ModeSwitch {
   const [note, setNote] = useState<RefusalMessage | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -93,6 +101,8 @@ function useModeSwitch(language: string, isFull: boolean): ModeSwitch {
     setWasFull(isFull);
     if (!isFull && note?.key === STARTING_KEY) setNote(null);
   }
+  // The progress says more, and "starting" must not return when it ends.
+  if (hasProgress && note?.key === STARTING_KEY) setNote(null);
 
   const request = async (switchRequest: SwitchRequest): Promise<void> => {
     setIsBusy(true);
@@ -163,14 +173,16 @@ function LeaveFullDialog({
 /**
  * Settings → Network → Node mode: Light (default) or Full node, switched
  * while the app runs. Full is disabled with the reason main gives; leaving
- * full with a running validator asks first.
+ * full with a running validator asks first. In full mode the node's progress
+ * shows below (#260).
  * @returns The setting and its confirmation.
  */
 export function NodeModeSetting(): JSX.Element {
   const { t, i18n } = useTranslation();
   const isFull = useIsFullNodeMode();
   const availability = useAvailability();
-  const modeSwitch = useModeSwitch(i18n.language, isFull);
+  const progress = useFullNodeProgress(isFull);
+  const modeSwitch = useModeSwitch(i18n.language, isFull, progress !== null);
   const current = isFull ? NodeMode.FULL : NodeMode.LIGHT;
   const offReason = isFull ? null : fullOffReason(availability, i18n.language);
   const shown = offReason ?? modeSwitch.note;
@@ -211,6 +223,7 @@ export function NodeModeSetting(): JSX.Element {
           }}
         />
       </SettingRow>
+      {progress !== null && <FullNodeProgressBlock progress={progress} />}
       {modeSwitch.isConfirming && (
         <LeaveFullDialog
           isBusy={modeSwitch.isBusy}

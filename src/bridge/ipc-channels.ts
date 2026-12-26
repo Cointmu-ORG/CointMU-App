@@ -14,6 +14,7 @@ export const NODE_CHANNELS = {
   SET_MODE: "node:setMode",
   GET_MODE: "node:getMode",
   MODE_CHANGED: "node:modeChanged",
+  GET_FULL_PROGRESS: "node:get-full-progress",
 } as const;
 
 export const BOOTNODE_CHANNELS = {
