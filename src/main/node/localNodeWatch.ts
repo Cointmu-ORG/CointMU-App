@@ -1,5 +1,5 @@
 import { getNimbusPorts, getRpcPort } from "../geth/process/ports";
-import { nodeHttpUrl } from "../geth/rpc/rpcUtils";
+import { nodeHttpUrl, safeParseHex } from "../geth/rpc/rpcUtils";
 import type { EndpointSelector } from "../network/endpointSelector";
 import {
   getBeaconData,
@@ -14,11 +14,15 @@ import {
   parseNodeSyncing,
   type LocalSyncInput,
 } from "../network/localNodeSource";
+import { fullNodeProgress } from "./fullNodeProgress";
 
 /** One check per devnet slot is enough to follow the head. */
 const LOCAL_NODE_POLL_MS = 12_000;
 const LOCALHOST_ADDR = "127.0.0.1";
 const SYNCING_ROUTE = "/eth/v1/node/syncing";
+const PEER_COUNT_ROUTE = "/eth/v1/node/peer_count";
+const DECIMAL = /^\d+$/;
+const HEX = /^0x[0-9a-f]+$/i;
 
 let timer: NodeJS.Timeout | null = null;
 
@@ -32,15 +36,31 @@ function localEndpoint(): RoutedEndpoint {
   };
 }
 
-async function isGethSyncing(local: RoutedEndpoint): Promise<boolean> {
-  const envelope = await postJsonRpc(
-    local,
-    "eth_syncing",
-    [],
-    PROBE_TIMEOUT_MS,
-  );
+/** @throws When geth does not answer or answers an error. */
+async function askGeth(
+  local: RoutedEndpoint,
+  method: string,
+): Promise<unknown> {
+  const envelope = await postJsonRpc(local, method, [], PROBE_TIMEOUT_MS);
   if ("error" in envelope) throw new Error(envelope.error.message);
-  return envelope.result !== false;
+  return envelope.result;
+}
+
+/** @throws When geth gives no hex count. */
+async function gethPeerCount(local: RoutedEndpoint): Promise<number> {
+  const count = await askGeth(local, "net_peerCount");
+  if (typeof count === "string" && HEX.test(count)) return safeParseHex(count);
+  throw new Error("malformed net_peerCount");
+}
+
+/** @throws When Nimbus gives no decimal count. */
+async function nimbusPeerCount(local: RoutedEndpoint): Promise<number> {
+  const data = await getBeaconData(local, PEER_COUNT_ROUTE, PROBE_TIMEOUT_MS);
+  const { connected } = (data ?? {}) as { connected?: unknown };
+  if (typeof connected === "string" && DECIMAL.test(connected)) {
+    return Number(connected);
+  }
+  throw new Error(`malformed ${PEER_COUNT_ROUTE}`);
 }
 
 async function gatewayHeadSlot(
@@ -60,32 +80,69 @@ async function gatewayHeadSlot(
   }
 }
 
-async function readSyncInput(
-  selector: EndpointSelector,
-  local: RoutedEndpoint,
-): Promise<LocalSyncInput> {
+/** The reads of one check, shared by the source choice and the progress. */
+interface SyncReads {
+  readonly geth: Promise<unknown>;
+  readonly nimbus: Promise<unknown>;
+  readonly gatewayHead: Promise<number | null>;
+}
+
+async function readSyncInput(reads: SyncReads): Promise<LocalSyncInput> {
   const [gethSyncing, nimbus, gatewayHead] = await Promise.all([
-    isGethSyncing(local),
-    getBeaconData(local, SYNCING_ROUTE, PROBE_TIMEOUT_MS).then(
-      parseNodeSyncing,
-    ),
-    gatewayHeadSlot(selector),
+    reads.geth,
+    reads.nimbus.then(parseNodeSyncing),
+    reads.gatewayHead,
   ]);
   return {
-    gethSyncing,
+    gethSyncing: gethSyncing !== false,
     nimbusSyncing: nimbus.isSyncing,
     localHeadSlot: nimbus.headSlot,
     gatewayHeadSlot: gatewayHead,
   };
 }
 
+/** @returns The value, or null when the read failed. */
+const orNull = <T>(read: Promise<T>): Promise<T | null> =>
+  read.catch(() => null);
+
+/** The same answers for Settings (#260), each on its own, plus the peers. */
+async function recordProgress(
+  reads: SyncReads,
+  local: RoutedEndpoint,
+): Promise<void> {
+  const [gethSyncing, nimbusSyncing, gatewayHead, gethPeers, nimbusPeers] =
+    await Promise.all([
+      orNull(reads.geth),
+      orNull(reads.nimbus),
+      reads.gatewayHead,
+      orNull(gethPeerCount(local)),
+      orNull(nimbusPeerCount(local)),
+    ]);
+  fullNodeProgress.sample({
+    gethSyncing,
+    gethPeers,
+    nimbusSyncing,
+    nimbusPeers,
+    gatewayHeadSlot: gatewayHead,
+  });
+}
+
 function tick(): void {
   const selector = getGatewaySelector();
   if (selector === null) return;
   const local = localEndpoint();
+  const reads: SyncReads = {
+    geth: askGeth(local, "eth_syncing"),
+    nimbus: getBeaconData(local, SYNCING_ROUTE, PROBE_TIMEOUT_MS),
+    gatewayHead: gatewayHeadSlot(selector),
+  };
+  // Not awaited by the check: a slow peer read must not delay it.
+  recordProgress(reads, local).catch((err: unknown) => {
+    console.warn("[local-node] Progress not recorded:", err);
+  });
   void checkLocalNode({
     endpoint: local,
-    readSyncInput: () => readSyncInput(selector, local),
+    readSyncInput: () => readSyncInput(reads),
     // A check still in flight after the stop must not bring the node back.
     setLocal: (endpoint) => {
       if (timer !== null) selector.setLocalEndpoint(endpoint);
