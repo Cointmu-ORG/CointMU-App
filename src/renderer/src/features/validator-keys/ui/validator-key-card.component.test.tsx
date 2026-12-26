@@ -111,6 +111,22 @@ describe("validator key UI", () => {
     expect(text().includes("deposit-slot")).toBe(isShown);
   });
 
+  it("warns that validators are beta before a key is created or imported", async () => {
+    await render(<ValidatorKeyCard />);
+
+    expect(text()).toContain("staking:beta.badge");
+    expect(document.querySelector("[role=alert]")?.textContent).toBe(
+      "staking:beta.titlestaking:beta.body",
+    );
+  });
+
+  it("keeps the beta badge on a key that exists", async () => {
+    summary = { ...summary, key: KEY };
+    await render(<ValidatorKeyCard />);
+
+    expect(text()).toContain("staking:beta.badge");
+  });
+
   describe("create", () => {
     it("shows the 24 words once, then only asks for 3 of them", async () => {
       await render(<ValidatorKeyCard />);

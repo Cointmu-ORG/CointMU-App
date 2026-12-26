@@ -7,6 +7,11 @@
     "delegate": "Delegasi",
     "validator": "Validator"
   },
+  "beta": {
+    "badge": "Beta",
+    "title": "Menjalankan validator di aplikasi ini masih beta",
+    "body": "Fitur ini masih baru. Kesalahan pada aplikasi dapat membuat validator Anda offline atau, dalam kasus terburuk, terkena slashing. Keduanya mengurangi stake. Stake hanya sejumlah yang siap Anda tanggung jika hilang."
+  },
   "keys": {
     "title": "Kunci validator",
     "intro": "Validator menandatangani dengan kuncinya sendiri, terpisah dari dompet Anda. Aplikasi ini menyimpan satu kunci.",

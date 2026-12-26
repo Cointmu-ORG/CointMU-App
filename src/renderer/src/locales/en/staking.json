@@ -7,6 +7,11 @@
     "delegate": "Delegate",
     "validator": "Validator"
   },
+  "beta": {
+    "badge": "Beta",
+    "title": "Running a validator in this app is in beta",
+    "body": "This feature is new. A fault in the app can take your validator offline or, in the worst case, get it slashed, and both cost stake. Stake only what you can afford to lose."
+  },
   "keys": {
     "title": "Validator key",
     "intro": "A validator signs with a key of its own, separate from your wallet. This app holds one.",

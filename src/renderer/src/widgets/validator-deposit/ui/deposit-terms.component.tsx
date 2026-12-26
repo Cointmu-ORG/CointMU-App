@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { DEPOSIT_CMU, WithdrawalKind } from "@bridge/validator-deposit";
+import { ValidatorBetaNotice } from "@/features/validator-keys";
 import { Notice } from "@/shared/ui";
 
 const WARNINGS = ["irreversible", "locked", "online", "slashing"] as const;
@@ -19,6 +20,7 @@ export function DepositWarnings({
   const { t } = useTranslation(["staking"]);
   return (
     <>
+      <ValidatorBetaNotice />
       <Notice tone="danger" title={t("staking:validatorDeposit.warnTitle")}>
         <ul className="list-disc pl-4 space-y-1">
           {WARNINGS.map((id) => (
