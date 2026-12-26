@@ -242,7 +242,27 @@
       "confirmTitle": "フルノードをオフにしますか？",
       "confirmBody": "フルノードがオフの間、バリデーターはオフラインになります。職務を逃してステークが少し減りますが、スラッシュはされません。",
       "confirm": "ライトに切り替える",
-      "switchFailed": "ノードモードを変更できませんでした。"
+      "switchFailed": "ノードモードを変更できませんでした。",
+      "progress": {
+        "preparing": "フルノードを準備しています…",
+        "downloading": "{{client}} をダウンロードしています：{{percent}}%（{{received}} / {{total}} MB）",
+        "startingGeth": "geth を起動しています…",
+        "startingNimbus": "Nimbus を起動しています…",
+        "checking": "ノードの同期状況を確認しています…",
+        "syncing": "ノードを同期しています",
+        "gethSyncing": "geth：{{percent}}%、ブロック {{current}} / {{target}}",
+        "gethWaiting": "geth：同期の準備中",
+        "nimbusSyncing_other": "Nimbus：{{percent}}%、{{slots}} スロット遅れ",
+        "synced": "{{client}}：最新の状態です",
+        "unreadable": "{{client}}：状態を読み取れません",
+        "peers_other": "ピア {{count}} 個",
+        "readsOnServers": "ノードが追いつくまで、読み取りには CointMU サーバーを使います。",
+        "ready": "フルノードは最新の状態です。",
+        "stalledDownload": "しばらくデータが届いていません。インターネット接続を確認してください。",
+        "stalledStart": "通常より時間がかかっています。",
+        "stalledSync": "{{client}} は 5 分以上進んでいません。",
+        "stalledFewPeers": "ピアが 3 個未満の場合、チェーンにブロックのない長い区間があると Nimbus が止まることがあります。"
+      }
     },
     "subtitle": "ネットワーク、ピア、同期、ブートノード",
     "activeNetwork": "アクティブなネットワーク",

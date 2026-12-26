@@ -242,7 +242,27 @@
       "confirmTitle": "Matikan full node?",
       "confirmBody": "Validator Anda offline selama full node mati. Validator melewatkan tugasnya dan kehilangan sedikit stake; validator tidak terkena slashing.",
       "confirm": "Beralih ke Light",
-      "switchFailed": "Tidak dapat mengubah mode node."
+      "switchFailed": "Tidak dapat mengubah mode node.",
+      "progress": {
+        "preparing": "Menyiapkan full node…",
+        "downloading": "Mengunduh {{client}}: {{percent}}% ({{received}} dari {{total}} MB)",
+        "startingGeth": "Memulai geth…",
+        "startingNimbus": "Memulai Nimbus…",
+        "checking": "Memeriksa sejauh mana node Anda tersinkron…",
+        "syncing": "Menyinkronkan node Anda",
+        "gethSyncing": "geth: {{percent}}%, blok {{current}} dari {{target}}",
+        "gethWaiting": "geth: bersiap untuk sinkronisasi",
+        "nimbusSyncing_other": "Nimbus: {{percent}}%, tertinggal {{slots}} slot",
+        "synced": "{{client}}: sudah tersinkron",
+        "unreadable": "{{client}}: status tidak dapat dibaca",
+        "peers_other": "{{count}} rekan",
+        "readsOnServers": "Data tetap dibaca dari server CointMU sampai node Anda tersinkron.",
+        "ready": "Full node Anda sudah tersinkron.",
+        "stalledDownload": "Sudah beberapa saat tidak ada data yang masuk. Periksa koneksi internet Anda.",
+        "stalledStart": "Proses ini lebih lama dari biasanya.",
+        "stalledSync": "{{client}} tidak mengalami kemajuan selama lebih dari 5 menit.",
+        "stalledFewPeers": "Dengan kurang dari 3 rekan, Nimbus dapat tersendat di bagian chain yang memiliki jeda panjang tanpa blok."
+      }
     },
     "subtitle": "Jaringan, rekan, sinkronisasi, dan bootnode",
     "activeNetwork": "Jaringan Aktif",

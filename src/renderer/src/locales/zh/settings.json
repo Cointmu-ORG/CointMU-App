@@ -242,7 +242,27 @@
       "confirmTitle": "关闭完整节点？",
       "confirmBody": "完整节点关闭期间，你的验证者会离线。它会错过职责并损失少量质押；不会被罚没。",
       "confirm": "切换到轻量模式",
-      "switchFailed": "无法更改节点模式。"
+      "switchFailed": "无法更改节点模式。",
+      "progress": {
+        "preparing": "正在准备完整节点…",
+        "downloading": "正在下载 {{client}}：{{percent}}%（{{received}} / {{total}} MB）",
+        "startingGeth": "正在启动 geth…",
+        "startingNimbus": "正在启动 Nimbus…",
+        "checking": "正在检查你的节点的同步进度…",
+        "syncing": "正在同步你的节点",
+        "gethSyncing": "geth：{{percent}}%，区块 {{current}} / {{target}}",
+        "gethWaiting": "geth：正在准备同步",
+        "nimbusSyncing_other": "Nimbus：{{percent}}%，落后 {{slots}} 个 slot",
+        "synced": "{{client}}：已同步",
+        "unreadable": "{{client}}：无法读取状态",
+        "peers_other": "已连接 {{count}} 个节点",
+        "readsOnServers": "在你的节点追上之前，读取仍使用 CointMU 服务器。",
+        "ready": "你的完整节点已同步。",
+        "stalledDownload": "已有一段时间没有收到数据。请检查网络连接。",
+        "stalledStart": "所需时间比平时更长。",
+        "stalledSync": "{{client}} 已超过 5 分钟没有进展。",
+        "stalledFewPeers": "连接的节点少于 3 个时，如果链上有一长段没有区块，Nimbus 可能会卡住。"
+      }
     },
     "subtitle": "网络、节点、同步和引导节点",
     "activeNetwork": "活动网络",
