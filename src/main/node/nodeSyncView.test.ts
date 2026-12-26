@@ -34,6 +34,20 @@ describe("readGeth", () => {
     expect(readGeth(sample).view.state).toBe(ClientSyncState.WAITING);
   });
 
+  it("is waiting, not at 0 percent, at block 0 without a target", () => {
+    expect(readGeth(sampleOf({ gethSyncing: gethAt(0, 0) })).view).toEqual({
+      state: ClientSyncState.WAITING,
+      percent: null,
+      currentBlock: null,
+      targetBlock: null,
+      peers: 4,
+    });
+    // With a target, block 0 is a real 0 percent.
+    expect(
+      readGeth(sampleOf({ gethSyncing: gethAt(0, 100) })).view,
+    ).toMatchObject({ state: ClientSyncState.SYNCING, percent: 0 });
+  });
+
   it("is waiting while Nimbus cannot say whether the head is verified", () => {
     const sample = sampleOf({ nimbusSyncing: null });
 

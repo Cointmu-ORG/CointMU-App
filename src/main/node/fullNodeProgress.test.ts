@@ -239,6 +239,25 @@ describe("the sync", () => {
     expect(sync().geth.isStalled).toBe(false);
   });
 
+  it.each([
+    [0, true],
+    [1, false],
+  ])(
+    "with %i peers, stalls a geth at block 0 of 0: %s",
+    (gethPeers, isStalled) => {
+      // What a new geth answers until it has all headers, e.g. 40 s on devnet.
+      const sample = sampleOf({ gethPeers, gethSyncing: gethAt(0, 0) });
+      progress.sample(sample);
+      nowMs = 5 * MINUTE;
+      progress.sample(sample);
+
+      expect(sync().geth).toMatchObject({
+        state: ClientSyncState.WAITING,
+        isStalled,
+      });
+    },
+  );
+
   it("does not stall a waiting geth whose peers are unknown", () => {
     const sample = sampleOf({
       gethPeers: null,

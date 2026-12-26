@@ -62,30 +62,39 @@ function parseNimbus(data: unknown): NimbusAnswer | null {
   }
 }
 
+/** A geth line without numbers. */
+function idleGeth(state: ClientSyncState, peers: number | null): GethReading {
+  // geth fetches headers without saying so, so waiting is no stall unless it
+  // has nobody to fetch from.
+  const isAlone = state === ClientSyncState.WAITING && peers === 0;
+  return {
+    view: {
+      state,
+      percent: null,
+      currentBlock: null,
+      targetBlock: null,
+      peers,
+    },
+    progressKey: isAlone ? NO_PEERS_KEY : null,
+  };
+}
+
 /**
  * @param sample - One local check.
- * @returns geth's line. `eth_syncing` is also false before Nimbus gives geth
- *   a target, so only a verified head makes it synced.
+ * @returns geth's line. Before geth has a target, `eth_syncing` is false or
+ *   has block 0 of 0, so only a verified head makes it synced.
  */
 export function readGeth(sample: LocalNodeSample): GethReading {
   const { gethSyncing: syncing, gethPeers: peers } = sample;
-  const idle = { percent: null, currentBlock: null, targetBlock: null, peers };
   if (syncing === false) {
     const isVerified = parseNimbus(sample.nimbusSyncing)?.isHeadVerified;
-    const state = isVerified ? ClientSyncState.SYNCED : ClientSyncState.WAITING;
-    // geth also says false while it fetches headers, so waiting is no stall
-    // unless it has nobody to fetch from.
-    const isAlone = !isVerified && peers === 0;
-    return {
-      view: { ...idle, state },
-      progressKey: isAlone ? NO_PEERS_KEY : null,
-    };
+    return idleGeth(
+      isVerified ? ClientSyncState.SYNCED : ClientSyncState.WAITING,
+      peers,
+    );
   }
   if (typeof syncing !== "object" || syncing === null) {
-    return {
-      view: { ...idle, state: ClientSyncState.UNREADABLE },
-      progressKey: null,
-    };
+    return idleGeth(ClientSyncState.UNREADABLE, peers);
   }
   // The state download moves other fields than the block; the target moves
   // with the chain, not with geth.
@@ -96,6 +105,7 @@ export function readGeth(sample: LocalNodeSample): GethReading {
     currentBlock,
     safeParseHex(highestBlock as string),
   );
+  if (targetBlock === 0) return idleGeth(ClientSyncState.WAITING, peers);
   const percent = syncPercentOf({
     currentBlock: toHex(currentBlock),
     highestBlock: toHex(targetBlock),
