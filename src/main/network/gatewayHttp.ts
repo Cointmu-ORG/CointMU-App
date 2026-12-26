@@ -9,6 +9,15 @@ export interface RoutedEndpoint {
   readonly beaconUrl: string;
   /** The pinned gateway session's fetch, or plain fetch for a dev-run endpoint. */
   readonly fetch: typeof fetch;
+  /**
+   * Sends JSON-RPC in place of fetch and rpcUrl: the local geth's IPC.
+   * Rejects with GatewayUnreachableError when there is no usable answer.
+   */
+  readonly callRpc?: (
+    method: string,
+    params: readonly unknown[],
+    timeoutMs: number,
+  ) => Promise<JsonRpcEnvelope>;
 }
 
 /** The gateway did not answer usefully: transport error, timeout, HTTP error or no JSON. */
@@ -69,6 +78,7 @@ export async function postJsonRpc(
   params: readonly unknown[],
   timeoutMs: number,
 ): Promise<JsonRpcEnvelope> {
+  if (endpoint.callRpc) return endpoint.callRpc(method, params, timeoutMs);
   const body = JSON.stringify({
     jsonrpc: JSON_RPC_VERSION,
     id: nextRequestId++,

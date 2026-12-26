@@ -1,11 +1,8 @@
-import { getNimbusPorts, getRpcPort } from "../geth/process/ports";
-import { nodeHttpUrl, safeParseHex } from "../geth/rpc/rpcUtils";
+import { getNimbusPorts } from "../geth/process/ports";
+import { callLocalGeth, localGethHttpUrl } from "../geth/rpc/localGeth";
+import { safeParseHex } from "../geth/rpc/rpcUtils";
 import type { EndpointSelector } from "../network/endpointSelector";
-import {
-  getBeaconData,
-  postJsonRpc,
-  type RoutedEndpoint,
-} from "../network/gatewayHttp";
+import { getBeaconData, type RoutedEndpoint } from "../network/gatewayHttp";
 import { PROBE_TIMEOUT_MS } from "../network/gatewayProbe";
 import { getGatewaySelector } from "../network/gatewayRpc";
 import {
@@ -26,29 +23,27 @@ const HEX = /^0x[0-9a-f]+$/i;
 
 let timer: NodeJS.Timeout | null = null;
 
-/** Our geth HTTP RPC and Nimbus REST, both loopback only. */
+/** Our geth, over IPC so HTTP RPC may be off (#262), and Nimbus REST. */
 function localEndpoint(): RoutedEndpoint {
   return {
     id: LOCAL_ENDPOINT_ID,
-    rpcUrl: nodeHttpUrl(getRpcPort()),
+    rpcUrl: localGethHttpUrl(),
     beaconUrl: `http://${LOCALHOST_ADDR}:${getNimbusPorts().rest}`,
     fetch,
+    callRpc: callLocalGeth,
   };
 }
 
 /** @throws When geth does not answer or answers an error. */
-async function askGeth(
-  local: RoutedEndpoint,
-  method: string,
-): Promise<unknown> {
-  const envelope = await postJsonRpc(local, method, [], PROBE_TIMEOUT_MS);
+async function askGeth(method: string): Promise<unknown> {
+  const envelope = await callLocalGeth(method, [], PROBE_TIMEOUT_MS);
   if ("error" in envelope) throw new Error(envelope.error.message);
   return envelope.result;
 }
 
 /** @throws When geth gives no hex count. */
-async function gethPeerCount(local: RoutedEndpoint): Promise<number> {
-  const count = await askGeth(local, "net_peerCount");
+async function gethPeerCount(): Promise<number> {
+  const count = await askGeth("net_peerCount");
   if (typeof count === "string" && HEX.test(count)) return safeParseHex(count);
   throw new Error("malformed net_peerCount");
 }
@@ -64,9 +59,9 @@ async function nimbusPeerCount(local: RoutedEndpoint): Promise<number> {
 }
 
 async function gatewayHeadSlot(
-  selector: EndpointSelector,
+  selector: EndpointSelector | null,
 ): Promise<number | null> {
-  const gateway = selector.beaconGateway();
+  const gateway = selector?.beaconGateway() ?? null;
   if (gateway === null) return null;
   try {
     const data = await getBeaconData(gateway, SYNCING_ROUTE, PROBE_TIMEOUT_MS);
@@ -115,7 +110,7 @@ async function recordProgress(
       orNull(reads.geth),
       orNull(reads.nimbus),
       reads.gatewayHead,
-      orNull(gethPeerCount(local)),
+      orNull(gethPeerCount()),
       orNull(nimbusPeerCount(local)),
     ]);
   fullNodeProgress.sample({
@@ -128,11 +123,11 @@ async function recordProgress(
 }
 
 function tick(): void {
+  // Null without servers: the sync is still recorded, for the watchdog too.
   const selector = getGatewaySelector();
-  if (selector === null) return;
   const local = localEndpoint();
   const reads: SyncReads = {
-    geth: askGeth(local, "eth_syncing"),
+    geth: askGeth("eth_syncing"),
     nimbus: getBeaconData(local, SYNCING_ROUTE, PROBE_TIMEOUT_MS),
     gatewayHead: gatewayHeadSlot(selector),
   };
@@ -145,7 +140,7 @@ function tick(): void {
     readSyncInput: () => readSyncInput(reads),
     // A check still in flight after the stop must not bring the node back.
     setLocal: (endpoint) => {
-      if (timer !== null) selector.setLocalEndpoint(endpoint);
+      if (timer !== null) selector?.setLocalEndpoint(endpoint);
     },
   });
 }
