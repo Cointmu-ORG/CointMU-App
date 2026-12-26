@@ -7,6 +7,11 @@
     "delegate": "Delegar",
     "validator": "Validador"
   },
+  "beta": {
+    "badge": "Beta",
+    "title": "Ejecutar un validador en esta aplicación está en fase beta",
+    "body": "Esta función es nueva. Un fallo de la aplicación puede dejar tu validador sin conexión o, en el peor de los casos, provocar una penalización (slashing); ambas cosas cuestan stake. Pon en staking solo lo que puedas permitirte perder."
+  },
   "keys": {
     "title": "Clave del validador",
     "intro": "Un validador firma con su propia clave, distinta de tu billetera. Esta aplicación guarda una.",

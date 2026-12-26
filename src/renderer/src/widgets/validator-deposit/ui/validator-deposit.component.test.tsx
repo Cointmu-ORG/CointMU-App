@@ -197,6 +197,7 @@ describe("ValidatorDeposit", () => {
 
     for (const id of ["irreversible", "locked", "online", "slashing"])
       expect(text()).toContain(`validatorDeposit.warn.${id}`);
+    expect(text()).toContain("staking:beta.body");
     expect(text()).toContain("validatorDeposit.offlineBody(16)");
     expect(text()).toContain(ACCOUNT.address);
   });

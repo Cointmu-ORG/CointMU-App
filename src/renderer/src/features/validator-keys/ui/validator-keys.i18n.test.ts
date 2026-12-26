@@ -15,6 +15,7 @@ interface StakingText {
     readonly rebuild?: string;
   };
   readonly runState?: Record<string, string>;
+  readonly beta?: Record<string, string>;
 }
 interface SettingsText {
   readonly networkSettings: { readonly keyPassword?: Record<string, string> };
@@ -53,6 +54,12 @@ describe.each(LOCALES)("validator key text in %s", (locale) => {
 
   it("names the 24 words in the rebuild message", () => {
     expect(keys?.rebuild).toContain("24");
+  });
+
+  it("has the beta warning", () => {
+    const beta = staking[`../../../locales/${locale}/staking.json`]?.beta;
+    for (const key of ["badge", "title", "body"])
+      expect(beta?.[key]).toBeTruthy();
   });
 
   it("has a text for every run state", () => {

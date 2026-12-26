@@ -7,6 +7,11 @@
     "delegate": "Delegieren",
     "validator": "Validator"
   },
+  "beta": {
+    "badge": "Beta",
+    "title": "Der Validator-Betrieb in dieser App ist im Beta-Stadium",
+    "body": "Diese Funktion ist neu. Ein Fehler in der App kann Ihren Validator offline nehmen oder im schlimmsten Fall zu einem Slashing führen; beides kostet Stake. Staken Sie nur, was Sie verlieren können."
+  },
   "keys": {
     "title": "Validator-Schlüssel",
     "intro": "Ein Validator signiert mit einem eigenen Schlüssel, getrennt von Ihrer Wallet. Diese App verwaltet einen.",

@@ -6,9 +6,10 @@ import {
   type ValidatorKeyInfo,
   type ValidatorKeySummary,
 } from "@bridge/validator-keys";
-import { Button, Card, Notice, type NoticeTone } from "@/shared/ui";
+import { Badge, Button, Card, Notice, type NoticeTone } from "@/shared/ui";
 import { useValidatorKey } from "../model/use-validator-key";
 import { AutoStartOffer } from "./auto-start-offer.component";
+import { ValidatorBetaNotice } from "./beta-notice.component";
 import { CreateKeyDialog } from "./create-key-dialog.component";
 import { ExportSlashing } from "./export-slashing.component";
 import { ImportKeyDialog } from "./import-key-dialog.component";
@@ -107,6 +108,7 @@ function KeyActions({
       <p className="text-sm text-slate-600 dark:text-gray-400">
         {t("staking:keys.intro")}
       </p>
+      <ValidatorBetaNotice />
       <div className="flex flex-wrap gap-3">
         <Button onClick={() => setDialog("create")}>
           {t("staking:keys.create")}
@@ -176,9 +178,12 @@ export function ValidatorKeyCard({
 
   return (
     <Card padding="sm" className="space-y-4">
-      <h2 className="text-sm font-bold text-slate-800 dark:text-gray-100">
-        {t("staking:keys.title")}
-      </h2>
+      <div className="flex items-center gap-2">
+        <h2 className="text-sm font-bold text-slate-800 dark:text-gray-100">
+          {t("staking:keys.title")}
+        </h2>
+        <Badge tone="warning">{t("staking:beta.badge")}</Badge>
+      </div>
       {body}
     </Card>
   );
