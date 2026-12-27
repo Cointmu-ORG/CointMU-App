@@ -236,7 +236,7 @@ function DashboardPage({
           />
         </div>
 
-        <NodeSyncCard isConnected={isConnected} />
+        <NodeSyncCard />
 
         <DashboardKpis
           isConnected={isConnected}

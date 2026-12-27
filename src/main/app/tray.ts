@@ -25,9 +25,10 @@ export function describeTrayStatus(
   text: ShellText,
 ): string[] {
   if (!status.isOnline) return [text.trayOffline];
+  const idle = status.isWaiting ? text.trayWaiting : text.traySynced;
   const sync =
     status.syncPercent === null
-      ? text.traySynced
+      ? idle
       : fillText(text.traySyncing, {
           percent: Math.floor(status.syncPercent),
         });
@@ -88,6 +89,7 @@ let activeActions: TrayActions | null = null;
 let isStopWaiting = false;
 let lastStatus: NodeStatus = {
   isOnline: false,
+  isWaiting: false,
   syncPercent: null,
   peers: null,
 };

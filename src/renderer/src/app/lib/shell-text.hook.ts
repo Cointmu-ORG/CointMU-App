@@ -17,6 +17,7 @@ function buildShellText(t: TFunction): ShellText {
       ...keep,
       percent: "{{percent}}",
     }),
+    trayWaiting: t("common:shell.trayWaiting"),
     traySynced: t("common:shell.traySynced"),
     trayOffline: t("common:shell.trayOffline"),
     trayPeers: t("common:shell.trayPeers", { ...keep, count: "{{count}}" }),

@@ -78,6 +78,7 @@
     "trayOpen": "CointMU öffnen",
     "trayQuit": "CointMU beenden",
     "traySyncing": "Synchronisiere {{percent}} %",
+    "trayWaiting": "Bereitet die Synchronisation vor",
     "traySynced": "Synchronisiert",
     "trayOffline": "Node offline",
     "trayPeers": "Peers: {{count}}",

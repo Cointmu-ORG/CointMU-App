@@ -3,7 +3,6 @@ import {
   type GethSync,
   type NimbusSync,
 } from "../../bridge/node-progress";
-import { syncPercentOf } from "../geth/rpc/nodeStatus";
 import { safeParseHex, toHex } from "../geth/rpc/rpcUtils";
 import {
   isLocalNodeCaughtUp,
@@ -35,6 +34,20 @@ export interface GethReading {
 export interface NimbusReading {
   readonly view: Omit<NimbusSync, "isStalled">;
   readonly progressKey: string | null;
+}
+
+/**
+ * Converts the node's eth_syncing answer to a percentage.
+ * @param syncing - false, or geth's progress object (hex block numbers).
+ * @returns 0-100 while syncing, null when synced or unknown.
+ */
+export function syncPercentOf(syncing: unknown): number | null {
+  if (typeof syncing !== "object" || syncing === null) return null;
+  const { currentBlock, highestBlock } = syncing as Record<string, unknown>;
+  const current = safeParseHex(currentBlock as string);
+  const highest = safeParseHex(highestBlock as string);
+  if (highest <= 0) return null;
+  return Math.min(PERCENT, (current / highest) * PERCENT);
 }
 
 interface NimbusAnswer {

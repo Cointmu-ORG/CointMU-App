@@ -1,4 +1,9 @@
 import {
+  ClientSyncState,
+  type FullNodeProgress,
+  type GethSync,
+} from "@bridge/node-progress";
+import {
   PERCENT_MAX,
   SECONDS_PER_HOUR,
   SECONDS_PER_MINUTE,
@@ -6,13 +11,10 @@ import {
   SYNC_PERCENT_DECIMAL_FACTOR,
   SYNC_RATE_MIN_SAMPLES,
   SYNC_RATE_WINDOW_SAMPLES,
-  SYNC_STABLE_POLLS,
 } from "../config/node-status.constants";
-import type { SyncingDto } from "@/shared/api";
 import type {
   BlockSample,
   EtaDuration,
-  SyncPollSample,
   SyncStatus,
   SyncStatusKind,
   SyncTracker,
@@ -23,27 +25,23 @@ interface SyncStep {
   tracker: SyncTracker;
 }
 
-const INITIAL_SYNC_TRACKER: SyncTracker = { syncedStreak: 0, rateSamples: [] };
-
-const EMPTY_PROGRESS: Omit<SyncStatus, "status"> = {
-  currentBlock: null,
-  highestBlock: null,
-  startingBlock: null,
-  progressPercent: null,
-  blocksPerSecond: null,
-  etaSeconds: null,
-};
+const INITIAL_SYNC_TRACKER: SyncTracker = { rateSamples: [] };
 
 /**
  * Builds a step with no progress figures and a cleared rate window.
  * @param status - The status to report.
- * @param syncedStreak - The synced streak to carry forward.
  * @returns The status/tracker step.
  */
-function idleStep(status: SyncStatusKind, syncedStreak: number): SyncStep {
+function idleStep(status: SyncStatusKind): SyncStep {
   return {
-    status: { status, ...EMPTY_PROGRESS },
-    tracker: { syncedStreak, rateSamples: [] },
+    status: {
+      status,
+      currentBlock: null,
+      highestBlock: null,
+      progressPercent: null,
+      etaSeconds: null,
+    },
+    tracker: INITIAL_SYNC_TRACKER,
   };
 }
 
@@ -74,78 +72,74 @@ function pushRateSample(
   next: BlockSample,
 ): readonly BlockSample[] {
   const last = samples[samples.length - 1];
+  // Main checks every 12 s, so several polls carry the same block.
+  if (last?.block === next.block) return samples;
   if (last !== undefined && next.block < last.block) return [next];
   return [...samples, next].slice(-SYNC_RATE_WINDOW_SAMPLES);
 }
 
 /**
- * Derives the progress figures for an in-flight sync object.
- * @param syncing - The parsed eth_syncing progress.
+ * Derives the progress figures of a syncing geth.
+ * @param geth - geth's line from main.
  * @param prev - The tracker from the previous poll.
  * @param timestampMs - When this poll was taken.
  * @returns The status/tracker step.
  */
 function syncingStep(
-  syncing: SyncingDto,
+  geth: GethSync,
   prev: SyncTracker,
   timestampMs: number,
 ): SyncStep {
-  const { currentBlock, highestBlock, startingBlock } = syncing;
-  const blocks = { currentBlock, highestBlock, startingBlock };
-
+  const currentBlock = geth.currentBlock ?? 0;
+  const highestBlock = geth.targetBlock ?? 0;
   // Without a known target ahead of the head, a percentage is meaningless.
-  if (highestBlock <= currentBlock) {
-    return {
-      status: { ...EMPTY_PROGRESS, ...blocks, status: "waiting" },
-      tracker: INITIAL_SYNC_TRACKER,
-    };
-  }
+  if (highestBlock <= currentBlock) return idleStep("waiting");
 
   const rateSamples = pushRateSample(prev.rateSamples, {
     block: currentBlock,
     timestampMs,
   });
-  const blocksPerSecond = computeBlockRate(rateSamples);
+  const blocksPerSecond = geth.isStalled ? null : computeBlockRate(rateSamples);
   const rawPercent = (currentBlock / highestBlock) * PERCENT_MAX;
 
   return {
     status: {
-      ...blocks,
       status: "syncing",
+      currentBlock,
+      highestBlock,
       progressPercent:
         Math.floor(rawPercent * SYNC_PERCENT_DECIMAL_FACTOR) /
         SYNC_PERCENT_DECIMAL_FACTOR,
-      blocksPerSecond,
       etaSeconds:
         blocksPerSecond === null
           ? null
           : Math.ceil((highestBlock - currentBlock) / blocksPerSecond),
     },
-    tracker: { syncedStreak: 0, rateSamples },
+    tracker: { rateSamples },
   };
 }
 
 /**
- * Maps one poll of eth_syncing + net_peerCount into the frontend sync status.
- * "synced" is debounced: it is only reported after SYNC_STABLE_POLLS
- * consecutive synced polls, and any other reading resets the streak.
+ * Maps what main says about the local node into the card's sync status.
  * @param prev - The tracker from the previous poll.
- * @param sample - This poll's raw readings.
+ * @param progress - The full node's progress.
+ * @param timestampMs - When this poll was taken.
  * @returns The derived status and the tracker to feed into the next poll.
  */
-function deriveSyncStatus(prev: SyncTracker, sample: SyncPollSample): SyncStep {
-  const { syncing, peerCount, timestampMs } = sample;
-  if (syncing === null || peerCount === null) return idleStep("waiting", 0);
-  // Checked first: a peerless node reports eth_syncing false and would
-  // otherwise look synced.
-  if (peerCount === 0) return idleStep("no-peers", 0);
-  if (syncing !== false) return syncingStep(syncing, prev, timestampMs);
-
-  const syncedStreak = prev.syncedStreak + 1;
-  return idleStep(
-    syncedStreak >= SYNC_STABLE_POLLS ? "synced" : "waiting",
-    syncedStreak,
-  );
+function deriveSyncStatus(
+  prev: SyncTracker,
+  progress: FullNodeProgress,
+  timestampMs: number,
+): SyncStep {
+  if (progress.step === "ready") return idleStep("synced");
+  if (progress.step !== "syncing" || progress.sync === null) {
+    return idleStep("waiting");
+  }
+  const { geth } = progress.sync;
+  if (geth.peers === 0) return idleStep("no-peers");
+  return geth.state === ClientSyncState.SYNCING
+    ? syncingStep(geth, prev, timestampMs)
+    : idleStep("waiting");
 }
 
 /**

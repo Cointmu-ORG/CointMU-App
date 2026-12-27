@@ -7,6 +7,7 @@ const DEFAULT_SHELL_TEXT: ShellText = {
   trayOpen: "Open CointMU",
   trayQuit: "Quit",
   traySyncing: "Syncing {{percent}}%",
+  trayWaiting: "Getting ready to sync",
   traySynced: "Synced",
   trayOffline: "Node offline",
   trayPeers: "Peers: {{count}}",

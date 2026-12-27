@@ -412,6 +412,7 @@ export interface ShellText {
   readonly trayQuit: string;
   /** `{{percent}}` */
   readonly traySyncing: string;
+  readonly trayWaiting: string;
   readonly traySynced: string;
   readonly trayOffline: string;
   /** `{{count}}` */

@@ -77,6 +77,7 @@
     "trayOpen": "Buka CointMU",
     "trayQuit": "Keluar dari CointMU",
     "traySyncing": "Sinkronisasi {{percent}}%",
+    "trayWaiting": "Bersiap untuk sinkronisasi",
     "traySynced": "Tersinkron",
     "trayOffline": "Node offline",
     "trayPeers": "Peer: {{count}}",
