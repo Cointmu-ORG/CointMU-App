@@ -3,6 +3,9 @@
 Status: approved by the maintainers on Dec 18, 2026. Target: released before Dec 29, the date of
 the end-of-mining announcement.
 
+**Dates changed on Dec 25, 2026:** the freeze is planned for Dec 30 and the relaunch for about Jan 6.
+The Jan 5 and Jan 24 dates below are the ones this design was approved with.
+
 ## Why
 
 Chain 1912 freezes on Jan 5 and relaunches as Proof of Stake around Jan 24. The 1.x app's local

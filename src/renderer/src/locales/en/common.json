@@ -118,7 +118,7 @@
   "announcement": {
     "dismiss": "Dismiss",
     "learnMore": "Learn more",
-    "migrationFallback": "CointMU moves to Proof of Stake. The chain pauses on Jan 5 and restarts about Jan 24. Your balance is safe. Sending returns in CointMU 2.0.",
+    "migrationFallback": "CointMU moves to Proof of Stake. The chain pauses on Dec 30 and restarts about Jan 6. Your balance is safe. Sending returns in CointMU 2.0.",
     "showMore_one": "+{{count}} more",
     "showMore_other": "+{{count}} more",
     "showLess": "Show less",

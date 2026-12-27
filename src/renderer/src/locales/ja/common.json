@@ -117,7 +117,7 @@
   "announcement": {
     "dismiss": "閉じる",
     "learnMore": "詳細を見る",
-    "migrationFallback": "CointMU は Proof of Stake に移行します。チェーンは 1 月 5 日に停止し、1 月 24 日ごろに再開します。残高は安全です。送金は CointMU 2.0 で再び利用できます。",
+    "migrationFallback": "CointMU は Proof of Stake に移行します。チェーンは 12 月 30 日に停止し、1 月 6 日ごろに再開します。残高は安全です。送金は CointMU 2.0 で再び利用できます。",
     "showMore_other": "他 {{count}} 件",
     "showLess": "表示を減らす",
     "type": {

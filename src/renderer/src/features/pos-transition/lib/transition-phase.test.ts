@@ -20,11 +20,11 @@ const POSTPONED: PosSchedule = {
 };
 
 describe("default schedule", () => {
-  it("starts on 2026-12-05 00:00 WIB and switches 50 days later", () => {
+  it("starts on 2026-12-05 00:00 WIB and switches 32 days later", () => {
     expect(new Date(NOTICE_START_MS).toISOString()).toBe(
       "2026-12-04T17:00:00.000Z",
     );
-    expect(SWITCH_AT_MS - NOTICE_START_MS).toBe(50 * DAY_MS);
+    expect(SWITCH_AT_MS - NOTICE_START_MS).toBe(32 * DAY_MS);
   });
 });
 
@@ -85,9 +85,9 @@ describe("splitRemaining", () => {
     });
   });
 
-  it("shows the full 50 days at the start", () => {
+  it("shows the full 32 days at the start", () => {
     expect(splitRemaining(NOTICE_START_MS, SWITCH_AT_MS)).toEqual({
-      days: 50,
+      days: 32,
       hours: 0,
       minutes: 0,
     });

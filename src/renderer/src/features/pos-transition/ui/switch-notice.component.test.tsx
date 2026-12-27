@@ -13,7 +13,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const SWITCH_AT_MS = Date.parse("2027-01-24T00:00:00+07:00");
+const SWITCH_AT_MS = Date.parse("2027-01-06T00:00:00+07:00");
 const clock = {
   current: {
     phase: TransitionPhase.COUNTDOWN as TransitionPhase,
