@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NODE_CHANNELS } from "../../../bridge/ipc-channels";
-import { NodeBlockReason, NodeRecoveryStage } from "../../../bridge/types";
+import {
+  NodeBlockReason,
+  NodeRecoveryStage,
+  SyncStallStep,
+} from "../../../bridge/types";
 import type { AppStore } from "../../store/appStore";
 
 const send = vi.hoisted(() => vi.fn());
@@ -56,6 +60,7 @@ describe("the stall watchdog of full mode (#261)", () => {
     vi.restoreAllMocks();
     fullNodeProgress.clear();
     restartNodeByUser.mockClear();
+    reregisterStaticPeers.mockClear();
   });
 
   /** One local check every 12 s, as localNodeWatch does. */
@@ -111,6 +116,25 @@ describe("the stall watchdog of full mode (#261)", () => {
     await sync(15, () => sampleOf({ ...stuck, nimbusSyncing: optimistic }));
 
     expect(restartNodeByUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the user about a geth that runs but does not answer", async () => {
+    await sync(14, () => sampleOf({ gethSyncing: null, gethPeers: null }));
+    expect(getSyncStallStep()).toBeNull();
+
+    await sync(2, () => sampleOf({ gethSyncing: null, gethPeers: null }));
+    expect(send).toHaveBeenLastCalledWith(
+      NODE_CHANNELS.SYNC_STALL,
+      SyncStallStep.NO_ANSWER,
+    );
+
+    await sync(60, () => sampleOf({ gethSyncing: null, gethPeers: null }));
+    expect(getSyncStallStep()).toBe(SyncStallStep.NO_ANSWER);
+    expect(reregisterStaticPeers).not.toHaveBeenCalled();
+    expect(restartNodeByUser).not.toHaveBeenCalled();
+
+    await sync(1, () => sampleOf());
+    expect(getSyncStallStep()).toBeNull();
   });
 
   it("never restarts because a client does not answer", async () => {

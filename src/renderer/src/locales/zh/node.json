@@ -55,7 +55,9 @@
   "syncStall": {
     "recovering": "同步停滞，正在尝试恢复…",
     "title": "同步停滞",
+    "noAnswerTitle": "您的节点没有响应",
     "step": {
+      "no-answer": "geth 正在运行，但已有 15 分钟或更久没有响应。您的区块链数据没有改动。如果此消息一直显示，请退出 CointMU 后重新打开。",
       "reregister-peers": "正在重新注册网络节点。",
       "restart-node": "正在重启节点。",
       "needs-resync": "自动恢复未能解决问题。“从头重新同步”会重新下载区块链；钱包和设置会保留。"

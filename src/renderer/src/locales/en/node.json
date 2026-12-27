@@ -55,7 +55,9 @@
   "syncStall": {
     "recovering": "Sync stalled, trying to recover…",
     "title": "Sync stalled",
+    "noAnswerTitle": "Your node is not answering",
     "step": {
+      "no-answer": "geth is running but has not answered for 15 minutes or more. Your chain data was not changed. If this message stays, quit CointMU and open it again.",
       "reregister-peers": "Re-registering the network peers.",
       "restart-node": "Restarting the node.",
       "needs-resync": "Automatic recovery did not help. Resync from scratch downloads the chain again; your wallets and settings stay."

@@ -22,7 +22,6 @@ const keyOf = (progress: ReturnType<typeof toStallProgress>): string => {
 describe("toStallProgress", () => {
   it.each([
     ["there is no check yet", null],
-    ["geth does not answer", sampleOf({ gethSyncing: null })],
     [
       "Nimbus does not answer",
       sampleOf({ gethSyncing: gethAt(50, 100), nimbusSyncing: null }),
@@ -37,6 +36,15 @@ describe("toStallProgress", () => {
     ],
   ])("says nothing when %s", (_why, sample) => {
     expect(toStallProgress(sample)).toBeNull();
+  });
+
+  it.each([
+    ["answers", nimbusAt(1000, 0)],
+    ["does not answer either", null],
+  ])("is silent without an answer from geth while Nimbus %s", (_, nimbus) => {
+    const sample = sampleOf({ gethSyncing: null, nimbusSyncing: nimbus });
+
+    expect(toStallProgress(sample)).toEqual({ state: "silent" });
   });
 
   it("is behind with a higher target", () => {
