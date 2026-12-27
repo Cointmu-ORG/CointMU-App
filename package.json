@@ -53,7 +53,7 @@
     "electron-updater": "^6.8.11",
     "ethers": "^6.18.0",
     "i18next": "^27.2.16",
-    "lucide-react": "^1.95.0",
+    "lucide-react": "^1.96.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -70,7 +70,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "archiver": "^8.0.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
@@ -83,7 +83,7 @@
     "tailwindcss": "^4.3.0",
     "tsx": "4.23.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "allowScripts": {
