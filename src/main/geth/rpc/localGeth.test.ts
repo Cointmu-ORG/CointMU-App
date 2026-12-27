@@ -61,20 +61,25 @@ describe.skipIf(process.platform === "win32")("callLocalGeth over IPC", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it.each(["admin_addPeer", "miner_start", "eth_sendTransaction", "debug_x"])(
-    "refuses %s without asking geth",
-    async (method) => {
-      await listen(() => undefined);
+  it.each([
+    "admin_addPeer",
+    "miner_start",
+    "eth_sendTransaction",
+    "debug_x",
+    // IPC would confirm it, and the closed socket would end it at once.
+    "eth_subscribe",
+    "eth_unsubscribe",
+  ])("refuses %s without asking geth", async (method) => {
+    await listen(() => undefined);
 
-      await expect(callLocalGeth(method, [], TIMEOUT_MS)).resolves.toEqual({
-        error: {
-          code: METHOD_NOT_FOUND,
-          message: `Method ${method} is not available`,
-        },
-      });
-      expect(connections).toBe(0);
-    },
-  );
+    await expect(callLocalGeth(method, [], TIMEOUT_MS)).resolves.toEqual({
+      error: {
+        code: METHOD_NOT_FOUND,
+        message: `Method ${method} is not available`,
+      },
+    });
+    expect(connections).toBe(0);
+  });
 
   it("passes geth's own error on as an answer", async () => {
     const error = { code: -32000, message: "boom" };

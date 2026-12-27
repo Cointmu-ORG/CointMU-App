@@ -9,6 +9,11 @@ import { GethUnreachableError, requestGethIpc } from "./gethIpcClient";
 import { getConfiguredGethIpcPath } from "./rpcUtils";
 
 const JSON_RPC_METHOD_NOT_FOUND = -32601;
+/** HTTP refuses these; one call per socket would confirm them for nothing. */
+const SUBSCRIPTION_METHODS: ReadonlySet<string> = new Set([
+  "eth_subscribe",
+  "eth_unsubscribe",
+]);
 
 /** geth's HTTP RPC on this computer, whatever a dev run's env names. */
 export function localGethHttpUrl(): string {
@@ -31,7 +36,7 @@ export async function callLocalGeth(
   params: readonly unknown[],
   timeoutMs: number,
 ): Promise<JsonRpcEnvelope> {
-  if (!isPublicReadMethod(method)) {
+  if (!isPublicReadMethod(method) || SUBSCRIPTION_METHODS.has(method)) {
     return {
       error: {
         code: JSON_RPC_METHOD_NOT_FOUND,

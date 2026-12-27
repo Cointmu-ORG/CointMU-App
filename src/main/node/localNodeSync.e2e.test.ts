@@ -125,14 +125,14 @@ async function startGeth(
   const child = spawn(
     binary,
     [
-      ...["--datadir", dir, "--networkid", String(TEST_CHAIN_ID)],
-      ...["--nodiscover", "--netrestrict", "127.0.0.0/8", "--nat", "none"],
-      ...["--syncmode", syncMode],
-      ...["--port", String(p2pPort), "--ipcpath", ipcPath],
-      ...["--authrpc.addr", "127.0.0.1"],
-      ...["--authrpc.port", String(enginePort)],
-      ...["--authrpc.jwtsecret", jwtPath],
-    ],
+      ["--datadir", dir, "--networkid", String(TEST_CHAIN_ID)],
+      ["--nodiscover", "--netrestrict", "127.0.0.0/8", "--nat", "none"],
+      ["--syncmode", syncMode],
+      ["--port", String(p2pPort), "--ipcpath", ipcPath],
+      ["--authrpc.addr", "127.0.0.1"],
+      ["--authrpc.port", String(enginePort)],
+      ["--authrpc.jwtsecret", jwtPath],
+    ].flat(),
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   let log = "";

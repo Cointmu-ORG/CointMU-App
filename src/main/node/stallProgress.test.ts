@@ -50,10 +50,17 @@ describe("toStallProgress", () => {
     expect(keyOf(behindAt({ healedTrienodes: "0x1" }, 200))).toBe(before);
   });
 
-  it("is ok while Nimbus is in sync with a verified head, whatever geth says", () => {
+  it.each([
+    ["is done", false],
+    ["only builds indexes", gethAt(100, 0)],
+  ])("is ok with a verified head once geth %s", (_what, gethSyncing) => {
+    expect(toStallProgress(sampleOf({ gethSyncing }))).toEqual({ state: "ok" });
+  });
+
+  it("neither blames geth nor ends the sync while a validator can attest", () => {
     const sample = sampleOf({ gethSyncing: gethAt(50, 100) });
 
-    expect(toStallProgress(sample)).toEqual({ state: "ok" });
+    expect(toStallProgress(sample)).toEqual({ state: "waiting" });
   });
 
   it.each([

@@ -103,6 +103,16 @@ describe("the stall watchdog of full mode (#261)", () => {
     expect(restartNodeByUser).not.toHaveBeenCalled();
   });
 
+  it("restarts once, although a head was verified before the sync ended", async () => {
+    const stuck = { gethSyncing: gethAt(50, 100) };
+
+    await sync(15, () => sampleOf({ ...stuck, nimbusSyncing: optimistic }));
+    await sync(1, () => sampleOf(stuck));
+    await sync(15, () => sampleOf({ ...stuck, nimbusSyncing: optimistic }));
+
+    expect(restartNodeByUser).toHaveBeenCalledTimes(1);
+  });
+
   it("never restarts because a client does not answer", async () => {
     await sync(30, () =>
       sampleOf({ gethSyncing: null, nimbusSyncing: optimistic }),

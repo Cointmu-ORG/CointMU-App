@@ -21,9 +21,10 @@ export function toStallProgress(
   const { view, progressKey } = readGeth(sample);
   if (canAttest === null || view.state === ClientSyncState.UNREADABLE)
     return null;
-  // A validator may be attesting: never a reason to restart.
-  if (canAttest) return { state: "ok" };
   const isBehind = (view.targetBlock ?? 0) > (view.currentBlock ?? 0);
+  // "ok" allows the next restart, so it needs both clients. A validator that
+  // may be attesting is never a reason to restart, whatever geth says.
+  if (canAttest) return { state: isBehind ? "waiting" : "ok" };
   if (!isBehind || progressKey === null) return { state: "waiting" };
   if (view.peers === null) return null;
   return { state: "behind", progressKey, peers: view.peers };
