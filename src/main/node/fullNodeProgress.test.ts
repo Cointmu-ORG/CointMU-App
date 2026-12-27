@@ -74,6 +74,20 @@ describe("the start steps", () => {
     progress.sample(sampleOf());
 
     expect(progress.read()?.step).toBe("starting-geth");
+    expect(progress.lastSample()).toBeNull();
+  });
+
+  it("keeps the last check, also once ready, until the next start or end", () => {
+    progress.enter("syncing");
+    expect(progress.lastSample()).toBeNull();
+
+    const sample = sampleOf();
+    progress.sample(sample);
+    expect(progress.read()).toEqual({ step: "ready" });
+    expect(progress.lastSample()).toBe(sample);
+
+    progress.clear();
+    expect(progress.lastSample()).toBeNull();
   });
 });
 

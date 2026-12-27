@@ -7,7 +7,7 @@ import {
 } from "./tray";
 import { fillText, parseShellText } from "./shellText";
 import { detectTraySupport } from "./traySupport";
-import { syncPercentOf } from "../geth/rpc/nodeStatus";
+import { syncPercentOf } from "../node/nodeSyncView";
 import type { ShellText } from "../../bridge/types";
 
 vi.mock("electron", () => ({}));
@@ -16,6 +16,7 @@ const TEXT: ShellText = {
   trayOpen: "Open",
   trayQuit: "Quit",
   traySyncing: "Syncing {{percent}}%",
+  trayWaiting: "Getting ready",
   traySynced: "Synced",
   trayOffline: "Offline",
   trayPeers: "Peers: {{count}}",
@@ -78,14 +79,26 @@ describe("describeValidatorLine", () => {
 describe("describeTrayStatus", () => {
   it("lists sync and peers, and no mining", () => {
     expect(
-      describeTrayStatus({ isOnline: true, syncPercent: 42.9, peers: 3 }, TEXT),
+      describeTrayStatus(
+        { isOnline: true, isWaiting: false, syncPercent: 42.9, peers: 3 },
+        TEXT,
+      ),
     ).toEqual(["Syncing 42%", "Peers: 3"]);
+  });
+
+  it("does not call a node synced that waits to sync", () => {
+    expect(
+      describeTrayStatus(
+        { isOnline: true, isWaiting: true, syncPercent: null, peers: 0 },
+        TEXT,
+      ),
+    ).toEqual(["Getting ready", "Peers: 0"]);
   });
 
   it("shows only offline when the node does not answer", () => {
     expect(
       describeTrayStatus(
-        { isOnline: false, syncPercent: null, peers: null },
+        { isOnline: false, isWaiting: false, syncPercent: null, peers: null },
         TEXT,
       ),
     ).toEqual(["Offline"]);

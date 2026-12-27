@@ -55,7 +55,9 @@
   "syncStall": {
     "recovering": "Synchronisierung hängt, Wiederherstellung läuft…",
     "title": "Synchronisierung hängt",
+    "noAnswerTitle": "Dein Node antwortet nicht",
     "step": {
+      "no-answer": "geth läuft, hat aber seit mindestens 15 Minuten nicht geantwortet. Deine Chain-Daten wurden nicht verändert. Wenn diese Meldung bleibt, beende CointMU und öffne es erneut.",
       "reregister-peers": "Netzwerk-Peers werden neu registriert.",
       "restart-node": "Der Node wird neu gestartet.",
       "needs-resync": "Die automatische Wiederherstellung hat nicht geholfen. „Neu synchronisieren“ lädt die Chain erneut herunter; Wallets und Einstellungen bleiben erhalten."

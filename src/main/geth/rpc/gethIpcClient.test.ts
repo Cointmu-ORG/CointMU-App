@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   callGethIpc,
+  GethUnreachableError,
   parseResponseLine,
   splitJsonLines,
 } from "./gethIpcClient";
@@ -47,7 +48,9 @@ describe("parseResponseLine", () => {
   });
 
   it("reports malformed JSON", () => {
-    expect(parseResponseLine("{oops", REQUEST_ID)).toHaveProperty("error");
+    expect(() => parseResponseLine("{oops", REQUEST_ID)).toThrow(
+      GethUnreachableError,
+    );
   });
 });
 

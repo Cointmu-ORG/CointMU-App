@@ -6,8 +6,12 @@ const showMessageBox = vi.hoisted(() =>
   vi.fn(async () => ({ response: 1, checkboxChecked: false })),
 );
 vi.mock("electron", () => ({ dialog: { showMessageBox } }));
+const status = vi.hoisted(() => ({
+  syncPercent: 40 as number | null,
+  isWaiting: false,
+}));
 vi.mock("../geth/rpc/nodeStatus", () => ({
-  readNodeStatus: async () => ({ syncPercent: 40 }),
+  readNodeStatus: async () => status,
 }));
 
 const { createQuitConfirmation } = await import("./quitConfirmation");
@@ -22,6 +26,7 @@ const win = {
 afterEach(() => {
   setNodeMode(NodeMode.LIGHT);
   showMessageBox.mockClear();
+  Object.assign(status, { syncPercent: 40, isWaiting: false });
 });
 
 describe("createQuitConfirmation", () => {
@@ -51,6 +56,23 @@ describe("createQuitConfirmation", () => {
 
     expect(isQuitting).toBe(false);
     expect(showMessageBox).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["asks while the node gets ready to sync", true, 1],
+    ["does not ask once the node is in sync", false, 0],
+  ])("%s", async (_name, isWaiting, questions) => {
+    setNodeMode(NodeMode.FULL);
+    Object.assign(status, { syncPercent: null, isWaiting });
+
+    await createQuitConfirmation(
+      store,
+      win,
+      () => 8545,
+      () => false,
+    )();
+
+    expect(showMessageBox).toHaveBeenCalledTimes(questions);
   });
 
   it("always asks about a running validator, without a way to turn it off", async () => {

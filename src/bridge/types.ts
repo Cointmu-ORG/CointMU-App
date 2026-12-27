@@ -185,6 +185,8 @@ export const SyncStallStep = {
   RESTART_NODE: "restart-node",
   /** Still stalled after the restart: the user may resync from genesis. */
   NEEDS_RESYNC: "needs-resync",
+  /** geth runs but answers nothing: the user is told, nothing else happens. */
+  NO_ANSWER: "no-answer",
 } as const;
 
 export type SyncStallStep = (typeof SyncStallStep)[keyof typeof SyncStallStep];
@@ -412,6 +414,7 @@ export interface ShellText {
   readonly trayQuit: string;
   /** `{{percent}}` */
   readonly traySyncing: string;
+  readonly trayWaiting: string;
   readonly traySynced: string;
   readonly trayOffline: string;
   /** `{{count}}` */

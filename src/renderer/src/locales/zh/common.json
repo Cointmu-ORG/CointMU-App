@@ -77,6 +77,7 @@
     "trayOpen": "打开 CointMU",
     "trayQuit": "退出 CointMU",
     "traySyncing": "正在同步 {{percent}}%",
+    "trayWaiting": "正在准备同步",
     "traySynced": "已同步",
     "trayOffline": "节点离线",
     "trayPeers": "节点数：{{count}}",

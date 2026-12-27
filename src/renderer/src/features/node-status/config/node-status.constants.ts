@@ -5,7 +5,6 @@ export const STATS_POLL_INTERVAL_MS = 2_000;
 export const RECOVERED_BANNER_VISIBLE_MS = 5_000;
 
 // Node sync progress
-export const SYNC_STABLE_POLLS = 3;
 export const SYNC_RATE_WINDOW_SAMPLES = 10;
 export const SYNC_RATE_MIN_SAMPLES = 3;
 export const SYNC_PERCENT_DECIMAL_FACTOR = 10;

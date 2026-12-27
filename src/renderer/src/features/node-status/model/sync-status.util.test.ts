@@ -1,39 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { SYNC_STABLE_POLLS } from "../config/node-status.constants";
+import type { FullNodeProgress, GethSync } from "@bridge/node-progress";
 import {
   INITIAL_SYNC_TRACKER,
   deriveSyncStatus,
   computeBlockRate,
   toEtaDuration,
 } from "./sync-status.util";
-import type {
-  SyncPollSample,
-  SyncStatus,
-  SyncTracker,
-} from "./sync-status.types";
+import type { SyncStatus, SyncTracker } from "./sync-status.types";
 
 const POLL_MS = 2000;
 const PEERS = 3;
 
-type PollInput = Pick<SyncPollSample, "syncing" | "peerCount">;
-
-const SYNCED: PollInput = { syncing: false, peerCount: PEERS };
-
 /**
  * Feeds polls through deriveSyncStatus in order, POLL_MS apart.
- * @param polls - The raw readings to feed.
+ * @param polls - What main answered.
  * @returns The status after every poll and the final tracker.
  */
-function runPolls(polls: PollInput[]): {
+function runPolls(polls: FullNodeProgress[]): {
   statuses: SyncStatus[];
   tracker: SyncTracker;
 } {
   let tracker = INITIAL_SYNC_TRACKER;
   const statuses = polls.map((poll, index) => {
-    const step = deriveSyncStatus(tracker, {
-      ...poll,
-      timestampMs: index * POLL_MS,
-    });
+    const step = deriveSyncStatus(tracker, poll, index * POLL_MS);
     tracker = step.tracker;
     return step.status;
   });
@@ -41,75 +30,80 @@ function runPolls(polls: PollInput[]): {
 }
 
 /**
- * Builds an in-flight eth_syncing reading.
- * @param currentBlock - The local head.
- * @param highestBlock - The network head.
- * @returns The poll input.
+ * @param geth - What differs from a geth that waits for a target.
+ * @returns A running node's progress, Nimbus already in sync.
  */
-function syncingAt(currentBlock: number, highestBlock: number): PollInput {
+function gethLine(geth: Partial<GethSync>): FullNodeProgress {
   return {
-    syncing: { startingBlock: 0, currentBlock, highestBlock },
-    peerCount: PEERS,
+    step: "syncing",
+    sync: {
+      geth: {
+        state: "waiting",
+        percent: null,
+        currentBlock: null,
+        targetBlock: null,
+        peers: PEERS,
+        isStalled: false,
+        ...geth,
+      },
+      nimbus: {
+        state: "synced",
+        percent: null,
+        slotsBehind: 0,
+        peers: PEERS,
+        isStalled: false,
+      },
+    },
   };
 }
 
+/**
+ * @param currentBlock - The local head.
+ * @param targetBlock - The network head.
+ * @param more - Further fields of geth's line.
+ * @returns The progress of a syncing geth.
+ */
+function syncingAt(
+  currentBlock: number,
+  targetBlock: number,
+  more: Partial<GethSync> = {},
+): FullNodeProgress {
+  return gethLine({
+    state: "syncing",
+    percent: (currentBlock / targetBlock) * 100,
+    currentBlock,
+    targetBlock,
+    ...more,
+  });
+}
+
 describe("deriveSyncStatus", () => {
-  it("reports waiting when either RPC call failed", () => {
-    const { statuses } = runPolls([
-      { syncing: null, peerCount: PEERS },
-      { syncing: false, peerCount: null },
-    ]);
-
-    expect(statuses.map((s) => s.status)).toEqual(["waiting", "waiting"]);
-  });
-
-  it("reports no-peers even when eth_syncing is false", () => {
-    const { statuses } = runPolls([{ syncing: false, peerCount: 0 }]);
-
-    expect(statuses[0].status).toBe("no-peers");
-  });
-
-  it("debounces synced until SYNC_STABLE_POLLS consecutive polls", () => {
-    const { statuses } = runPolls(Array(SYNC_STABLE_POLLS).fill(SYNCED));
-
-    expect(statuses.map((s) => s.status)).toEqual([
-      ...Array(SYNC_STABLE_POLLS - 1).fill("waiting"),
-      "synced",
-    ]);
-  });
-
-  it("resets the synced streak when the condition breaks", () => {
-    const almostSynced = Array(SYNC_STABLE_POLLS - 1).fill(SYNCED);
-
-    const { statuses } = runPolls([
-      ...almostSynced,
-      { syncing: false, peerCount: 0 },
-      ...almostSynced,
-      syncingAt(5, 10),
-      ...almostSynced,
-    ]);
-
-    expect(statuses.some((s) => s.status === "synced")).toBe(false);
-  });
-
-  it("reports waiting without a percent when highestBlock is 0", () => {
-    const { statuses } = runPolls([syncingAt(0, 0)]);
+  it.each<[string, FullNodeProgress]>([
+    ["the software is checked", { step: "preparing" }],
+    ["geth starts", { step: "starting-geth", isStalled: false }],
+    ["the first check is due", { step: "syncing", sync: null }],
+    ["geth has no target", gethLine({})],
+    ["geth does not answer", gethLine({ state: "unreadable", peers: null })],
+    ["geth only builds indexes", syncingAt(120, 120)],
+  ])("waits while %s", (_name, progress) => {
+    const { statuses } = runPolls([progress]);
 
     expect(statuses[0]).toMatchObject({
       status: "waiting",
-      highestBlock: 0,
       progressPercent: null,
       etaSeconds: null,
     });
   });
 
-  it("reports waiting when highestBlock is not ahead of currentBlock", () => {
-    const { statuses } = runPolls([syncingAt(120, 100)]);
+  it.each([gethLine({ peers: 0 }), syncingAt(5, 10, { peers: 0 })])(
+    "says that geth has no peers",
+    (progress) => {
+      expect(runPolls([progress]).statuses[0].status).toBe("no-peers");
+    },
+  );
 
-    expect(statuses[0]).toMatchObject({
-      status: "waiting",
-      progressPercent: null,
-    });
+  it("is synced once main says the node is ready", () => {
+    expect(runPolls([{ step: "ready" }]).statuses[0].status).toBe("synced");
   });
 
   it("floors the percent to one decimal so it never reads 100", () => {
@@ -117,22 +111,46 @@ describe("deriveSyncStatus", () => {
 
     expect(statuses[0]).toMatchObject({
       status: "syncing",
+      currentBlock: 9999,
+      highestBlock: 10000,
       progressPercent: 99.9,
     });
   });
 
-  it("withholds rate and ETA until the window has enough samples", () => {
+  it("withholds the ETA until the window has enough samples", () => {
     const { statuses } = runPolls([
       syncingAt(100, 1100),
       syncingAt(200, 1100),
       syncingAt(300, 1100),
     ]);
 
-    expect(statuses[1].blocksPerSecond).toBeNull();
     expect(statuses[1].etaSeconds).toBeNull();
     // 200 blocks over 4s = 50 blocks/s; 800 blocks left = 16s.
-    expect(statuses[2].blocksPerSecond).toBe(50);
     expect(statuses[2].etaSeconds).toBe(16);
+  });
+
+  it("keeps the ETA between two polls that carry the same check", () => {
+    const { statuses, tracker } = runPolls([
+      syncingAt(100, 1100),
+      syncingAt(200, 1100),
+      syncingAt(300, 1100),
+      syncingAt(300, 1100),
+      syncingAt(300, 1100),
+    ]);
+
+    expect(statuses[4].etaSeconds).toBe(16);
+    expect(tracker.rateSamples).toHaveLength(3);
+  });
+
+  it("shows no ETA for a stalled geth", () => {
+    const { statuses } = runPolls([
+      syncingAt(100, 1100),
+      syncingAt(200, 1100),
+      syncingAt(300, 1100),
+      syncingAt(300, 1100, { isStalled: true }),
+    ]);
+
+    expect(statuses[3]).toMatchObject({ status: "syncing", etaSeconds: null });
   });
 
   it("restarts the rate window when the head goes backwards", () => {
@@ -143,7 +161,7 @@ describe("deriveSyncStatus", () => {
     ]);
 
     expect(tracker.rateSamples).toHaveLength(1);
-    expect(statuses[2].blocksPerSecond).toBeNull();
+    expect(statuses[2].etaSeconds).toBeNull();
   });
 });
 

@@ -5,6 +5,11 @@ const JSON_RPC_VERSION = "2.0";
 const JSON_RPC_INTERNAL_ERROR = -32603;
 const LINE_SEPARATOR = "\n";
 
+/** geth gave no usable answer: no socket, a timeout, an early close or no JSON. */
+export class GethUnreachableError extends Error {
+  override name = "GethUnreachableError";
+}
+
 let nextRequestId = 1;
 
 /**
@@ -36,6 +41,7 @@ export function internalErrorEnvelope(message: string): JsonRpcEnvelope {
  * @param line - One JSON line.
  * @param requestId - The id of the pending request.
  * @returns The envelope, or null when the line answers a different id.
+ * @throws {GethUnreachableError} When the line is no JSON.
  */
 export function parseResponseLine(
   line: string,
@@ -45,7 +51,7 @@ export function parseResponseLine(
   try {
     message = JSON.parse(line);
   } catch {
-    return internalErrorEnvelope("geth IPC returned malformed JSON");
+    throw new GethUnreachableError("geth IPC returned malformed JSON");
   }
   if (message.id !== requestId) return null;
   if (message.error && typeof message.error === "object") {
@@ -65,36 +71,41 @@ export function parseResponseLine(
 
 /**
  * Sends one JSON-RPC request over the geth IPC socket (unix socket or Windows
- * named pipe) on a short-lived connection. Never rejects: transport failures
- * come back as an internal-error envelope.
+ * named pipe) on a short-lived connection.
  * @param socketPath - The geth --ipcpath endpoint.
  * @param method - The JSON-RPC method.
  * @param params - The positional parameters.
  * @param timeoutMs - Deadline for the whole exchange.
  * @returns The node's result or error.
+ * @throws {GethUnreachableError} When geth gave no usable answer.
  */
-export function callGethIpc(
+export function requestGethIpc(
   socketPath: string,
   method: string,
-  params: unknown[],
+  params: readonly unknown[],
   timeoutMs: number,
 ): Promise<JsonRpcEnvelope> {
   const id = nextRequestId++;
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const socket = createConnection(socketPath);
-    let buffer = "";
-    let isSettled = false;
+    let chunks: string[] = [];
 
-    const finish = (envelope: JsonRpcEnvelope): void => {
-      if (isSettled) return;
-      isSettled = true;
+    // The first outcome counts; later calls change nothing.
+    const close = (): void => {
       clearTimeout(timer);
       socket.destroy();
+    };
+    const finish = (envelope: JsonRpcEnvelope): void => {
+      close();
       resolve(envelope);
+    };
+    const fail = (message: string): void => {
+      close();
+      reject(new GethUnreachableError(message));
     };
 
     const timer = setTimeout(
-      () => finish(internalErrorEnvelope(`geth IPC ${method} timed out`)),
+      () => fail(`geth IPC ${method} timed out`),
       timeoutMs,
     );
 
@@ -104,18 +115,38 @@ export function callGethIpc(
       socket.write(JSON.stringify(request) + LINE_SEPARATOR);
     });
     socket.on("data", (chunk: string) => {
-      const { lines, rest } = splitJsonLines(buffer + chunk);
-      buffer = rest;
-      for (const line of lines) {
-        const envelope = parseResponseLine(line, id);
-        if (envelope) return finish(envelope);
+      chunks.push(chunk);
+      // Splitting on every chunk would scan a large answer again and again.
+      if (!chunk.includes(LINE_SEPARATOR)) return;
+      const { lines, rest } = splitJsonLines(chunks.join(""));
+      chunks = [rest];
+      try {
+        for (const line of lines) {
+          const envelope = parseResponseLine(line, id);
+          if (envelope) return finish(envelope);
+        }
+      } catch (err) {
+        fail((err as Error).message);
       }
     });
-    socket.on("error", (err) =>
-      finish(internalErrorEnvelope(`geth IPC unreachable: ${err.message}`)),
-    );
-    socket.on("close", () =>
-      finish(internalErrorEnvelope("geth IPC closed before responding")),
-    );
+    socket.on("error", (err) => fail(`geth IPC unreachable: ${err.message}`));
+    socket.on("close", () => fail("geth IPC closed before responding"));
   });
+}
+
+/**
+ * requestGethIpc for callers that treat no answer like an error answer.
+ * @returns The node's result or error; never rejects.
+ */
+export async function callGethIpc(
+  socketPath: string,
+  method: string,
+  params: readonly unknown[],
+  timeoutMs: number,
+): Promise<JsonRpcEnvelope> {
+  try {
+    return await requestGethIpc(socketPath, method, params, timeoutMs);
+  } catch (err) {
+    return internalErrorEnvelope((err as Error).message);
+  }
 }

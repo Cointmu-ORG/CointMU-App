@@ -80,6 +80,7 @@
     "trayOpen": "Открыть CointMU",
     "trayQuit": "Выйти из CointMU",
     "traySyncing": "Синхронизация {{percent}}%",
+    "trayWaiting": "Подготовка к синхронизации",
     "traySynced": "Синхронизировано",
     "trayOffline": "Узел не в сети",
     "trayPeers": "Пиры: {{count}}",

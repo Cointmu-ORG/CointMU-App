@@ -55,7 +55,9 @@
   "syncStall": {
     "recovering": "Sinkronisasi macet, mencoba memulihkan…",
     "title": "Sinkronisasi macet",
+    "noAnswerTitle": "Node Anda tidak merespons",
     "step": {
+      "no-answer": "geth berjalan, tetapi tidak merespons selama 15 menit atau lebih. Data chain Anda tidak diubah. Jika pesan ini tetap muncul, keluar dari CointMU lalu buka lagi.",
       "reregister-peers": "Mendaftarkan ulang peer jaringan.",
       "restart-node": "Memulai ulang node.",
       "needs-resync": "Pemulihan otomatis tidak berhasil. Sinkron ulang dari awal mengunduh ulang chain; wallet dan pengaturan tetap ada."

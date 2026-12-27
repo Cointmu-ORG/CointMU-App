@@ -19,13 +19,14 @@ import {
   spawnGethProcess,
 } from "../geth/process/gethProcess";
 import { gethDataDir } from "../geth/process/networkConfig";
-import { getRpcPort } from "../geth/process/ports";
 import {
   listChainDataBackups,
   removeChainDataBackups,
 } from "../geth/recovery/chaindataQuarantine";
 import { resolveChainDataPath } from "../geth/recovery/recoveryPathGuard";
-import { callGethRpc, safeParseHex } from "../geth/rpc/rpcUtils";
+import { callLocalGeth } from "../geth/rpc/localGeth";
+import { safeParseHex } from "../geth/rpc/rpcUtils";
+import { GatewayUnreachableError } from "../network/gatewayHttp";
 import { setTokenScanPaused } from "../tokens/tokenScanService";
 import { assertFullNodeMode } from "../network/nodeModeGuard";
 import type { AppStore } from "../store/appStore";
@@ -35,14 +36,26 @@ const BACKUP_HEAD_KEY = "chainResyncBackupHead";
 const BACKUP_CHECK_INTERVAL_MS = 60_000;
 const HEAD_RPC_TIMEOUT_MS = 5_000;
 
+/**
+ * @returns The local geth's head, never a server's (#264): the backup is
+ *   deleted by it. Null when unknown, and at block 0, where a snap sync stays
+ *   until its end.
+ */
 async function readHeadBlock(): Promise<number | null> {
-  const head = await callGethRpc(
-    getRpcPort(),
-    "eth_blockNumber",
-    [],
-    HEAD_RPC_TIMEOUT_MS,
-  );
-  return typeof head === "string" ? safeParseHex(head) : null;
+  // Without our geth, another program may answer on its port.
+  if (hasGethExited()) return null;
+  try {
+    const envelope = await callLocalGeth(
+      "eth_blockNumber",
+      [],
+      HEAD_RPC_TIMEOUT_MS,
+    );
+    const head = "result" in envelope ? envelope.result : null;
+    return typeof head === "string" ? safeParseHex(head) || null : null;
+  } catch (err) {
+    if (err instanceof GatewayUnreachableError) return null;
+    throw err;
+  }
 }
 
 async function backupSizeBytes(): Promise<number> {

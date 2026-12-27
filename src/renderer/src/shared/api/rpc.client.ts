@@ -121,48 +121,6 @@ async function fetchFinalizedBlockNumber(): Promise<number | null> {
   return Number.isFinite(number) ? number : null;
 }
 
-interface SyncingDto {
-  startingBlock: number;
-  currentBlock: number;
-  highestBlock: number;
-}
-
-/**
- * Parses one hex quantity field of an eth_syncing result.
- * @param value - The raw field value from the node.
- * @returns The decimal number, or null when the field is missing or malformed.
- */
-function parseHexQuantity(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const parsed = parseInt(value, HEX_RADIX);
-  return Number.isNaN(parsed) ? null : parsed;
-}
-
-/**
- * Queries the node to check whether it is currently synchronizing with the
- * network, converting the hex block fields of the progress object to numbers.
- * @returns The sync progress if syncing, false if not syncing, or null on
- * failure or a malformed response.
- */
-async function fetchSyncingStatus(): Promise<SyncingDto | false | null> {
-  const result: unknown = await call("eth_syncing");
-  if (result === false) return false;
-  if (typeof result !== "object" || result === null) return null;
-
-  const raw = result as Record<string, unknown>;
-  const startingBlock = parseHexQuantity(raw.startingBlock);
-  const currentBlock = parseHexQuantity(raw.currentBlock);
-  const highestBlock = parseHexQuantity(raw.highestBlock);
-  if (
-    startingBlock === null ||
-    currentBlock === null ||
-    highestBlock === null
-  ) {
-    return null;
-  }
-  return { startingBlock, currentBlock, highestBlock };
-}
-
 /**
  * Formats a numeric CMU value into the canonical balance string used across
  * the wallet UI: grouped thousands and the decimals chosen in Settings →
@@ -286,10 +244,8 @@ export {
   fetchPeerCount,
   fetchGasPrice,
   fetchFinalizedBlockNumber,
-  fetchSyncingStatus,
   fetchBalance,
   formatBalance,
   formatWeiBalance,
   waitForTransactionReceipt,
 };
-export type { SyncingDto };

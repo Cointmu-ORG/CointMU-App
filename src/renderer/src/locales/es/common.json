@@ -79,6 +79,7 @@
     "trayOpen": "Abrir CointMU",
     "trayQuit": "Salir de CointMU",
     "traySyncing": "Sincronizando {{percent}}%",
+    "trayWaiting": "Preparándose para sincronizar",
     "traySynced": "Sincronizado",
     "trayOffline": "Nodo sin conexión",
     "trayPeers": "Pares: {{count}}",

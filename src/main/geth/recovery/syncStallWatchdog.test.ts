@@ -1,13 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { SyncStallStep } from "../../../bridge/types";
 import {
+  NO_ANSWER_WINDOW_MS,
   STALL_WINDOW_MS,
   SYNC_POLL_INTERVAL_MS,
   SyncStallWatchdog,
   type SyncProgress,
 } from "./syncStallWatchdog";
 
-const STALLED: SyncProgress = { localBlock: 100, isBehind: true, peers: 2 };
+const STALLED: SyncProgress = {
+  state: "behind",
+  progressKey: "block 100",
+  peers: 2,
+};
+const HOUR_MS = 3_600_000;
 
 function createHarness() {
   const state = {
@@ -17,11 +23,11 @@ function createHarness() {
   };
   const steps: (SyncStallStep | null)[] = [];
   const reregisterPeers = vi.fn(async () => {});
-  const restartNode = vi.fn();
+  const restartNode = vi.fn(() => true);
   const watchdog = new SyncStallWatchdog({
     isGethRunning: () => state.isRunning,
     isLifecycleBusy: () => state.isBusy,
-    readProgress: async () => state.progress,
+    readProgress: () => state.progress,
     reregisterPeers,
     restartNode,
     broadcast: (step) => steps.push(step),
@@ -35,14 +41,18 @@ function createHarness() {
       nowMs += SYNC_POLL_INTERVAL_MS;
     }
   };
-  return { watchdog, state, steps, reregisterPeers, restartNode, run };
+  /** The computer sleeps: time passes without a poll. */
+  const sleep = (durationMs: number): void => {
+    nowMs += durationMs;
+  };
+  return { watchdog, state, steps, reregisterPeers, restartNode, run, sleep };
 }
 
 describe("SyncStallWatchdog", () => {
   it("stays quiet while the head keeps moving", async () => {
     const h = createHarness();
     for (let block = 100; block < 140; block++) {
-      h.state.progress = { ...STALLED, localBlock: block };
+      h.state.progress = { ...STALLED, progressKey: `block ${block}` };
       await h.run(SYNC_POLL_INTERVAL_MS - 1);
     }
     expect(h.steps).toEqual([]);
@@ -72,7 +82,7 @@ describe("SyncStallWatchdog", () => {
   it("clears the step once the head moves again", async () => {
     const h = createHarness();
     await h.run(STALL_WINDOW_MS);
-    h.state.progress = { ...STALLED, localBlock: 101 };
+    h.state.progress = { ...STALLED, progressKey: "block 101" };
     await h.run(0);
     expect(h.steps).toEqual([SyncStallStep.REREGISTER_PEERS, null]);
   });
@@ -87,8 +97,74 @@ describe("SyncStallWatchdog", () => {
 
   it("does nothing on a synced node whose head waits for the next block", async () => {
     const h = createHarness();
-    h.state.progress = { ...STALLED, isBehind: false };
-    await h.run(STALL_WINDOW_MS * 4);
+    h.state.progress = { state: "ok" };
+    await h.run(HOUR_MS);
+    expect(h.steps).toEqual([]);
+  });
+
+  it("does nothing while geth waits for a target", async () => {
+    const h = createHarness();
+    h.state.progress = { state: "waiting" };
+    await h.run(HOUR_MS);
+    expect(h.steps).toEqual([]);
+  });
+
+  it("keeps the step while geth waits after the restart", async () => {
+    const h = createHarness();
+    await h.run(STALL_WINDOW_MS * 2);
+    h.state.progress = { state: "waiting" };
+    await h.run(STALL_WINDOW_MS * 2);
+    expect(h.watchdog.getStep()).toBe(SyncStallStep.RESTART_NODE);
+
+    h.state.progress = STALLED;
+    await h.run(STALL_WINDOW_MS + SYNC_POLL_INTERVAL_MS);
+    expect(h.watchdog.getStep()).toBe(SyncStallStep.NEEDS_RESYNC);
+    expect(h.restartNode).toHaveBeenCalledTimes(1);
+  });
+
+  it("restarts once per sync, also when geth moves a little in between", async () => {
+    const h = createHarness();
+    for (let round = 0; round < 5; round++) {
+      h.state.progress = { ...STALLED, progressKey: `block ${round}` };
+      await h.run(STALL_WINDOW_MS * 4);
+    }
+    expect(h.restartNode).toHaveBeenCalledTimes(1);
+    expect(h.watchdog.getStep()).toBe(SyncStallStep.NEEDS_RESYNC);
+  });
+
+  it("may restart again after the node was in sync", async () => {
+    const h = createHarness();
+    await h.run(STALL_WINDOW_MS * 2);
+    h.state.progress = { state: "ok" };
+    await h.run(0);
+    h.state.progress = STALLED;
+    await h.run(STALL_WINDOW_MS * 2 + SYNC_POLL_INTERVAL_MS);
+    expect(h.restartNode).toHaveBeenCalledTimes(2);
+  });
+
+  it("never counts a missing answer as a stall", async () => {
+    const h = createHarness();
+    h.state.progress = null;
+    await h.run(HOUR_MS);
+    expect(h.steps).toEqual([]);
+  });
+
+  it("does not count the time around missing answers", async () => {
+    const h = createHarness();
+    for (let round = 0; round < 10; round++) {
+      h.state.progress = STALLED;
+      await h.run(STALL_WINDOW_MS / 2);
+      h.state.progress = null;
+      await h.run(STALL_WINDOW_MS / 2);
+    }
+    expect(h.steps).toEqual([]);
+  });
+
+  it("does not count the time the computer slept", async () => {
+    const h = createHarness();
+    await h.run(SYNC_POLL_INTERVAL_MS);
+    h.sleep(HOUR_MS);
+    await h.run(STALL_WINDOW_MS / 2);
     expect(h.steps).toEqual([]);
   });
 
@@ -108,5 +184,79 @@ describe("SyncStallWatchdog", () => {
     h.state.isRunning = false;
     await h.run(STALL_WINDOW_MS * 2);
     expect(h.watchdog.getStep()).toBe(SyncStallStep.RESTART_NODE);
+  });
+});
+
+describe("SyncStallWatchdog with a geth that runs but does not answer", () => {
+  const SILENT: SyncProgress = { state: "silent" };
+
+  function silentHarness() {
+    const h = createHarness();
+    h.state.progress = SILENT;
+    return h;
+  }
+
+  it("says so after 15 minutes, and does nothing else", async () => {
+    const h = silentHarness();
+    await h.run(NO_ANSWER_WINDOW_MS - SYNC_POLL_INTERVAL_MS);
+    expect(h.steps).toEqual([]);
+
+    await h.run(HOUR_MS);
+    expect(h.steps).toEqual([SyncStallStep.NO_ANSWER]);
+    expect(h.reregisterPeers).not.toHaveBeenCalled();
+    expect(h.restartNode).not.toHaveBeenCalled();
+  });
+
+  it("starts over with every answer", async () => {
+    const h = silentHarness();
+    for (let round = 0; round < 5; round++) {
+      h.state.progress = SILENT;
+      await h.run(NO_ANSWER_WINDOW_MS / 2);
+      h.state.progress = { state: "waiting" };
+      await h.run(0);
+    }
+    expect(h.steps).toEqual([]);
+  });
+
+  it.each<[string, SyncProgress | null]>([
+    ["in sync", { state: "ok" }],
+    ["waiting", { state: "waiting" }],
+    ["behind", STALLED],
+    ["starting, with no check yet", null],
+  ])("takes it back once the node is %s", async (_state, progress) => {
+    const h = silentHarness();
+    await h.run(NO_ANSWER_WINDOW_MS);
+    h.state.progress = progress;
+    await h.run(0);
+    expect(h.steps).toEqual([SyncStallStep.NO_ANSWER, null]);
+  });
+
+  it("takes it back once geth is stopped", async () => {
+    const h = silentHarness();
+    await h.run(NO_ANSWER_WINDOW_MS);
+    h.state.isRunning = false;
+    await h.run(0);
+    expect(h.watchdog.getStep()).toBeNull();
+  });
+
+  it("does not count the time the computer slept", async () => {
+    const h = silentHarness();
+    await h.run(SYNC_POLL_INTERVAL_MS);
+    h.sleep(HOUR_MS);
+    await h.run(NO_ANSWER_WINDOW_MS / 2);
+    expect(h.steps).toEqual([]);
+  });
+
+  it("does not give a used restart back", async () => {
+    const h = createHarness();
+    await h.run(STALL_WINDOW_MS * 2);
+    h.state.progress = SILENT;
+    await h.run(NO_ANSWER_WINDOW_MS + SYNC_POLL_INTERVAL_MS);
+    expect(h.watchdog.getStep()).toBe(SyncStallStep.NO_ANSWER);
+
+    h.state.progress = STALLED;
+    await h.run(HOUR_MS);
+    expect(h.watchdog.getStep()).toBe(SyncStallStep.NEEDS_RESYNC);
+    expect(h.restartNode).toHaveBeenCalledTimes(1);
   });
 });

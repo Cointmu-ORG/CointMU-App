@@ -23,9 +23,10 @@ const MAX_FAILURE_LINE_CHARS = 300;
 
 /**
  * Builds a recovery instance with inert dependencies that records broadcasts.
+ * @param overrides - Dependencies the test sets itself.
  * @returns The instance and the list of broadcast events.
  */
-function createRecovery(): {
+function createRecovery(overrides: Partial<GethRecoveryDeps> = {}): {
   recovery: GethRecovery;
   events: NodeRecoveryEvent[];
 } {
@@ -35,8 +36,8 @@ function createRecovery(): {
     stopGeth: vi.fn(async () => {}),
     hasGethExited: () => true,
     resolveDataDir: () => "/data",
-    resolveRpcPort: () => null,
     broadcast: (event) => events.push(event),
+    ...overrides,
   };
   return { recovery: new GethRecovery(deps), events };
 }
@@ -189,6 +190,22 @@ describe("GethRecovery Windows fatals", () => {
   });
 });
 
+describe("GethRecovery chain data (#264)", () => {
+  const CORRUPT_FATAL =
+    "Fatal: Database has receipts with a legacy format. Please run `geth db freezer-migrate`.";
+
+  it("keeps the data of a geth that runs again, although no server answers", async () => {
+    vi.mocked(quarantineChainData).mockClear();
+    const { recovery, events } = createRecovery({ hasGethExited: () => false });
+
+    crashOnce(recovery, CORRUPT_FATAL);
+    await vi.waitFor(() => expect(recovery.isRestartSuppressed()).toBe(false));
+
+    expect(events.at(-1)?.stage).toBe(NodeRecoveryStage.RECOVERED);
+    expect(quarantineChainData).not.toHaveBeenCalled();
+  });
+});
+
 describe("GethRecovery legacy-receipt fatal", () => {
   // captured: a Windows user's geth.log (1.6.18 → 1.7.2), printed on every start
   const LEGACY_RECEIPTS_FATAL =
@@ -216,7 +233,6 @@ describe("GethRecovery legacy-receipt fatal", () => {
       }),
       hasGethExited: () => !isGethRunning,
       resolveDataDir: () => "/data",
-      resolveRpcPort: () => null,
       broadcast: (event) => events.push(event),
     };
     const recovery = new GethRecovery(deps);

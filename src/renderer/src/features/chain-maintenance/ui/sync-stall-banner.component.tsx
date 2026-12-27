@@ -14,7 +14,8 @@ const TONE_ATTENTION =
 
 /**
  * App-wide banner while the sync stall watchdog works: the automatic step
- * under way, then the hint that only a resync from genesis is left.
+ * under way, then the hint that only a resync from genesis is left; or that
+ * geth runs but does not answer.
  * @returns The banner, or null while sync is healthy.
  */
 export function SyncStallBanner(): JSX.Element | null {
@@ -24,7 +25,12 @@ export function SyncStallBanner(): JSX.Element | null {
   // The dialogs outlive the banner: the stall clears once the resync starts.
   if (!step) return <ChainResyncDialogs resync={resync} />;
 
-  const needsUser = step === SyncStallStep.NEEDS_RESYNC;
+  const needsResync = step === SyncStallStep.NEEDS_RESYNC;
+  const isSilent = step === SyncStallStep.NO_ANSWER;
+  const needsUser = needsResync || isSilent;
+  const stallTitle = needsResync
+    ? t("node:syncStall.title")
+    : t("node:syncStall.recovering");
   return (
     <div
       role={needsUser ? "alert" : "status"}
@@ -33,13 +39,11 @@ export function SyncStallBanner(): JSX.Element | null {
     >
       <div className="flex-1 min-w-0">
         <p className="font-medium">
-          {needsUser
-            ? t("node:syncStall.title")
-            : t("node:syncStall.recovering")}
+          {isSilent ? t("node:syncStall.noAnswerTitle") : stallTitle}
         </p>
         <p className="opacity-90">{t(`node:syncStall.step.${step}`)}</p>
       </div>
-      {needsUser && (
+      {needsResync && (
         <button type="button" onClick={resync.open} className={ACTION_BUTTON}>
           {t("node:syncStall.resync")}
         </button>

@@ -3,7 +3,6 @@ import {
   type GethSync,
   type NimbusSync,
 } from "../../bridge/node-progress";
-import { syncPercentOf } from "../geth/rpc/nodeStatus";
 import { safeParseHex, toHex } from "../geth/rpc/rpcUtils";
 import {
   isLocalNodeCaughtUp,
@@ -37,6 +36,20 @@ export interface NimbusReading {
   readonly progressKey: string | null;
 }
 
+/**
+ * Converts the node's eth_syncing answer to a percentage.
+ * @param syncing - false, or geth's progress object (hex block numbers).
+ * @returns 0-100 while syncing, null when synced or unknown.
+ */
+export function syncPercentOf(syncing: unknown): number | null {
+  if (typeof syncing !== "object" || syncing === null) return null;
+  const { currentBlock, highestBlock } = syncing as Record<string, unknown>;
+  const current = safeParseHex(currentBlock as string);
+  const highest = safeParseHex(highestBlock as string);
+  if (highest <= 0) return null;
+  return Math.min(PERCENT, (current / highest) * PERCENT);
+}
+
 interface NimbusAnswer {
   readonly headSlot: number;
   readonly isSyncing: boolean;
@@ -60,6 +73,16 @@ function parseNimbus(data: unknown): NimbusAnswer | null {
     // Malformed: the line says the status can't be read.
     return null;
   }
+}
+
+/**
+ * @param data - The `data` of the local `/eth/v1/node/syncing`.
+ * @returns Whether Nimbus is in sync with a head geth has verified, so a
+ *   validator on it can attest; null when it did not answer.
+ */
+export function canNimbusAttest(data: unknown): boolean | null {
+  const answer = parseNimbus(data);
+  return answer === null ? null : !answer.isSyncing && answer.isHeadVerified;
 }
 
 /** A geth line without numbers. */

@@ -77,6 +77,7 @@
     "trayOpen": "CointMU を開く",
     "trayQuit": "CointMU を終了",
     "traySyncing": "同期中 {{percent}}%",
+    "trayWaiting": "同期の準備中",
     "traySynced": "同期済み",
     "trayOffline": "ノードはオフライン",
     "trayPeers": "ピア: {{count}}",

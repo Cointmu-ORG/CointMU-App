@@ -55,7 +55,9 @@
   "syncStall": {
     "recovering": "Sincronización detenida, intentando recuperar…",
     "title": "Sincronización detenida",
+    "noAnswerTitle": "Tu nodo no responde",
     "step": {
+      "no-answer": "geth está en ejecución, pero no ha respondido durante 15 minutos o más. Los datos de tu cadena no han cambiado. Si este mensaje sigue ahí, cierra CointMU y ábrelo de nuevo.",
       "reregister-peers": "Volviendo a registrar los peers de la red.",
       "restart-node": "Reiniciando el nodo.",
       "needs-resync": "La recuperación automática no funcionó. Resincronizar desde cero descarga la cadena de nuevo; tus billeteras y ajustes se conservan."

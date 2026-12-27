@@ -21,12 +21,17 @@ export function nodeHttpUrl(rpcPort: number): string {
 }
 
 /**
- * Sets the geth --ipcpath endpoint used for admin and miner methods, which the
- * HTTP endpoint no longer serves.
+ * Sets the geth --ipcpath endpoint: admin and miner methods, which the HTTP
+ * endpoint no longer serves, and the app's reads of its own node (localGeth).
  * @param path - The IPC endpoint, or null when geth is not running.
  */
 export function configureGethIpcPath(path: string | null): void {
   gethIpcPath = path;
+}
+
+/** @returns The geth IPC endpoint, or null when none could be prepared. */
+export function getConfiguredGethIpcPath(): string | null {
+  return gethIpcPath;
 }
 
 async function callGethHttp(

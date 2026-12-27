@@ -15,11 +15,9 @@ import {
 } from "./gethErrorClassifier";
 import { quarantineChainData } from "./chaindataQuarantine";
 import { sanitizeLocalLine } from "../../diagnostics/localSanitizer";
-import { callGethRpc } from "../rpc/rpcUtils";
 
 const RESTART_BACKOFF_MS = [3_000, 10_000, 30_000];
 const HEALTH_GRACE_MS = 15_000;
-const RPC_HEALTH_TIMEOUT_MS = 5_000;
 const MAX_RECOVERIES_PER_SESSION = 1;
 const UNKNOWN_FATAL_MAX_RESTARTS = 5;
 const UNKNOWN_FATAL_WINDOW_MS = 600_000;
@@ -40,8 +38,6 @@ export interface GethRecoveryDeps {
   readonly stopGeth: () => Promise<void>;
   readonly hasGethExited: () => boolean;
   readonly resolveDataDir: () => string;
-  /** The HTTP-RPC port, or null when RPC is disabled. */
-  readonly resolveRpcPort: () => number | null;
   readonly broadcast: (event: NodeRecoveryEvent) => void;
 }
 
@@ -259,8 +255,9 @@ export class GethRecovery {
 
   /**
    * Spawns geth and checks health after the grace period: the process must be
-   * alive, no corruption may be confirmed meanwhile (an ERROR line alone does
-   * not count), and eth_blockNumber must answer within RPC_HEALTH_TIMEOUT_MS.
+   * alive and no corruption may be confirmed meanwhile (an ERROR line alone
+   * does not count). RPC is not asked: a missing answer proves no bad data,
+   * and the next step after a failed check moves the data aside (#264).
    */
   private async restartAndVerify(): Promise<boolean> {
     this.isAttemptCorrupted = false;
@@ -269,16 +266,7 @@ export class GethRecovery {
     this.emit({ stage: NodeRecoveryStage.VERIFYING });
     await delay(HEALTH_GRACE_MS);
 
-    if (this.isAttemptCorrupted || this.deps.hasGethExited()) return false;
-    const rpcPort = this.deps.resolveRpcPort();
-    if (rpcPort === null) return true;
-    const blockNumber = await callGethRpc(
-      rpcPort,
-      "eth_blockNumber",
-      [],
-      RPC_HEALTH_TIMEOUT_MS,
-    );
-    return blockNumber !== null;
+    return !this.isAttemptCorrupted && !this.deps.hasGethExited();
   }
 
   private async quarantineAndResync(): Promise<boolean> {
