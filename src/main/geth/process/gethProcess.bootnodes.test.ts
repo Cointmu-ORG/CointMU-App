@@ -48,7 +48,6 @@ function recoveryWith(broadcast: GethRecoveryDeps["broadcast"]): GethRecovery {
     stopGeth: vi.fn(),
     hasGethExited: () => true,
     resolveDataDir: () => "/data",
-    resolveRpcPort: () => null,
     broadcast,
   });
 }

@@ -49,8 +49,6 @@ export function createNodeRecovery(store: AppStore): GethRecovery {
     stopGeth: killGethProcess,
     hasGethExited,
     resolveDataDir: gethDataDir,
-    resolveRpcPort: () =>
-      (store.get("advanced.httpRpc") ?? true) ? getRpcPort() : null,
     broadcast: (event) => {
       // The explorer index stays: the chain is the same, and the index
       // waits while geth syncs again (design 4.1).
