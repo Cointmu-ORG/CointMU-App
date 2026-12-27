@@ -62,6 +62,16 @@ function parseNimbus(data: unknown): NimbusAnswer | null {
   }
 }
 
+/**
+ * @param data - The `data` of the local `/eth/v1/node/syncing`.
+ * @returns Whether Nimbus is in sync with a head geth has verified, so a
+ *   validator on it can attest; null when it did not answer.
+ */
+export function canNimbusAttest(data: unknown): boolean | null {
+  const answer = parseNimbus(data);
+  return answer === null ? null : !answer.isSyncing && answer.isHeadVerified;
+}
+
 /** A geth line without numbers. */
 function idleGeth(state: ClientSyncState, peers: number | null): GethReading {
   // geth fetches headers without saying so, so waiting is no stall unless it

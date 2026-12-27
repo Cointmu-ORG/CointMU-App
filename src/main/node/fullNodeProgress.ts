@@ -56,6 +56,7 @@ type SyncLines = {
 export function createFullNodeProgress(now: () => number) {
   let state: State | null = null;
   let lines: SyncLines | null = null;
+  let lastSample: LocalNodeSample | null = null;
   let largestGap = 0;
   const stepClock = createStallClock(now, STEP_STALL_MS);
   const gethClock = createStallClock(now, STALL_WINDOW_MS);
@@ -72,6 +73,7 @@ export function createFullNodeProgress(now: () => number) {
     enter(step: StartStep): void {
       state = { step };
       stepClock.note(step);
+      lastSample = null;
       resetSync();
     },
     /** Late chunks of a start that ended or moved on are ignored. */
@@ -87,6 +89,7 @@ export function createFullNodeProgress(now: () => number) {
     /** One local check; ignored while the node is not up (a restart). */
     sample(sample: LocalNodeSample): void {
       if (state?.step !== "syncing" && state?.step !== "ready") return;
+      lastSample = sample;
       if (isNodeReady(sample)) {
         state = { step: "ready" };
         resetSync();
@@ -108,8 +111,11 @@ export function createFullNodeProgress(now: () => number) {
     /** The start failed or full mode ended. */
     clear(): void {
       state = null;
+      lastSample = null;
       resetSync();
     },
+    /** The last local check of the running node; null before the first one. */
+    lastSample: (): LocalNodeSample | null => lastSample,
     read(): FullNodeProgress | null {
       if (state === null) return null;
       switch (state.step) {

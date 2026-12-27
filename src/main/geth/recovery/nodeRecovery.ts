@@ -25,7 +25,8 @@ import { gethDataDir } from "../process/networkConfig";
 import { getRpcPort } from "../process/ports";
 import type { AppStore } from "../../store/appStore";
 import { SyncStallWatchdog } from "./syncStallWatchdog";
-import { readSyncProgress } from "../rpc/syncProgress";
+import { fullNodeProgress } from "../../node/fullNodeProgress";
+import { toStallProgress } from "../../node/stallProgress";
 import { reregisterStaticPeers } from "../bootnode/staticPeers";
 import { restartNodeByUser } from "../process/nodeRestart";
 import { isChainDataMoveInProgress } from "../process/chainDataMove";
@@ -103,11 +104,9 @@ function createSyncStallWatchdog(
       recovery.isRestartSuppressed() ||
       isChainDataMoveInProgress() ||
       isResyncInProgress(),
-    readProgress: () => readSyncProgress(getRpcPort()),
+    readProgress: () => toStallProgress(fullNodeProgress.lastSample()),
     reregisterPeers: reregisterStaticPeers,
-    restartNode: () => {
-      restartNodeByUser(store);
-    },
+    restartNode: () => restartNodeByUser(store),
     broadcast: (step) => {
       BrowserWindow.getAllWindows().forEach((win) => {
         win.webContents.send(NODE_CHANNELS.SYNC_STALL, step);
