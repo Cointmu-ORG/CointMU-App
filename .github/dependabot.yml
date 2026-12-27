@@ -5,12 +5,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
-    ignore:
-      # @sentry/electron pins an exact @sentry/core. Bumping core on its own
-      # installs a second copy with incompatible types and breaks typecheck.
-      # Bump it by hand, to the version the new @sentry/electron pins, in the
-      # PR that bumps @sentry/electron.
-      - dependency-name: "@sentry/core"
+    # Do not add @sentry/core to package.json: src/main/diagnostics uses the
+    # copy that @sentry/electron pins. A second pin here falls behind on every
+    # @sentry/electron bump, installs two copies and breaks typecheck.
     # One PR for all npm bumps instead of one per dependency.
     groups:
       npm-dependencies:

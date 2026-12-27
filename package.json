@@ -46,7 +46,6 @@
     "version": "node scripts/sync-release-files.js"
   },
   "dependencies": {
-    "@sentry/core": "11.28.0",
     "@sentry/electron": "^8.6.0",
     "boring-avatars": "^2.0.4",
     "electron-log": "^5.4.4",
