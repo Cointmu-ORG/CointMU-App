@@ -9,6 +9,6 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 
 ## Obsidian vault (clghobs)
-- Vault target for this project: `/mnt/e/Obsidian/claude/CointMU-APP`
+- Vault target for this project: `/home/docs-project/obsidian/CointMU-APP`
 - Notes auto-sync via graphify's SessionEnd hook; run `/generate-obsidian` manually for an on-demand sync.
 
