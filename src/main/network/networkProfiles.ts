@@ -72,8 +72,10 @@ export interface NetworkProfile {
 /** A profile before the build's gateway list is added. */
 export type ProfileBase = Omit<NetworkProfile, "endpoints">;
 
-// shortcut: placeholder files (chain-config/<id>/) and null chainParams until
-// CointMU-Node ships the chain config; replace files, pins and params together.
+// shortcut: placeholder config.yaml, genesis.ssz and genesis.json and null
+// chainParams until CointMU-Node ships the chain config; replace files, pins
+// and params together. Both boot files stay empty, as on the devnet: the
+// build brings the boot nodes, because their addresses are not public.
 export const MAINNET: ProfileBase = {
   id: NetworkId.MAINNET,
   chainId: 1912,
@@ -91,7 +93,7 @@ export const MAINNET: ProfileBase = {
     {
       name: "boot_enr.yaml",
       sha256:
-        "98d0228912e79a089e854c4119f44013fc850db080f1d21b122ce642ae186c16",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     },
     {
       name: "genesis.json",
@@ -101,7 +103,7 @@ export const MAINNET: ProfileBase = {
     {
       name: "bootnodes.txt",
       sha256:
-        "7b9c2b2f023e9f01d16e3c8d2905dbd507e052ce68d65558cf66abda3ca2f1b5",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     },
   ],
   chainParams: null,
