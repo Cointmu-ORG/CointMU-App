@@ -53,7 +53,12 @@ describe("findChainConfigMismatches", () => {
         DEVNET.chainConfig,
       );
 
-      expect(mismatches).toHaveLength(DEVNET.chainConfig.length);
+      // The boot files are empty in both profiles.
+      expect(mismatches).toEqual([
+        "config.yaml",
+        "genesis.ssz",
+        "genesis.json",
+      ]);
     });
   });
 });
