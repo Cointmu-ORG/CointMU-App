@@ -13,10 +13,44 @@ permissions:
   contents: read
 
 jobs:
+  # A 2.0 release without the real 1912 chain config, the gateways and the
+  # boot nodes of every server would install an app that cannot work, or one
+  # that dials the devnet. Failing here stops the draft release and every
+  # build (failure() covers ancestor jobs). A dry run only warns.
+  check-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          # Same reason as in the build job.
+          package-manager-cache: false
+
+      - name: Use pinned npm
+        run: |
+          version=$(node -p "require('./package.json').packageManager.split('@')[1]")
+          [ "$(npm -v)" = "$version" ] || npm install -g "npm@$version"
+
+      - name: Install Dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Check the 1912 values
+        run: npx --no tsx scripts/release/check-config.ts
+        env:
+          REQUIRE_CONFIG: ${{ github.event_name == 'push' && '1' || '0' }}
+          MAINNET_GATEWAYS: ${{ vars.MAINNET_GATEWAYS }}
+          BOOTNODE_ENODE: ${{ vars.BOOTNODE_ENODE }}
+          BOOTNODE_ENR: ${{ vars.BOOTNODE_ENR }}
+
   # The three OS builds race to create the release when none exists, and
   # GitHub then holds two releases for one tag (as happened with v1.7.0).
   # Creating one draft first makes electron-builder upload into it.
   create-release:
+    needs: check-config
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
