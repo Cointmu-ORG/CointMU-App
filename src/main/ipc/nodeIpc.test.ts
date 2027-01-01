@@ -151,6 +151,31 @@ describe("full mode availability", () => {
   });
 });
 
+describe("full node progress", () => {
+  it("answers the progress in full mode and null in light mode", async () => {
+    const { setNodeMode } = await import("../network/nodeMode");
+    const { fullNodeProgress } = await import("../node/fullNodeProgress");
+    const read = (): unknown =>
+      handlers.get(NODE_CHANNELS.GET_FULL_PROGRESS)?.({});
+    fullNodeProgress.enter("preparing");
+    fullNodeProgress.download({
+      client: "geth",
+      receivedBytes: 1,
+      totalBytes: 2,
+    });
+
+    setNodeMode(NodeMode.FULL);
+    const inFull = read();
+    setNodeMode(NodeMode.LIGHT);
+    const inLight = read();
+    fullNodeProgress.clear();
+
+    expect(inFull).toMatchObject({ step: "downloading" });
+    // A chunk of the start the user just left must not show.
+    expect(inLight).toBeNull();
+  });
+});
+
 describe("node mode", () => {
   it("answers the mode main runs now, not the launch one", async () => {
     const { setNodeMode } = await import("../network/nodeMode");

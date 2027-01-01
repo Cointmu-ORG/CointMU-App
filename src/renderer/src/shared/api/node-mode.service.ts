@@ -1,3 +1,4 @@
+import type { FullNodeProgress } from "@bridge/node-progress";
 import type {
   FullModeAvailability,
   NodeMode,
@@ -23,4 +24,12 @@ function setNodeMode(request: {
   return window.api.node.setMode(request);
 }
 
-export { getFullModeAvailability, setNodeMode };
+/**
+ * @returns What the full node does on its way to serving reads (#260); null in
+ *   light mode and after a failed start.
+ */
+function getFullNodeProgress(): Promise<FullNodeProgress | null> {
+  return window.api.node.getFullNodeProgress();
+}
+
+export { getFullModeAvailability, getFullNodeProgress, setNodeMode };

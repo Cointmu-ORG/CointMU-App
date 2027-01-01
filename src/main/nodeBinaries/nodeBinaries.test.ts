@@ -102,6 +102,25 @@ describe("ensureNodeBinary", () => {
     expect(await verifyNodeBinary("geth", binRoot)).toBe(path);
   });
 
+  it("reports the download, and nothing once the binary is installed", async () => {
+    const onProgress = vi.fn();
+    const deps = {
+      binRoot,
+      confirmDownload: async () => true,
+      fetchImpl: servingArchive().fetchImpl,
+      onProgress,
+    };
+    await ensureNodeBinary("geth", deps);
+    expect(onProgress).toHaveBeenLastCalledWith(
+      archiveBytes.length,
+      archiveBytes.length,
+    );
+
+    onProgress.mockClear();
+    await ensureNodeBinary("geth", deps);
+    expect(onProgress).not.toHaveBeenCalled();
+  });
+
   it("does not ask or download when the pinned version is installed", async () => {
     const server = servingArchive();
     const confirmDownload = vi.fn(async () => true);

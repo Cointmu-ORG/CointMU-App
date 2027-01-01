@@ -25,6 +25,8 @@ import { getBinaryPin, nodeBinRoot, verifyNodeBinary } from "../nodeBinaries";
 import type { AppStore } from "../store/appStore";
 import { formatDownloadSize, missingDownloadBytes } from "./fullModeDownload";
 import { checkFullModeResources } from "./fullModeResources";
+import { fullNodeProgress } from "./fullNodeProgress";
+import { withProgress } from "./fullStartProgress";
 import { checkFullStart, fullStartupSteps } from "./fullStartup";
 import {
   createFullStartupDeps,
@@ -51,7 +53,10 @@ const DOWNLOAD_BUTTON = 0;
 const CANCEL_BUTTON = 1;
 const SIZE_PLACEHOLDER = "{{size}}";
 /** The switch asked first (askDownload), so its start may download. */
-const DOWNLOAD_AGREED: FullStartOptions = { confirmDownload: async () => true };
+const DOWNLOAD_AGREED: FullStartOptions = {
+  confirmDownload: async () => true,
+  onDownload: fullNodeProgress.download,
+};
 
 type NodeModeSwitcher = ReturnType<typeof createNodeModeSwitcher>;
 let switcher: NodeModeSwitcher | null = null;
@@ -164,15 +169,14 @@ export function startFullAtLaunch(store: AppStore): Promise<void> {
     resetFullStop();
     const isStopped = stopCheckForRun();
     let reason: NodeBlockReason | null = null;
+    const deps = createFullStartupDeps(store, {
+      ...NO_DOWNLOAD,
+      onBlock: (blocked) => {
+        reason = blocked;
+      },
+    });
     await runNodeStartup(
-      fullStartupSteps(
-        createFullStartupDeps(store, {
-          ...NO_DOWNLOAD,
-          onBlock: (blocked) => {
-            reason = blocked;
-          },
-        }),
-      ),
+      fullStartupSteps(withProgress(deps, fullNodeProgress)),
     );
     return reason === null && isStopped() ? FULL_START_STOPPED : reason;
   });
@@ -194,7 +198,10 @@ export function retryFullStart(store: AppStore): Promise<void> {
  */
 export function broadcastNodeModeChanges(): void {
   onNodeModeChange((mode) => {
-    if (mode === NodeMode.LIGHT) stopLocalNodeWatch();
+    if (mode === NodeMode.LIGHT) {
+      stopLocalNodeWatch();
+      fullNodeProgress.clear();
+    }
     BrowserWindow.getAllWindows().forEach((win) => {
       if (!win.isDestroyed()) {
         win.webContents.send(NODE_CHANNELS.MODE_CHANGED, mode);

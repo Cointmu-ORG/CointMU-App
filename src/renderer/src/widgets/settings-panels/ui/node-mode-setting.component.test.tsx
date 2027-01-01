@@ -21,11 +21,13 @@ vi.mock("react-i18next", () => ({
 const api = vi.hoisted(() => ({
   getFullModeAvailability: vi.fn(),
   setNodeMode: vi.fn(),
+  getFullNodeProgress: vi.fn(),
 }));
 vi.mock("@/shared/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/api")>()),
   getFullModeAvailability: api.getFullModeAvailability,
   setNodeMode: api.setNodeMode,
+  getFullNodeProgress: api.getFullNodeProgress,
 }));
 
 const ENOUGH: FullModeAvailability = {
@@ -47,6 +49,7 @@ beforeEach(() => {
   root = createRoot(container);
   api.getFullModeAvailability.mockResolvedValue(ENOUGH);
   api.setNodeMode.mockResolvedValue({ ok: true } satisfies SwitchResult);
+  api.getFullNodeProgress.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -141,6 +144,72 @@ describe("NodeModeSetting", () => {
 
     expect(container.textContent).not.toContain(
       "settings:networkSettings.nodeMode.starting",
+    );
+  });
+
+  it("replaces the starting note with the progress, up to ready", async () => {
+    api.getFullNodeProgress.mockResolvedValue({ step: "ready" });
+    await render();
+    await act(async () => {
+      button("settings:networkSettings.nodeMode.full").click();
+    });
+
+    await act(async () => useNodeMode.setState({ mode: "full" }));
+
+    expect(container.textContent).toContain(
+      "settings:networkSettings.nodeMode.progress.ready",
+    );
+    expect(container.textContent).not.toContain(
+      "settings:networkSettings.nodeMode.starting",
+    );
+  });
+
+  it("does not bring the starting note back when the start fails", async () => {
+    vi.useFakeTimers();
+    api.getFullNodeProgress.mockResolvedValueOnce({ step: "preparing" });
+    await render();
+    await act(async () => {
+      button("settings:networkSettings.nodeMode.full").click();
+    });
+    await act(async () => useNodeMode.setState({ mode: "full" }));
+    expect(container.textContent).toContain("progress.preparing");
+
+    // Main cleared the progress; the next poll answers null.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    vi.useRealTimers();
+
+    expect(container.textContent).not.toContain("progress.preparing");
+    expect(container.textContent).not.toContain(
+      "settings:networkSettings.nodeMode.starting",
+    );
+  });
+
+  it("shows the progress of an app that started in full mode", async () => {
+    useNodeMode.setState({ mode: "full" });
+    api.getFullNodeProgress.mockResolvedValue({ step: "preparing" });
+
+    await render();
+
+    expect(container.textContent).toContain(
+      "settings:networkSettings.nodeMode.progress.preparing",
+    );
+  });
+
+  it("still says that leaving full failed while the progress shows", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useNodeMode.setState({ mode: "full" });
+    api.getFullNodeProgress.mockResolvedValue({ step: "preparing" });
+    api.setNodeMode.mockRejectedValue(new Error("ipc"));
+    await render();
+
+    await act(async () => {
+      button("settings:networkSettings.nodeMode.light").click();
+    });
+
+    expect(container.textContent).toContain(
+      "settings:networkSettings.nodeMode.switchFailed",
     );
   });
 

@@ -8,6 +8,7 @@ import {
   retryFullStart,
   switchNodeMode,
 } from "../node/nodeModeWiring";
+import { fullNodeProgress } from "../node/fullNodeProgress";
 import type { SwitchRequest } from "../node/nodeModeSwitch";
 import { getNodeMode, isNodeMode, NodeMode } from "../network/nodeMode";
 import { getNodeRecovery, isGethRunning } from "../geth/process/gethProcess";
@@ -79,6 +80,9 @@ function registerNodeModeHandlers(store: AppStore): void {
   // A window opened after a switch, or after a failed launch start, must
   // not trust the launch snapshot in appInfo.
   ipcMain.handle(NODE_CHANNELS.GET_MODE, () => getNodeMode());
+  ipcMain.handle(NODE_CHANNELS.GET_FULL_PROGRESS, () =>
+    getNodeMode() === NodeMode.FULL ? fullNodeProgress.read() : null,
+  );
 }
 
 /**
